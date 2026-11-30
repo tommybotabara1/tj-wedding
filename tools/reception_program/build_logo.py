@@ -136,6 +136,9 @@ js = f'''/* TJ monogram from the printed reception program (vector art, page 1).
         '<mask id="' + u + 'm" maskUnits="userSpaceOnUse" x="-2" y="-2" width="64" height="60">' +
           PENS.map((q, i) => '<path class="lg-pen lg-pen' + (i + 1) + '" d="' + q[0] + '" pathLength="1" fill="none" stroke="#fff" stroke-width="' + q[1] + '" stroke-linecap="round" stroke-linejoin="round"/>').join('') +
           '<rect class="lg-full" x="-2" y="-2" width="64" height="60" fill="#fff"/></mask>' +
+        '<mask id="' + u + 'h" maskUnits="userSpaceOnUse" x="-2" y="-2" width="64" height="60">' +
+          PENS.map((q, i) => '<path class="lg-glint lg-halo lg-gl' + (i + 1) + '" d="' + q[0] + '" pathLength="1" fill="none" stroke="#666" stroke-width="' + q[1] + '"/>' +
+            '<path class="lg-glint lg-core lg-gl' + (i + 1) + '" d="' + q[0] + '" pathLength="1" fill="none" stroke="#fff" stroke-width="' + q[1] + '"/>').join('') + '</mask>' +
         '<mask id="' + u + 't" maskUnits="userSpaceOnUse" x="-2" y="-2" width="64" height="60">' +
           '<path class="lg-draw" d="' + FLIGHT + '" pathLength="1" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
           '<path class="lg-erase" d="' + FLIGHT + '" pathLength="1" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></mask>' +
@@ -143,6 +146,7 @@ js = f'''/* TJ monogram from the printed reception program (vector art, page 1).
       '</defs>' +
       '<g class="lg-art" fill="url(#' + u + 'g)">' +
         '<g mask="url(#' + u + 'm)">' + p('swoosh') + p('tj') + '</g>' +
+        '<g class="lg-hi" mask="url(#' + u + 'h)" fill="#fff3d2"><path fill-rule="evenodd" d="' + P.swoosh + '"/><path fill-rule="evenodd" d="' + P.tj + '"/></g>' +
         '<g class="lg-dovein"><g class="lg-dove">' + p('dove') + p('w1') + p('w2') + '<path class="lg-leaf" fill="#b4b98a" fill-rule="evenodd" d="' + P.leaf + '"/></g></g>' +
         '<g clip-path="url(#' + u + 'c)"><g transform="rotate(18)"><rect class="lg-shine" x="-24" y="-20" width="12" height="96" fill="url(#' + u + 's)"/></g></g>' +
         '<path class="lg-trail" fill="#eab3a0" fill-rule="evenodd" mask="url(#' + u + 't)" d="' + P.trail + '"/>' +

@@ -168,15 +168,15 @@ The type sizes are stage pixels on the 1920 x 1080 canvas. The full list is in `
 - **Glow is the concept, not decoration.** Zero-offset amber text shadows and the monogram's
   halo stand for lantern light falling on the letters, the same choice as the invitation.
 - **The monogram** (`logo.js`, extracted from the program PDF's vector art by
-  `tools/reception_program/build_logo.py`) loops as a whole every 14 s. Three pen strokes write
-  the letters in calligraphy order (swoosh and crossbar, T stem, J) while the dove fades in.
-  A small plane then flies out of the T's swoosh, loops the heart drawing the pink trail, and
-  grows to full size at its printed spot. It rests while a gold shine sweeps across, then takes
-  off as the trail wipes away. The bright logo then melts back into a faint ghost of itself
-  (17% gold) that never leaves the screen, and the pens start tracing over it again: the loop
-  never cuts to an empty wall. A soft halo behind it only breathes in opacity. The ghost and
-  halo are static layers painted once (no animated CSS filter, which repainted every frame).
-  The dove's bob, wing flutter and leaf sway run continuously.
+  `tools/reception_program/build_logo.py`) writes itself in once when its slide appears:
+  three pen strokes in calligraphy order (swoosh and crossbar, T stem, J) trace over a faint
+  17% gold ghost of the letters while the dove fades in. From then on it stays fully lit and
+  never dims or blinks. An 11 s loop of light plays over it: a glint retraces the swoosh, the T
+  and the J; the plane flies out of the swoosh, loops the heart drawing the pink trail and lands;
+  a gold shine sweeps across; the plane takes off and the trail wipes away. A soft halo behind
+  it only breathes in opacity. The ghost and halo are static layers painted once (there is no
+  animated CSS filter, which repainted every frame). The dove's bob, wing flutter and leaf sway
+  run continuously.
 - **Slides crossfade** over 1 s. Lyrics crossfade per stanza. Photo backgrounds use slow
   Ken Burns. `?still` turns every animation off and shows each piece in its final state,
   for the review PDF.

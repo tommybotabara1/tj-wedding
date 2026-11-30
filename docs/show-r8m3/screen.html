@@ -67,39 +67,47 @@ body.cursor{ cursor:default; }
 .logo-glow{ fill:#ffb75e; filter:blur(16px); opacity:.3; will-change:opacity; animation:lgBreath 6s ease-in-out infinite alternate; }
 @keyframes lgBreath{ from{ opacity:.2; } to{ opacity:.46; } }
 .logo-ghost{ fill:#e0b97e; opacity:.17; }
-/* The whole monogram loops every 14 s: the letters are written by three pen strokes
-   (swoosh + crossbar, T stem, J) while the dove fades in; the plane flies the heart loop and
-   lands; it rests, takes off with the trail wiping away, the logo fades out, and it all
-   starts again. Every part shares the 14 s clock, so the parts stay in step. */
-.lg-art{ animation:lgArt 14s infinite both; }
-/* after the plane leaves, the bright logo melts back into the ghost; the pens restart at once */
-@keyframes lgArt{ 0%,85%{ opacity:1; animation-timing-function:cubic-bezier(.45,0,.55,1); } 99%,100%{ opacity:0; } }
-.lg-pen{ stroke-dasharray:1 2; stroke-dashoffset:0; animation:lgPen1 14s infinite both; }
-.lg-pen2{ animation-name:lgPen2; }
-.lg-pen3{ animation-name:lgPen3; }
-@keyframes lgPen1{ 0%,1.4%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.5,.1,.4,1); } 10%,100%{ stroke-dashoffset:0; } }
-@keyframes lgPen2{ 0%,8.9%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.5,.1,.4,1); } 13.9%,100%{ stroke-dashoffset:0; } }
-@keyframes lgPen3{ 0%,13.2%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.5,.1,.4,1); } 25.4%,100%{ stroke-dashoffset:0; } }
-.lg-full{ animation:lgFull 14s infinite both; }          /* fills any hairline the pens missed */
-@keyframes lgFull{ 0%,24.3%{ opacity:0; animation-timing-function:ease-out; } 27.9%,100%{ opacity:1; } }
-.lg-dovein{ animation:lgDoveIn 14s infinite both; }
-@keyframes lgDoveIn{ 0%,6.4%{ opacity:0; transform:translate(-1.2px,.8px); animation-timing-function:cubic-bezier(.22,.61,.36,1); } 15%,100%{ opacity:1; transform:none; } }
-.lg-draw{ stroke-dasharray:1 2; stroke-dashoffset:0; animation:lgDraw 14s infinite both; }
-.lg-erase{ stroke-dasharray:1 2; stroke-dashoffset:1.05; animation:lgErase 14s infinite both; }
-.lg-fly{ offset-distance:100%; offset-rotate:auto; offset-anchor:0 0; transform-box:view-box; transform-origin:0 0; animation:lgFly 14s infinite both; }
-@keyframes lgDraw{ 0%,27.9%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.42,.1,.45,1); } 54.6%,100%{ stroke-dashoffset:0; } }
-@keyframes lgErase{ 0%,76%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.5,0,.8,.6); } 88%,100%{ stroke-dashoffset:0; } }
+/* The monogram writes itself in ONCE when the slide appears (three pen strokes in calligraphy
+   order while the dove fades in) and then stays lit: it never dims or blinks. After that an
+   11 s loop of light plays over it, starting at 3.6 s:
+     0-26%   a glint of light retraces the swoosh, the T and the J
+     20-54%  the plane flies out of the swoosh, loops the heart drawing its trail, lands
+     60-70%  a gold shine sweeps across
+     77-92%  the plane takes off and the trail wipes away (both are hidden again at the restart) */
+.lg-pen{ stroke-dasharray:1 2; stroke-dashoffset:0; animation:lgPen 1.2s cubic-bezier(.5,.1,.4,1) .2s both; }
+.lg-pen2{ animation-duration:.7s; animation-delay:1.25s; }
+.lg-pen3{ animation-duration:1.7s; animation-delay:1.85s; }
+@keyframes lgPen{ from{ stroke-dashoffset:1.05; } to{ stroke-dashoffset:0; } }
+.lg-full{ animation:lgFade .5s ease-out 3.4s both; }          /* fills any hairline the pens missed */
+@keyframes lgFade{ from{ opacity:0; } to{ opacity:1; } }
+.lg-dovein{ animation:lgDoveIn 1.2s var(--ease) .9s both; }
+@keyframes lgDoveIn{ from{ opacity:0; transform:translate(-1.2px,.8px); } to{ opacity:1; transform:none; } }
+
+.lg-glint{ stroke-dashoffset:.3; animation:lgGl1 11s linear 3.6s infinite both; }
+.lg-core{ stroke-dasharray:.08 3; }
+.lg-halo{ stroke-dasharray:.2 3; }
+.lg-gl2{ animation-name:lgGl2; }
+.lg-gl3{ animation-name:lgGl3; }
+@keyframes lgGl1{ 0%{ stroke-dashoffset:.3; animation-timing-function:cubic-bezier(.45,0,.55,1); } 10%,100%{ stroke-dashoffset:-1.05; } }
+@keyframes lgGl2{ 0%,8%{ stroke-dashoffset:.3; animation-timing-function:cubic-bezier(.45,0,.55,1); } 15%,100%{ stroke-dashoffset:-1.05; } }
+@keyframes lgGl3{ 0%,13%{ stroke-dashoffset:.3; animation-timing-function:cubic-bezier(.45,0,.55,1); } 27%,100%{ stroke-dashoffset:-1.05; } }
+
+.lg-draw{ stroke-dasharray:1 2; stroke-dashoffset:0; animation:lgDraw 11s 3.6s infinite both; }
+.lg-erase{ stroke-dasharray:1 2; stroke-dashoffset:1.05; animation:lgErase 11s 3.6s infinite both; }
+.lg-fly{ offset-distance:100%; offset-rotate:auto; offset-anchor:0 0; transform-box:view-box; transform-origin:0 0; animation:lgFly 11s 3.6s infinite both; }
+@keyframes lgDraw{ 0%,20%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.42,.1,.45,1); } 54%,100%{ stroke-dashoffset:0; } }
+@keyframes lgErase{ 0%,79%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.5,0,.8,.6); } 92%,100%{ stroke-dashoffset:0; } }
 @keyframes lgFly{
-  0%,27.9%{ offset-distance:0%; opacity:0; transform:translateX(0) scale(.45); animation-timing-function:cubic-bezier(.42,.1,.45,1); }
-  31%{ opacity:1; }
-  45.2%{ transform:translateX(0) scale(.5); }
-  54.6%{ offset-distance:100%; transform:translateX(0) scale(1); }
-  75%{ offset-distance:100%; transform:translateX(0) scale(1); opacity:1; animation-timing-function:cubic-bezier(.5,0,.85,.55); }
-  84%{ offset-distance:100%; transform:translateX(36px) scale(1); opacity:0; }
-  84.1%,100%{ offset-distance:0%; transform:translateX(0) scale(.45); opacity:0; }
+  0%,20%{ offset-distance:0%; opacity:0; transform:translateX(0) scale(.45); animation-timing-function:cubic-bezier(.42,.1,.45,1); }
+  24%{ opacity:1; }
+  42%{ transform:translateX(0) scale(.5); }
+  54%{ offset-distance:100%; transform:translateX(0) scale(1); }
+  77%{ offset-distance:100%; transform:translateX(0) scale(1); opacity:1; animation-timing-function:cubic-bezier(.5,0,.85,.55); }
+  86%{ offset-distance:100%; transform:translateX(36px) scale(1); opacity:0; }
+  86.1%,100%{ offset-distance:0%; transform:translateX(0) scale(.45); opacity:0; }
 }
-.lg-shine{ animation:lgShine 14s infinite both; }
-@keyframes lgShine{ 0%,58%{ transform:translateX(0); animation-timing-function:cubic-bezier(.4,0,.6,1); } 68%,100%{ transform:translateX(100px); } }
+.lg-shine{ animation:lgShine 11s 3.6s infinite both; }
+@keyframes lgShine{ 0%,60%{ transform:translateX(0); animation-timing-function:cubic-bezier(.4,0,.6,1); } 70%,100%{ transform:translateX(100px); } }
 .lg-dove{ animation:lgBob 4.6s ease-in-out infinite alternate; }
 @keyframes lgBob{ from{ transform:translateY(.35px); } to{ transform:translateY(-.45px); } }
 .lg-w1,.lg-w2{ transform-box:fill-box; transform-origin:100% 40%; animation:lgFlap 1.5s ease-in-out infinite alternate; }
@@ -208,7 +216,7 @@ body.cursor{ cursor:default; }
 <div id="stage"><canvas id="sky" width="1920" height="1080"></canvas><div id="layer"></div><div id="black"></div></div>
 <div id="gate" hidden><div>Click to start the show<small>Turns on sound and full screen. Then the operator runs everything from the control page.</small></div></div>
 <script src="cues.js?v=4"></script>
-<script src="logo.js?v=4"></script>
+<script src="logo.js?v=5"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=2"></script>
 <script src="screen.js?v=6"></script>
