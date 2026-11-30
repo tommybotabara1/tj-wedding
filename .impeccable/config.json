@@ -153,6 +153,69 @@
         ],
         "createdAt": "2026-11-08T01:59:41.703Z",
         "reason": "The lantern flame, same committed world as dark-glow and the same entry docs/index.html has"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "docs/show-r8m3/screen.html"
+        ],
+        "createdAt": "2026-11-30T05:32:59.183Z",
+        "reason": "Tommy confirmed: lantern glow on the LED-wall text is the show's concept (see docs/show-r8m3/DESIGN.md), same as docs/index.html"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "docs/show-r8m3/index.html"
+        ],
+        "createdAt": "2026-11-30T05:32:59.282Z",
+        "reason": "Tommy confirmed: green glow on the control page's Screen connected status dot is a status light"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "docs/show-r8m3/index.html"
+        ],
+        "createdAt": "2026-11-30T05:32:59.379Z",
+        "reason": "Tommy confirmed: booth control page is a dense operator console, not guest-facing"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "docs/show-r8m3/index.html"
+        ],
+        "createdAt": "2026-11-30T05:32:59.476Z",
+        "reason": "Tommy confirmed: Montserrat is the booth control page's working face (operator only). Scoped by '*' because Google Fonts findings carry no extractable font name"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "tj serif",
+        "files": [
+          "docs/show-r8m3/*.html"
+        ],
+        "createdAt": "2026-11-30T05:33:56.247Z",
+        "reason": "Tommy asked for the printed programs' fonts: TJ Serif = Cormorant Garamond. Declared in docs/show-r8m3/DESIGN.md, but the Stop hook reads only the root DESIGN.md"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "tj script",
+        "files": [
+          "docs/show-r8m3/*.html"
+        ],
+        "createdAt": "2026-11-30T05:33:56.341Z",
+        "reason": "Tommy asked for the printed programs' fonts: TJ Script = Great Vibes. Declared in docs/show-r8m3/DESIGN.md, but the Stop hook reads only the root DESIGN.md"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "montserrat",
+        "files": [
+          "docs/show-r8m3/*.html"
+        ],
+        "createdAt": "2026-11-30T05:33:56.439Z",
+        "reason": "Tommy confirmed Montserrat on the booth control page. Declared in docs/show-r8m3/DESIGN.md, but the Stop hook reads only the root DESIGN.md"
       }
     ]
   }

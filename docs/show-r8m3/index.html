@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Show control · Tommy &amp; Jeyan</title>
+<meta name="robots" content="noindex,nofollow" />
+<meta name="theme-color" content="#090706" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316121f'/%3E%3Cellipse cx='16' cy='15' rx='8' ry='10' fill='%23f6dcbe'/%3E%3Cellipse cx='16' cy='24' rx='3' ry='2.4' fill='%23ffefc9'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+@font-face{ font-family:'TJ Serif'; src:url(fonts/CormorantGaramond-Regular.ttf) format('truetype'); font-weight:400; }
+:root{
+  --bg:#0b0908; --panel:#161210; --panel-2:#1f1916; --line:rgba(244,237,221,.12);
+  --moon:#f4eddd; --soft:rgba(244,237,221,.66); --dim:rgba(244,237,221,.42);
+  --rose:#cf9a93; --rose-deep:#945a52; --gold:#d8bc82; --live:#e2533f; --ok:#7fb48a;
+  --sans:'Montserrat','Segoe UI',Arial,sans-serif; --serif:'TJ Serif',Georgia,serif;
+}
+*,*::before,*::after{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+html,body{ margin:0; height:100%; background:var(--bg); color:var(--moon); font:400 14px/1.4 var(--sans); }
+button{ font:inherit; color:inherit; cursor:pointer; }
+:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+.app{ display:grid; grid-template-columns:minmax(300px,420px) 1fr; grid-template-rows:auto 1fr; height:100vh; }
+header{ grid-column:1/-1; display:flex; align-items:center; gap:14px; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
+header h1{ margin:0; font:400 24px/1 var(--serif); }
+header .sp{ flex:1; }
+.pill{ display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; border:1px solid var(--line); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--soft); }
+.dot{ width:9px; height:9px; border-radius:50%; background:var(--dim); }
+.pill.ok .dot{ background:var(--ok); box-shadow:0 0 10px var(--ok); }
+.btn{ border:1px solid var(--line); background:var(--panel-2); padding:9px 14px; border-radius:10px; }
+.btn:hover{ border-color:var(--gold); }
+.btn.primary{ background:var(--rose-deep); border-color:var(--rose-deep); color:#fff; font-weight:600; }
+#clock{ font:500 18px/1 var(--sans); font-variant-numeric:tabular-nums; color:var(--gold); }
+
+/* cue list */
+.list{ overflow:auto; border-right:1px solid var(--line); padding:8px 0 80px; }
+.grp{ padding:14px 16px 6px; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); }
+.cue{ display:grid; grid-template-columns:44px 1fr auto; gap:10px; align-items:center; width:100%; text-align:left; padding:9px 16px; border:0; border-left:3px solid transparent; background:none; }
+.cue:hover{ background:var(--panel); }
+.cue .n{ font:500 12px/1 var(--sans); color:var(--dim); font-variant-numeric:tabular-nums; }
+.cue .l{ color:var(--soft); }
+.cue .k{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); }
+.cue.live{ background:rgba(226,83,63,.12); border-left-color:var(--live); }
+.cue.live .l{ color:var(--moon); font-weight:600; }
+.cue.next{ border-left-color:var(--gold); }
+.cue.next .n::after{ content:' next'; color:var(--gold); }
+
+/* main */
+main{ overflow:auto; padding:16px; display:grid; gap:14px; align-content:start; grid-template-columns:minmax(0,1fr) minmax(260px,340px); }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
+.preview{ grid-column:1; position:relative; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#000; border:1px solid var(--line); }
+.preview iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; pointer-events:none; }
+.preview .tag{ position:absolute; left:10px; top:10px; z-index:2; background:var(--live); color:#fff; font:600 11px/1 var(--sans); letter-spacing:.14em; padding:5px 8px; border-radius:6px; }
+.side{ grid-column:2; grid-row:1 / span 2; display:grid; gap:14px; align-content:start; }
+.label{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; }
+.now{ font:400 26px/1.2 var(--serif); }
+.nextc{ font:400 18px/1.3 var(--serif); color:var(--soft); }
+.go{ display:grid; grid-template-columns:1fr 2fr; gap:10px; }
+.go button{ padding:22px 10px; border-radius:14px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; border:1px solid var(--line); background:var(--panel-2); }
+.go #next{ background:var(--rose-deep); border-color:var(--rose-deep); color:#fff; font-size:18px; }
+.quick{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.quick button.on{ background:var(--moon); color:#000; }
+.vid{ display:grid; gap:10px; }
+.vid .row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.bar{ height:6px; border-radius:3px; background:var(--panel-2); overflow:hidden; }
+.bar i{ display:block; height:100%; width:0; background:var(--gold); }
+.time{ font-variant-numeric:tabular-nums; color:var(--soft); }
+.lyr{ max-height:240px; overflow:auto; display:grid; gap:6px; }
+.lyr button{ text-align:left; border:1px solid var(--line); background:var(--panel-2); border-radius:8px; padding:8px 10px; white-space:pre-line; color:var(--soft); font-size:12px; }
+.lyr button.on{ border-color:var(--live); color:var(--moon); }
+.help{ grid-column:1; color:var(--soft); font-size:13px; }
+.help kbd{ display:inline-block; min-width:22px; padding:2px 6px; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; font:600 11px/1.4 var(--sans); text-align:center; color:var(--moon); }
+.help ul{ margin:6px 0 0; padding-left:18px; }
+input[type=file]{ display:none; }
+@media (max-width:900px){ .app{ grid-template-columns:1fr; grid-template-rows:auto auto 1fr; } .list{ max-height:38vh; border-right:0; border-bottom:1px solid var(--line); } main{ grid-template-columns:1fr; } .side{ grid-column:1; grid-row:auto; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Tommy &amp; Jeyan · Show control</h1>
+    <span class="pill" id="conn"><span class="dot"></span><span id="connText">Screen not open</span></span>
+    <span class="sp"></span>
+    <span id="clock"></span>
+    <button class="btn primary" id="open">Open screen window</button>
+  </header>
+  <nav class="list" id="list" aria-label="Cues"></nav>
+  <main>
+    <div class="preview"><span class="tag">ON SCREEN</span><iframe id="pv" src="screen.html?preview=1" title="Preview of the LED wall" tabindex="-1"></iframe></div>
+    <div class="side">
+      <div class="card"><div class="label">Now</div><div class="now" id="now"></div><div class="label" style="margin-top:12px">Next</div><div class="nextc" id="nxt"></div></div>
+      <div class="go"><button id="prev">&larr; Back</button><button id="next">Next &rarr;</button></div>
+      <div class="quick"><button class="btn" id="black">Black (B)</button><button class="btn" id="mono">Monogram (M)</button></div>
+      <div class="card vid" id="vid" hidden>
+        <div class="label">Video</div>
+        <div class="bar"><i id="vbar"></i></div>
+        <div class="row"><span class="time" id="vtime">0:00 / 0:00</span><span class="time" id="vstate"></span></div>
+        <div class="row">
+          <button class="btn" id="vplay">Play / Pause (V)</button>
+          <button class="btn" id="vrestart">Restart</button>
+          <button class="btn" id="vback">&minus;10s</button>
+          <button class="btn" id="vfwd">+10s</button>
+        </div>
+        <div class="row"><label class="label" for="vvol" style="margin:0">Volume</label><input type="range" id="vvol" min="0" max="1" step="0.05" value="1" /></div>
+        <div class="row"><button class="btn" id="vload">Load file from this laptop&hellip;</button><input type="file" id="vfile" accept="video/*" /><span class="time" id="vfname"></span></div>
+      </div>
+      <div class="card" id="lyrc" hidden><div class="label">Lyrics slides</div><div class="lyr" id="lyr"></div></div>
+    </div>
+    <div class="card help">
+      <div class="label">How to run it</div>
+      <ul>
+        <li>Click <b>Open screen window</b>, drag it onto the LED wall display, then click it once (turns on sound and full screen).</li>
+        <li><kbd>Space</kbd> or <kbd>&rarr;</kbd> next &middot; <kbd>&larr;</kbd> back &middot; <kbd>B</kbd> black &middot; <kbd>M</kbd> monogram &middot; <kbd>V</kbd> play/pause video. Click any cue to jump to it.</li>
+        <li>A presentation clicker works on either window. The preview above shows what is on the wall (muted).</li>
+        <li>Videos without a file show a placeholder card. Use <b>Load file</b> for a video on this laptop (the SDE on the day).</li>
+      </ul>
+    </div>
+  </main>
+</div>
+<script src="cues.js?v=4"></script>
+<script src="lyrics.js?v=4"></script>
+<script src="show.js?v=3"></script>
+<script src="control.js?v=3"></script>
+</body>
+</html>

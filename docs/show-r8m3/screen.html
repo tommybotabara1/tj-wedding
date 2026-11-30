@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LED wall · Tommy &amp; Jeyan</title>
+<meta name="robots" content="noindex,nofollow" />
+<meta name="theme-color" content="#050403" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316121f'/%3E%3Cellipse cx='16' cy='15' rx='8' ry='10' fill='%23f6dcbe'/%3E%3Cellipse cx='16' cy='24' rx='3' ry='2.4' fill='%23ffefc9'/%3E%3C/svg%3E" />
+<style>
+@font-face{ font-family:'TJ Serif'; src:url(fonts/CormorantGaramond-Regular.ttf) format('truetype'); font-weight:400; font-style:normal; font-display:block; }
+@font-face{ font-family:'TJ Serif'; src:url(fonts/CormorantGaramond-Italic.ttf) format('truetype'); font-weight:400; font-style:italic; font-display:block; }
+@font-face{ font-family:'TJ Serif'; src:url(fonts/CormorantGaramond-Light.ttf) format('truetype'); font-weight:300; font-style:normal; font-display:block; }
+@font-face{ font-family:'TJ Serif'; src:url(fonts/CormorantGaramond-SemiBold.ttf) format('truetype'); font-weight:600; font-style:normal; font-display:block; }
+@font-face{ font-family:'TJ Script'; src:url(fonts/GreatVibes-Regular.ttf) format('truetype'); font-weight:400; font-style:normal; font-display:block; }
+:root{
+  --night-deep:#050403; --night:#090706; --dusk:#1b1110;
+  --moon:#f4eddd; --moon-soft:rgba(244,237,221,.78);
+  --rose-light:#cf9a93; --rose-deep:#945a52; --gold:#d8bc82; --gold-soft:rgba(216,188,130,.7);
+  --lan-glow:255,151,38; --lan-halo:188,74,18;
+  --serif:'TJ Serif','Cormorant Garamond',Georgia,serif;
+  --sans:'TJ Serif','Cormorant Garamond',Georgia,serif; /* the programs use Cormorant for the small caps too */
+  --script:'TJ Script','Great Vibes',cursive;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*,*::before,*::after{ box-sizing:border-box; }
+html,body{ margin:0; height:100%; overflow:hidden; background:#000; }
+body{ color:var(--moon); font-family:var(--sans); -webkit-font-smoothing:antialiased; cursor:none; }
+body.cursor{ cursor:default; }
+[hidden]{ display:none !important; }
+
+/* 1920 x 1080 stage scaled to the window */
+#stage{ position:absolute; left:50%; top:50%; width:1920px; height:1080px; transform:translate(-50%,-50%) scale(var(--s,1)); overflow:hidden;
+  background:radial-gradient(70% 45% at 50% 0%, rgba(var(--lan-glow),.16), rgba(var(--lan-halo),.05) 55%, transparent 80%),
+             linear-gradient(180deg, var(--dusk) 0%, var(--night) 48%, var(--night-deep) 100%); }
+#sky{ position:absolute; inset:0; width:100%; height:100%; }
+.slide{ position:absolute; inset:0; opacity:0; transition:opacity 1s var(--ease); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:90px 140px; }
+.slide.on{ opacity:1; }
+.still .slide,.still .lyric,.still .kb img{ transition:none !important; animation:none !important; }
+#black{ position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; transition:opacity .8s var(--ease); z-index:50; }
+#black.on{ opacity:1; }
+
+.kicker{ font:600 30px/1.2 var(--sans); letter-spacing:.42em; text-transform:uppercase; color:var(--gold); margin:0 0 34px; }
+.title{ font:400 150px/1 var(--serif); margin:0; color:var(--moon); text-shadow:0 0 60px rgba(var(--lan-glow),.25); }
+.title.long{ font-size:118px; }
+.title.xlong{ font-size:96px; }
+.sub{ font:italic 400 64px/1.2 var(--serif); color:var(--moon-soft); margin:34px 0 0; }
+.rule{ width:140px; height:1px; margin:44px auto 0; background:linear-gradient(90deg, transparent, var(--gold), transparent); }
+.amp{ font-style:italic; color:var(--gold); }
+
+/* monogram / standby */
+.script{ font-family:var(--script) !important; font-weight:400 !important; font-style:normal !important; letter-spacing:0 !important; text-transform:none !important; }
+.script .amp{ font-style:normal; }
+.mono{ padding-top:60px; padding-bottom:60px; }
+.mono .logo{ width:500px; }
+.mono .names{ font-size:150px; line-height:1.1; color:var(--moon); margin:6px 0 0; text-shadow:0 0 60px rgba(var(--lan-glow),.3); }
+.tags{ display:flex; gap:56px; justify-content:center; font:600 40px/1.2 var(--serif); letter-spacing:.06em; color:var(--gold); margin-top:22px; }
+.mono .kicker{ margin:28px 0 0; }
+.entrance .logo{ width:380px; }
+.entrance .names{ font-size:200px; }
+
+/* the TJ monogram (logo.js): letters write in, dove flutters, plane flies the heart loop */
+.logo{ display:block; height:auto; overflow:visible; animation:lgGlow 6s ease-in-out infinite alternate; }
+@keyframes lgGlow{ from{ filter:drop-shadow(0 0 12px rgba(var(--lan-glow),.22)); } to{ filter:drop-shadow(0 0 30px rgba(var(--lan-glow),.5)); } }
+/* The whole monogram loops every 14 s: the letters are written by three pen strokes
+   (swoosh + crossbar, T stem, J) while the dove fades in; the plane flies the heart loop and
+   lands; it rests, takes off with the trail wiping away, the logo fades out, and it all
+   starts again. Every part shares the 14 s clock, so the parts stay in step. */
+.lg-art{ animation:lgArt 14s linear infinite both; }
+@keyframes lgArt{ 0%,84%{ opacity:1; } 94%,100%{ opacity:0; } }
+.lg-pen{ stroke-dasharray:1 2; stroke-dashoffset:0; animation:lgPen1 14s infinite both; }
+.lg-pen2{ animation-name:lgPen2; }
+.lg-pen3{ animation-name:lgPen3; }
+@keyframes lgPen1{ 0%,1.4%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.5,.1,.4,1); } 10%,100%{ stroke-dashoffset:0; } }
+@keyframes lgPen2{ 0%,8.9%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.5,.1,.4,1); } 13.9%,100%{ stroke-dashoffset:0; } }
+@keyframes lgPen3{ 0%,13.2%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.5,.1,.4,1); } 25.4%,100%{ stroke-dashoffset:0; } }
+.lg-full{ animation:lgFull 14s infinite both; }          /* fills any hairline the pens missed */
+@keyframes lgFull{ 0%,24.3%{ opacity:0; animation-timing-function:ease-out; } 27.9%,100%{ opacity:1; } }
+.lg-dovein{ animation:lgDoveIn 14s infinite both; }
+@keyframes lgDoveIn{ 0%,6.4%{ opacity:0; transform:translate(-1.2px,.8px); animation-timing-function:cubic-bezier(.22,.61,.36,1); } 15%,100%{ opacity:1; transform:none; } }
+.lg-draw{ stroke-dasharray:1 2; stroke-dashoffset:0; animation:lgDraw 14s infinite both; }
+.lg-erase{ stroke-dasharray:1 2; stroke-dashoffset:1.05; animation:lgErase 14s infinite both; }
+.lg-fly{ offset-distance:100%; offset-rotate:auto; offset-anchor:0 0; transform-box:view-box; transform-origin:0 0; animation:lgFly 14s infinite both; }
+@keyframes lgDraw{ 0%,27.9%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.42,.1,.45,1); } 54.6%,100%{ stroke-dashoffset:0; } }
+@keyframes lgErase{ 0%,76%{ stroke-dashoffset:1.05; animation-timing-function:cubic-bezier(.5,0,.8,.6); } 88%,100%{ stroke-dashoffset:0; } }
+@keyframes lgFly{
+  0%,27.9%{ offset-distance:0%; opacity:0; transform:translateX(0) scale(.45); animation-timing-function:cubic-bezier(.42,.1,.45,1); }
+  31%{ opacity:1; }
+  45.2%{ transform:translateX(0) scale(.5); }
+  54.6%{ offset-distance:100%; transform:translateX(0) scale(1); }
+  75%{ offset-distance:100%; transform:translateX(0) scale(1); opacity:1; animation-timing-function:cubic-bezier(.5,0,.85,.55); }
+  84%{ offset-distance:100%; transform:translateX(36px) scale(1); opacity:0; }
+  84.1%,100%{ offset-distance:0%; transform:translateX(0) scale(.45); opacity:0; }
+}
+.lg-shine{ animation:lgShine 14s infinite both; }
+@keyframes lgShine{ 0%,58%{ transform:translateX(0); animation-timing-function:cubic-bezier(.4,0,.6,1); } 68%,100%{ transform:translateX(100px); } }
+.lg-dove{ animation:lgBob 4.6s ease-in-out infinite alternate; }
+@keyframes lgBob{ from{ transform:translateY(.35px); } to{ transform:translateY(-.45px); } }
+.lg-w1,.lg-w2{ transform-box:fill-box; transform-origin:100% 40%; animation:lgFlap 1.5s ease-in-out infinite alternate; }
+.lg-w2{ animation-delay:-.35s; }
+@keyframes lgFlap{ from{ transform:rotate(5deg); } to{ transform:rotate(-9deg); } }
+.lg-leaf{ transform-box:fill-box; transform-origin:0% 100%; animation:lgSway 3.4s ease-in-out infinite alternate; }
+@keyframes lgSway{ from{ transform:rotate(-6deg); } to{ transform:rotate(7deg); } }
+.still .logo,.still .logo *{ animation:none !important; }
+
+/* names */
+.names-slide{ justify-content:flex-start; padding-top:100px; }
+.names-slide .title{ font-size:96px; }
+.nlist{ margin-top:46px; display:grid; gap:14px 80px; width:100%; max-width:1640px; }
+.nlist.two{ grid-template-columns:1fr 1fr; }
+.nlist .n{ font:400 46px/1.2 var(--serif); color:var(--moon); }
+.nlist .n .amp{ padding:0 .2em; }
+.nlist.big .n{ font-size:60px; }
+.nlist .role{ display:block; font:600 20px/1.4 var(--sans); letter-spacing:.3em; text-transform:uppercase; color:var(--gold); margin-top:4px; }
+.nlist.stack .n{ font-size:52px; line-height:1.25; }
+.nlist .cap{ display:block; font:600 22px/1.4 var(--sans); letter-spacing:.32em; text-transform:uppercase; color:var(--gold); margin-bottom:8px; }
+.nlist.dense{ gap:4px; margin-top:36px; }
+.nlist.dense .n{ font-size:48px; line-height:1.2; }
+
+/* QR */
+.qr-slide{ flex-direction:row; gap:110px; text-align:left; }
+.qr-tile{ background:#fff; padding:34px; border-radius:26px; box-shadow:0 30px 80px rgba(0,0,0,.5), 0 0 120px rgba(var(--lan-glow),.18); }
+.qr-tile img{ width:440px; height:440px; display:block; }
+.qr-slide .title{ font-size:112px; }
+.qr-slide .url{ font:600 40px/1 var(--sans); color:var(--gold); letter-spacing:.06em; margin:26px 0 40px; }
+.moments{ display:grid; grid-template-columns:1fr 1fr; gap:16px 60px; margin:0; padding:0; list-style:none; counter-reset:m; }
+.moments li{ font:400 40px/1.25 var(--serif); counter-increment:m; }
+.moments li::before{ content:counter(m); display:inline-block; width:54px; height:54px; margin-right:18px; border-radius:50%; background:var(--rose-deep); color:#fff; font:600 30px/54px var(--serif); text-align:center; }
+
+/* reveal */
+.reveal-slide{ flex-direction:row; gap:120px; }
+.polaroid{ background:#f7f1e6; padding:26px 26px 90px; transform:rotate(-3deg); box-shadow:0 40px 90px rgba(0,0,0,.55); }
+.polaroid img{ width:560px; height:700px; object-fit:cover; display:block; background:#2a211d; }
+.reveal-slide .date{ font:300 124px/1 var(--serif); white-space:nowrap; }
+.reveal-slide .sub{ font-size:58px; }
+
+/* video */
+.video-slide{ padding:0; background:#000; }
+.video-slide video{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+.ph{ border:2px dashed rgba(216,188,130,.5); border-radius:28px; padding:80px 120px; max-width:1400px; background:rgba(5,4,3,.55); }
+.ph .kicker{ margin-bottom:24px; }
+.ph .title{ font-size:110px; }
+.ph p{ font:400 36px/1.45 var(--sans); color:var(--moon-soft); margin:30px 0 0; }
+.ph code{ font:600 28px/1 ui-monospace,Consolas,monospace; color:var(--gold); }
+
+/* lyrics */
+.lyrics-slide{ justify-content:flex-end; padding-bottom:110px; }
+.lyrics-slide .song{ position:absolute; top:70px; left:0; right:0; font:600 24px/1 var(--sans); letter-spacing:.4em; text-transform:uppercase; color:var(--gold-soft); }
+.lyric{ font:400 72px/1.3 var(--serif); white-space:pre-line; text-shadow:0 2px 30px rgba(0,0,0,.85), 0 0 40px rgba(0,0,0,.6); transition:opacity .5s var(--ease); max-width:1600px; }
+.lyric.ph-l{ font-style:italic; color:var(--moon-soft); font-size:56px; }
+.lyrics-slide.title-step{ justify-content:center; padding-bottom:90px; }
+
+/* photos (first dance / party) */
+.photos-slide{ padding:0; }
+.kb{ position:absolute; inset:0; overflow:hidden; }
+.kb img{ position:absolute; inset:-4%; width:108%; height:108%; object-fit:cover; opacity:0; transition:opacity 2.2s var(--ease); filter:saturate(.92) brightness(.82); }
+.kb img.on{ opacity:1; animation:kb 14s linear both; }
+@keyframes kb{ from{ transform:scale(1) translate(0,0); } to{ transform:scale(1.08) translate(-1.5%,-1%); } }
+.photos-slide::after{ content:''; position:absolute; inset:0; background:radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(5,4,3,.75)); pointer-events:none; }
+
+/* photo wall iframe */
+.wall-slide{ padding:0; }
+.wall-slide iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; background:var(--night-deep); }
+.wall-off{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+
+/* boarding pass */
+.pass{ display:flex; width:1500px; height:560px; border-radius:36px; overflow:hidden; background:#f6efe2; color:#2b2420; box-shadow:0 40px 100px rgba(0,0,0,.55); text-align:left; }
+.pass .main{ flex:1; padding:54px 70px; position:relative; }
+.pass .stub{ width:380px; padding:54px 46px; border-left:3px dashed rgba(43,36,32,.3); background:#efe4d1; }
+.pass .lbl{ font:600 20px/1 var(--sans); letter-spacing:.3em; text-transform:uppercase; color:var(--rose-deep); }
+.pass .big{ font:400 108px/1 var(--serif); margin:14px 0 30px; }
+.pass .row{ display:flex; gap:70px; }
+.pass .val{ font:600 36px/1.2 var(--serif); margin-top:10px; }
+.pass .plane{ position:absolute; right:60px; top:50px; font-size:70px; color:var(--rose-deep); }
+
+/* credits */
+.credit-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:26px 60px; margin-top:56px; width:100%; max-width:1600px; }
+.credit-grid div{ font:400 36px/1.25 var(--serif); }
+.credit-grid small{ display:block; font:600 18px/1.5 var(--sans); letter-spacing:.3em; text-transform:uppercase; color:var(--gold); }
+
+/* surprise / party / final */
+.surprise .title{ font-size:170px; font-style:italic; }
+.party .kb img{ filter:saturate(.9) brightness(.42); }
+.party-title{ position:relative; z-index:2; padding:120px 220px; background:radial-gradient(closest-side, rgba(5,4,3,.82), rgba(5,4,3,.5) 60%, transparent); }
+.party .title{ font-size:150px; white-space:nowrap; color:var(--gold); animation:glow 3.2s ease-in-out infinite alternate; }
+.party .tags{ margin-top:14px; font-size:44px; color:var(--moon); }
+@keyframes glow{ from{ text-shadow:0 0 30px rgba(var(--lan-glow),.25); } to{ text-shadow:0 0 90px rgba(var(--lan-glow),.6); } }
+.final .title{ font-size:118px; }
+.final .logo{ width:250px; margin-bottom:26px; }
+.final .sub.script{ font-size:120px; color:var(--moon); margin-top:20px; }
+.final .tags{ margin-top:20px; font-size:36px; }
+.slide.party:not(.photos-slide) .sub{ font-family:var(--script); font-style:normal; font-size:110px; color:var(--gold); }
+.speaker .title{ font-size:130px; }
+
+/* click-to-start gate (enables sound + full screen) */
+#gate{ position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.72); cursor:pointer; }
+#gate div{ font:600 26px/1.6 var(--sans); letter-spacing:.2em; text-transform:uppercase; color:var(--gold); text-align:center; border:1px solid var(--gold-soft); padding:30px 48px; border-radius:14px; }
+#gate small{ display:block; letter-spacing:.05em; text-transform:none; color:var(--moon-soft); font-weight:400; font-size:24px; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="sky" width="1920" height="1080"></canvas><div id="layer"></div><div id="black"></div></div>
+<div id="gate" hidden><div>Click to start the show<small>Turns on sound and full screen. Then the operator runs everything from the control page.</small></div></div>
+<script src="cues.js?v=4"></script>
+<script src="logo.js?v=2"></script>
+<script src="lyrics.js?v=4"></script>
+<script src="show.js?v=2"></script>
+<script src="screen.js?v=5"></script>
+</body>
+</html>

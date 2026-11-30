@@ -1,0 +1,359 @@
+/* LED wall screen. Driven by the control page (index.html) or, on its own,
+ * by the keyboard / a presentation clicker (arrows, PageUp/PageDown, space). */
+(function () {
+  const S = window.TJShow, CUES = S.CUES;
+  const qs = new URLSearchParams(location.search);
+  const PREVIEW = qs.has('preview');
+  const stage = document.getElementById('stage');
+  const layer = document.getElementById('layer');
+  const black = document.getElementById('black');
+  const gate = document.getElementById('gate');
+  const opener = (() => { try { return window.opener && !window.opener.closed ? window.opener : null; } catch (e) { return null; } })();
+  const parentWin = PREVIEW && window.parent !== window ? window.parent : null;
+
+  // ---- scale the 1920x1080 stage to the window ---------------------------
+  function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.setProperty('--s', s); }
+  addEventListener('resize', fit); fit();
+
+  // ---- lantern sky -------------------------------------------------------
+  // Three depths of paper sky lanterns, drawn like the invitation's lanterns
+  // (amber paper, ribs, dark crown and base, flame). Far ones are tiny glows,
+  // near ones are big and slow. "energy" sets how many fly and how fast;
+  // release() sends a wave up from the bottom (entrance, reveal, party).
+  const cv = document.getElementById('sky'), cx = cv.getContext('2d');
+  let energy = 0.5, targetEnergy = 0.5;
+  const SPR = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    let r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    r.addColorStop(0, 'rgba(255,214,140,.55)'); r.addColorStop(0.28, 'rgba(255,151,38,.26)'); r.addColorStop(1, 'rgba(188,74,18,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+    const body = new Path2D();             // slightly fuller at the bottom, like the invitation lantern
+    body.moveTo(109, 96); body.bezierCurveTo(118, 92, 138, 92, 147, 96);
+    body.bezierCurveTo(153, 112, 154, 136, 150, 152); body.bezierCurveTo(138, 158, 118, 158, 106, 152);
+    body.bezierCurveTo(102, 136, 103, 112, 109, 96); body.closePath();
+    r = g.createRadialGradient(128, 138, 2, 128, 134, 34);
+    r.addColorStop(0, '#fff1a8'); r.addColorStop(0.5, '#ffb84f'); r.addColorStop(1, '#c85f18');
+    g.fillStyle = r; g.fill(body);
+    g.save(); g.clip(body); g.strokeStyle = 'rgba(98,38,12,.18)'; g.lineWidth = 1.2;
+    for (let y = 108; y < 152; y += 11) { g.beginPath(); g.moveTo(100, y); g.lineTo(156, y); g.stroke(); }
+    g.restore();
+    g.fillStyle = '#6d331a'; g.fillRect(119, 92, 18, 4); g.fillRect(114, 153, 28, 4);
+    r = g.createRadialGradient(128, 163, 0, 128, 163, 9);
+    r.addColorStop(0, '#fff8d8'); r.addColorStop(0.45, '#ffc955'); r.addColorStop(1, 'rgba(255,151,38,0)');
+    g.fillStyle = r; g.beginPath(); g.arc(128, 163, 9, 0, 6.283); g.fill();
+    return c;
+  })();
+  const K = PREVIEW ? 0.45 : 1;
+  const LAYERS = [ // count, size (sprite px), speed, alpha
+    { n: Math.round(95 * K), d: [22, 52], v: [0.08, 0.2], a: [0.3, 0.6] },
+    { n: Math.round(42 * K), d: [70, 130], v: [0.22, 0.42], a: [0.55, 0.85] },
+    { n: Math.round(9 * K), d: [180, 300], v: [0.4, 0.62], a: [0.7, 0.95] },
+  ];
+  const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
+  function spawn(l, L, fresh) {
+    l.d = rnd(L.d[0], L.d[1]); l.x = Math.random() * 1920;
+    l.y = fresh ? Math.random() * 1180 : 1080 + l.d * 0.5 + Math.random() * 260;
+    l.v = rnd(L.v[0], L.v[1]); l.a = rnd(L.a[0], L.a[1]);
+    l.sw = Math.random() * 6.28; l.sa = 6 + Math.random() * 16; l.ph = Math.random() * 6.28; l.f = 0.002 + Math.random() * 0.003;
+    return l;
+  }
+  LAYERS.forEach(L => { L.items = []; for (let i = 0; i < L.n; i++) L.items.push(spawn({}, L, true)); });
+  function release(n) { // a wave of mid and near lanterns rising from the bottom
+    for (let i = 0; i < n; i++) {
+      const L = i % 5 === 0 ? LAYERS[2] : LAYERS[1];
+      const l = L.items[Math.floor(Math.random() * L.items.length)];
+      spawn(l, L, false); l.y = 1100 + Math.random() * 700;
+    }
+  }
+  let last = performance.now();
+  function draw(t) {
+    const dt = Math.min(48, t - last); last = t;
+    energy += (targetEnergy - energy) * 0.02;
+    cx.clearRect(0, 0, 1920, 1080);
+    LAYERS.forEach((L, li) => {
+      const count = Math.round(L.n * (li === 2 ? Math.max(0.25, energy) : 0.45 + energy * 0.55));
+      for (let i = 0; i < count; i++) {
+        const l = L.items[i];
+        l.y -= l.v * dt * 0.06 * (0.6 + energy); l.sw += dt * 0.0005;
+        if (l.y < -l.d * 0.6) spawn(l, L, false);
+        const x = l.x + Math.sin(l.sw) * l.sa;
+        const fade = Math.min(1, (1080 + l.d * 0.5 - l.y) / 260) * Math.min(1, (l.y + l.d * 0.5) / 240);
+        const flick = 0.86 + 0.14 * Math.sin(t * l.f + l.ph);
+        cx.globalAlpha = Math.max(0, Math.min(1, l.a * fade * flick * (0.6 + energy * 0.5)));
+        cx.save(); cx.translate(x, l.y); cx.rotate(Math.cos(l.sw) * 0.06);
+        cx.drawImage(SPR, -l.d / 2, -l.d / 2, l.d, l.d); cx.restore();
+      }
+    });
+    cx.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  }
+  if (qs.has('still')) { last -= 16; draw(performance.now()); } else requestAnimationFrame(draw);
+
+  // ---- helpers -------------------------------------------------------------
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function amp(text) { // render "&" in gold italic
+    const f = document.createDocumentFragment();
+    String(text).split('&').forEach((part, i) => { if (i) f.appendChild(el('span', 'amp', '&')); f.appendChild(document.createTextNode(part)); });
+    return f;
+  }
+  function titleEl(text) {
+    const h = el('h1', 'title'); h.appendChild(amp(text));
+    if (text.length > 26) h.classList.add('long');
+    if (text.length > 34) h.classList.add('xlong');
+    return h;
+  }
+  function logo() { const d = el('div'); d.innerHTML = window.TJLogo ? window.TJLogo() : ''; return d.firstChild || d; }
+  function tags() { const d = el('div', 'tags'); d.appendChild(el('span', '', '#SoaringWithTJ')); d.appendChild(el('span', '', '#ToMyJeyan')); return d; }
+  function mono(variant) {
+    const s = el('div', 'slide mono' + (variant === 'entrance' ? ' entrance' : ''));
+    s.appendChild(logo());
+    const n = el('h1', 'names script'); n.appendChild(amp('Tommy & Jeyan')); s.appendChild(n);
+    if (variant === 'entrance') s.appendChild(el('div', 'rule'));
+    else s.appendChild(tags());
+    return s;
+  }
+  const ALBUM = Array.from({ length: 86 }, (_, i) => '../images/album/album-' + String(i + 1).padStart(2, '0') + '.webp');
+  function kenBurns(container, every) {
+    const kb = el('div', 'kb'); container.appendChild(kb);
+    const order = ALBUM.slice().sort(() => Math.random() - 0.5);
+    let k = 0, cur = null;
+    function step() {
+      if (!kb.isConnected) return;
+      const img = new Image(); img.src = order[k++ % order.length];
+      img.onload = () => { kb.appendChild(img); if (document.body.classList.contains('still')) img.classList.add('on'); else requestAnimationFrame(() => img.classList.add('on')); if (cur) { const old = cur; setTimeout(() => old.remove(), 2400); old.classList.remove('on'); } cur = img; };
+      img.onerror = () => setTimeout(step, 50);
+      setTimeout(step, every);
+    }
+    setTimeout(step, 30); // the slide is attached to the page right after build()
+  }
+
+  // ---- video files loaded from the control page ----------------------------
+  const fileURL = {};
+  let video = null, videoCue = null, statusTimer = null;
+  function reportVideo() {
+    if (PREVIEW) return;
+    const v = video;
+    send({ type: 'vstatus', id: videoCue, t: v ? v.currentTime : 0, d: v && isFinite(v.duration) ? v.duration : 0, paused: v ? v.paused : true, ended: v ? v.ended : false, err: v ? !!v.dataset.err : false });
+  }
+
+  // ---- slide builders ---------------------------------------------------------
+  function build(c, step) {
+    let s;
+    switch (c.kind) {
+      case 'standby':
+        targetEnergy = c.variant === 'entrance' ? 1 : 0.6;
+        if (c.variant === 'entrance') release(PREVIEW ? 10 : 28);
+        return mono(c.variant);
+      case 'title': {
+        s = el('div', 'slide ' + (c.variant || ''));
+        targetEnergy = c.variant === 'party' || c.variant === 'surprise' ? 1 : 0.6;
+        if (c.variant === 'party' || c.variant === 'surprise') release(PREVIEW ? 10 : 30);
+        if (c.variant === 'final') s.appendChild(logo());
+        if (c.variant === 'boarding') {
+          const p = el('div', 'pass'), m = el('div', 'main'), st = el('div', 'stub');
+          m.appendChild(el('div', 'lbl', 'Boarding pass · Flight TJ 1227'));
+          m.appendChild(el('div', 'big', c.title));
+          const r = el('div', 'row');
+          [['From', 'Single'], ['To', 'Forever'], ['Gate', 'Dance floor'], ['Seat', 'Yours']].forEach(([a, b]) => { const d = el('div'); d.appendChild(el('div', 'lbl', a)); d.appendChild(el('div', 'val', b)); r.appendChild(d); });
+          m.appendChild(r); m.appendChild(el('div', 'plane', '✈'));
+          st.appendChild(el('div', 'lbl', 'Tonight')); st.appendChild(el('div', 'val', c.sub || ''));
+          st.appendChild(el('div', 'lbl', 'Boarding')); st.lastChild.style.marginTop = '40px';
+          st.appendChild(el('div', 'val', 'Now'));
+          p.appendChild(m); p.appendChild(st); s.appendChild(p);
+          return s;
+        }
+        if (c.kicker) s.appendChild(el('p', 'kicker', c.kicker));
+        s.appendChild(titleEl(c.title));
+        if (c.sub) s.appendChild(el('p', 'sub' + (c.variant === 'final' ? ' script' : ''), c.sub));
+        if (c.variant === 'final') { s.appendChild(tags()); return s; }
+        if (c.variant === 'credits') {
+          const g = el('div', 'credit-grid');
+          [['Venue', 'Gallio Events Hall'], ['Church', 'St. Therese Parish'], ['Host', 'JV Cruz'], ['LED wall', 'Ibarra'], ['Same-day edit', 'ALCEEO'],
+           ['Coordination', '[to follow]'], ['Catering', '[to follow]'], ['Styling & flowers', '[to follow]'], ['Lights & sounds', '[to follow]'],
+           ['Photo & video', '[to follow]'], ['Hair & makeup', '[to follow]'], ['Cake', '[to follow]']].forEach(([a, b]) => { const d = el('div'); d.appendChild(el('small', '', a)); d.appendChild(document.createTextNode(b)); g.appendChild(d); });
+          s.appendChild(g);
+        } else s.appendChild(el('div', 'rule'));
+        return s;
+      }
+      case 'qr': {
+        s = el('div', 'slide qr-slide'); targetEnergy = 0.45;
+        const t = el('div', 'qr-tile'); const img = el('img'); img.src = '../photos/screen/qr.svg'; img.alt = 'QR code for ' + c.url; t.appendChild(img); s.appendChild(t);
+        const r = el('div'); r.appendChild(el('p', 'kicker', 'Scan the QR on your table'));
+        r.appendChild(titleEl(c.title)); r.appendChild(el('div', 'url', c.url));
+        const ul = el('ol', 'moments'); c.moments.forEach(m => ul.appendChild(el('li', '', m))); r.appendChild(ul);
+        s.appendChild(r); return s;
+      }
+      case 'names': {
+        s = el('div', 'slide names-slide'); targetEnergy = 0.5;
+        s.appendChild(el('p', 'kicker', c.group || 'Wedding Entourage'));
+        s.appendChild(titleEl(c.title));
+        const many = c.names.length > 5 && !c.roles;
+        const ul = el('div', 'nlist' + (c.dense ? ' dense' : '') + (c.roles || c.captions ? ' two' : '') + (c.captions ? ' stack' : '') + (c.names.length <= 2 && !c.captions ? ' big' : ''));
+        c.names.forEach((pair, k) => {
+          const d = el('div', 'n');
+          if (c.captions) d.appendChild(el('span', 'cap', c.captions[k]));
+          if (c.roles) { d.appendChild(document.createTextNode(pair[0])); d.appendChild(el('span', 'role', pair[1])); }
+          else if (c.captions) { d.appendChild(document.createTextNode(pair[0])); d.appendChild(document.createElement('br')); d.appendChild(amp('& ' + pair[1])); }
+          else d.appendChild(amp(pair.join(' & ')));
+          ul.appendChild(d);
+        });
+        if (many && !c.dense) ul.style.gap = '10px';
+        s.appendChild(ul); return s;
+      }
+      case 'reveal': {
+        s = el('div', 'slide reveal-slide'); targetEnergy = 0.9; release(PREVIEW ? 8 : 22);
+        const p = el('div', 'polaroid'); const img = el('img'); img.src = c.photo; img.alt = 'Civil wedding'; p.appendChild(img); s.appendChild(p);
+        const r = el('div'); r.appendChild(el('p', 'kicker', 'The day we made it official'));
+        r.appendChild(el('div', 'date', c.date)); r.appendChild(el('p', 'sub', 'Happy 2nd anniversary, Tommy & Jeyan'));
+        s.appendChild(r); return s;
+      }
+      case 'video': {
+        s = el('div', 'slide video-slide'); targetEnergy = 0.2;
+        const v = el('video'); v.playsInline = true; v.preload = 'auto'; v.muted = PREVIEW;
+        const src = fileURL[c.id] || c.src;
+        const ph = el('div', 'ph');
+        ph.appendChild(el('p', 'kicker', 'AVP placeholder'));
+        ph.appendChild(titleEl(c.title));
+        const pp = el('p'); pp.appendChild(document.createTextNode('Video file to come. Save it as ')); pp.appendChild(el('code', '', 'show-r8m3/' + c.src));
+        pp.appendChild(document.createTextNode(', or use Load file on the control page.')); ph.appendChild(pp);
+        if (c.note) ph.appendChild(el('p', '', c.note));
+        ph.hidden = true;
+        v.addEventListener('error', () => { v.dataset.err = '1'; v.hidden = true; ph.hidden = false; reportVideo(); });
+        v.addEventListener('ended', () => { reportVideo(); v.classList.add('done'); setTimeout(() => { if (video === v) { v.style.transition = 'opacity 1s'; v.style.opacity = '0'; } }, 200); });
+        v.src = src;
+        s.appendChild(v); s.appendChild(ph);
+        video = v; videoCue = c.id;
+        setTimeout(() => { if (video === v && !v.dataset.err) v.play().catch(() => {}); }, 600);
+        clearInterval(statusTimer); statusTimer = setInterval(reportVideo, 500);
+        return s;
+      }
+      case 'lyrics': {
+        s = el('div', 'slide lyrics-slide'); targetEnergy = 0.45;
+        if (c.bg === 'photos') kenBurns(s, 9000);
+        s._lyr = c; updateLyric(s, step); return s;
+      }
+      case 'photos':
+        s = el('div', 'slide photos-slide'); targetEnergy = 0.3; kenBurns(s, 8000); return s;
+      case 'party':
+        s = el('div', 'slide photos-slide party'); targetEnergy = 1; kenBurns(s, 6000);
+        { const t = el('div', 'party-title'); t.appendChild(el('h1', 'title script', 'Cheers. Music. Dance.')); t.appendChild(tags()); s.appendChild(t); }
+        return s;
+      case 'photowall': {
+        s = el('div', 'slide wall-slide'); targetEnergy = 0.4;
+        if (PREVIEW) { const w = el('div', 'wall-off'); w.appendChild(el('p', 'kicker', 'Live photo wall')); w.appendChild(titleEl('tomyjeyan.com/photos/screen')); if (c.note) w.appendChild(el('p', 'sub', c.note)); s.appendChild(w); return s; }
+        if (location.protocol === 'file:' || !navigator.onLine) {
+          const w = el('div', 'wall-off'); w.appendChild(el('p', 'kicker', 'Share your photos'));
+          w.appendChild(titleEl('tomyjeyan.com/photos')); w.appendChild(el('p', 'sub', 'The live photo wall needs internet.'));
+          s.appendChild(w); return s;
+        }
+        const f = el('iframe'); f.src = '../photos/screen/'; f.allow = 'autoplay; fullscreen'; f.title = 'Live photo wall'; s.appendChild(f); return s;
+      }
+    }
+    return mono();
+  }
+  // One stanza: "# label" lines and the "J:", "T:", "B:" singer tags are for the control page only.
+  function fillLyric(box, text) {
+    box.textContent = '';
+    text.split(/\n/).forEach(line => {
+      if (/^\s*#/.test(line)) return;
+      const m = line.match(/^\s*([JTB]):\s*(.*)$/);
+      const d = el('div', '', m ? m[2] : line); // singer tags are for the control page only
+      box.appendChild(d);
+    });
+  }
+  function updateLyric(s, step) {
+    const c = s._lyr; const st = S.stanzas(c.lyrics); const L = S.LYR[c.lyrics] || {};
+    s.classList.toggle('title-step', step === 0);
+    let box = s.querySelector('.lyric');
+    const text = step === 0 ? null : (st[step - 1] || '');
+    if (step === 0) {
+      s.querySelectorAll('.lyric,.song,.kicker,.title,.sub').forEach(n => n.remove());
+      s.appendChild(el('p', 'kicker', 'Now performing'));
+      s.appendChild(titleEl(L.title || c.song)); s.appendChild(el('p', 'sub', c.by));
+      return;
+    }
+    s.querySelectorAll('.kicker,.title,.sub').forEach(n => n.remove());
+    if (!s.querySelector('.song')) s.appendChild(el('div', 'song', (L.title || c.song)));
+    if (!box) { box = el('div', 'lyric'); s.appendChild(box); }
+    const ph = S.isPlaceholder(text);
+    const still = document.body.classList.contains('still');
+    box.style.opacity = still ? 1 : 0;
+    setTimeout(() => { if (ph) box.textContent = 'Lyrics to follow: ' + (L.title || c.song); else fillLyric(box, text); box.classList.toggle('ph-l', ph); box.style.opacity = 1; }, still ? 0 : 250);
+  }
+
+  // ---- render state ---------------------------------------------------------
+  let state = { i: 0, step: 0, black: false, mono: false };
+  let shownKey = null, current = null;
+  function render(st) {
+    st = S.clamp(st);
+    state = st;
+    black.classList.toggle('on', !!st.black);
+    const c = st.mono ? { id: '__mono', kind: 'standby' } : CUES[st.i];
+    const key = c.id;
+    if (key === shownKey && current) {
+      if (c.kind === 'lyrics') updateLyric(current, st.step);
+      return;
+    }
+    // leaving a video: stop it
+    if (video && videoCue !== key) { try { video.pause(); } catch (e) {} video = null; videoCue = null; clearInterval(statusTimer); reportVideo(); }
+    const s = build(c, st.step);
+    layer.appendChild(s);
+    if (document.body.classList.contains('still')) s.classList.add('on');
+    else requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('on')));
+    const old = current; current = s; shownKey = key;
+    if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 1100); }
+  }
+
+  // ---- messaging --------------------------------------------------------------
+  function send(msg) { S.post([opener, parentWin], msg); }
+  S.on((msg) => {
+    if (msg.type === 'state') {
+      if (PREVIEW && msg.target === 'screen') return;
+      render(msg.state);
+    } else if (msg.type === 'video' && video) {
+      if (PREVIEW && msg.cmd !== 'pause' && msg.cmd !== 'seek' && msg.cmd !== 'restart' && msg.cmd !== 'play') return;
+      if (msg.cmd === 'play') video.play().catch(() => {});
+      if (msg.cmd === 'pause') video.pause();
+      if (msg.cmd === 'restart') { video.style.opacity = '1'; video.currentTime = 0; video.play().catch(() => {}); }
+      if (msg.cmd === 'seek') video.currentTime = Math.max(0, msg.t);
+      if (msg.cmd === 'volume' && !PREVIEW) video.volume = msg.v;
+      reportVideo();
+    } else if (msg.type === 'file') {
+      if (fileURL[msg.id]) URL.revokeObjectURL(fileURL[msg.id]);
+      fileURL[msg.id] = URL.createObjectURL(msg.file);
+      if (shownKey === msg.id) { shownKey = null; render(state); }
+    } else if (msg.type === 'ping' && !PREVIEW) {
+      send({ type: 'hello', state });
+    }
+  });
+
+  // keyboard / clicker on the screen window itself
+  addEventListener('keydown', (e) => {
+    if (PREVIEW) return;
+    let st = null;
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) st = S.next(state);
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) st = S.prev(state);
+    else if (e.key === 'b' || e.key === 'B' || e.key === '.') st = Object.assign({}, state, { black: !state.black });
+    else if (e.key === 'm' || e.key === 'M') st = Object.assign({}, state, { mono: !state.mono });
+    else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); return; }
+    if (st) { e.preventDefault(); render(st); send({ type: 'screen-nav', state: st }); try { localStorage.setItem('tj-show-state', JSON.stringify(st)); } catch (x) {} }
+  });
+
+  // cursor auto-hide
+  let ct; addEventListener('mousemove', () => { document.body.classList.add('cursor'); clearTimeout(ct); ct = setTimeout(() => document.body.classList.remove('cursor'), 2500); });
+
+  // start
+  if (!PREVIEW) {
+    gate.hidden = false;
+    gate.addEventListener('click', () => { gate.hidden = true; document.documentElement.requestFullscreen().catch(() => {}); if (video) video.play().catch(() => {}); });
+    try { const saved = JSON.parse(localStorage.getItem('tj-show-state') || 'null'); if (saved && !opener) state = saved; } catch (e) {}
+  }
+  // ?cue=<id or number>&step=<n>: open straight on one cue (testing, stills export). ?still hides the start prompt.
+  if (qs.get('cue')) {
+    const q = qs.get('cue'); const i = CUES.findIndex(c => c.id === q || String(c.n) === q);
+    if (i >= 0) state = { i, step: +(qs.get('step') || 0), black: false, mono: false };
+  }
+  if (qs.has('still')) { gate.hidden = true; document.body.classList.add('still'); }
+  render(state);
+  send({ type: 'hello', state, preview: PREVIEW });
+})();
