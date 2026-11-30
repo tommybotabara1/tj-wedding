@@ -60,14 +60,20 @@ body.cursor{ cursor:default; }
 .entrance .names{ font-size:200px; }
 
 /* the TJ monogram (logo.js): letters write in, dove flutters, plane flies the heart loop */
-.logo{ display:block; height:auto; overflow:visible; animation:lgGlow 6s ease-in-out infinite alternate; }
-@keyframes lgGlow{ from{ filter:drop-shadow(0 0 12px rgba(var(--lan-glow),.22)); } to{ filter:drop-shadow(0 0 30px rgba(var(--lan-glow),.5)); } }
+.logo{ display:grid; position:relative; }
+.logo > svg{ grid-area:1 / 1; display:block; width:100%; height:auto; overflow:visible; }
+/* static layers, painted once: a soft halo that only breathes (opacity is cheap), and a faint
+   ghost of the monogram that stays on screen so the loop never cuts to an empty wall */
+.logo-glow{ fill:#ffb75e; filter:blur(16px); opacity:.3; will-change:opacity; animation:lgBreath 6s ease-in-out infinite alternate; }
+@keyframes lgBreath{ from{ opacity:.2; } to{ opacity:.46; } }
+.logo-ghost{ fill:#e0b97e; opacity:.17; }
 /* The whole monogram loops every 14 s: the letters are written by three pen strokes
    (swoosh + crossbar, T stem, J) while the dove fades in; the plane flies the heart loop and
    lands; it rests, takes off with the trail wiping away, the logo fades out, and it all
    starts again. Every part shares the 14 s clock, so the parts stay in step. */
-.lg-art{ animation:lgArt 14s linear infinite both; }
-@keyframes lgArt{ 0%,84%{ opacity:1; } 94%,100%{ opacity:0; } }
+.lg-art{ animation:lgArt 14s infinite both; }
+/* after the plane leaves, the bright logo melts back into the ghost; the pens restart at once */
+@keyframes lgArt{ 0%,85%{ opacity:1; animation-timing-function:cubic-bezier(.45,0,.55,1); } 99%,100%{ opacity:0; } }
 .lg-pen{ stroke-dasharray:1 2; stroke-dashoffset:0; animation:lgPen1 14s infinite both; }
 .lg-pen2{ animation-name:lgPen2; }
 .lg-pen3{ animation-name:lgPen3; }
@@ -202,9 +208,9 @@ body.cursor{ cursor:default; }
 <div id="stage"><canvas id="sky" width="1920" height="1080"></canvas><div id="layer"></div><div id="black"></div></div>
 <div id="gate" hidden><div>Click to start the show<small>Turns on sound and full screen. Then the operator runs everything from the control page.</small></div></div>
 <script src="cues.js?v=4"></script>
-<script src="logo.js?v=2"></script>
+<script src="logo.js?v=4"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=2"></script>
-<script src="screen.js?v=5"></script>
+<script src="screen.js?v=6"></script>
 </body>
 </html>

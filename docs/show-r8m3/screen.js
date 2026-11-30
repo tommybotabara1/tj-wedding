@@ -69,7 +69,7 @@
   function draw(t) {
     const dt = Math.min(48, t - last); last = t;
     energy += (targetEnergy - energy) * 0.02;
-    cx.clearRect(0, 0, 1920, 1080);
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, 1920, 1080);
     LAYERS.forEach((L, li) => {
       const count = Math.round(L.n * (li === 2 ? Math.max(0.25, energy) : 0.45 + energy * 0.55));
       for (let i = 0; i < count; i++) {
@@ -80,11 +80,12 @@
         const fade = Math.min(1, (1080 + l.d * 0.5 - l.y) / 260) * Math.min(1, (l.y + l.d * 0.5) / 240);
         const flick = 0.86 + 0.14 * Math.sin(t * l.f + l.ph);
         cx.globalAlpha = Math.max(0, Math.min(1, l.a * fade * flick * (0.6 + energy * 0.5)));
-        cx.save(); cx.translate(x, l.y); cx.rotate(Math.cos(l.sw) * 0.06);
-        cx.drawImage(SPR, -l.d / 2, -l.d / 2, l.d, l.d); cx.restore();
+        const r = Math.cos(l.sw) * 0.06, co = Math.cos(r), si = Math.sin(r);
+        cx.setTransform(co, si, -si, co, x, l.y);           // one call instead of save/translate/rotate/restore
+        cx.drawImage(SPR, -l.d / 2, -l.d / 2, l.d, l.d);
       }
     });
-    cx.globalAlpha = 1;
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
     requestAnimationFrame(draw);
   }
   if (qs.has('still')) { last -= 16; draw(performance.now()); } else requestAnimationFrame(draw);
