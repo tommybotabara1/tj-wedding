@@ -322,11 +322,24 @@ new_para(dob, [('FORMAT: Money Tree, done as a ribbon dance (medal type).', PLAI
 clips = P('Clips collected and compiled by: Tommy')
 new_para(clips, [('CLIP GUIDELINES: From everyone who can’t attend (in absentia). Maximum 2 minutes each, landscape, sent by email. Deadline: November 30, 2026.', PLAIN)])
 
-# #30 bluffed surprise number -> proper segment
+# Tommy (Dec 1, via the print-materials session): closing prayer led by Joval C. Santioque,
+# the last item of Part 2 on the printed program. It goes right after item 25 and before the
+# bluff, because JV's outro after the bluff hands straight to the DJ. Modelled on 3. OPENING PRAYER.
+x = new_para(P('Ballroom lights return to warm gold.'), [('25A. CLOSING PRAYER', rpr(b=True))], template=P('3. OPENING PRAYER'))
+x = new_para(x, [('LED WALL: Display CLOSING PRAYER.', PLAIN)], template=P('LED WALL: Display OPENING PRAYER.'))
+x = new_para(x, [('LIGHTS: Ballroom lights dimmed and warm. Soft spotlight on the prayer leader.', PLAIN)], template=P('LIGHTS: Soft stage spotlight'))
+x = new_para(x, [('MUSIC: Off during the prayer.', PLAIN)], template=P('MUSIC: Soft instrumental transition, then fade (Auntie Sheryl)'))
+x = new_para(x, [('Prayer Leader: Joval C. Santioque', PLAIN)], template=P('Prayer Leader: Anthony Mark P. Botabara'))
+x = host(x, 'Before we close this part of our celebration, let us once more give thanks to the One who brought Tommy and Jeyan together and blessed this evening. May I invite everyone to please rise and join us in prayer. To lead us in our closing prayer, let us welcome Joval C. Santioque.',
+         template=P('HOST: Before we continue with our celebration, let us pause'))
+x = new_para(x, [('[CLOSING PRAYER]', PLAIN)], template=P('[OPENING PRAYER]'))
+host(x, 'Thank you, Joval, for leading us in prayer.', template=P('HOST: Thank you, Sir Anthony'))
+
+# #30 bluffed surprise number -> proper segment (25B now that the closing prayer is 25A)
 bluff = P('surprise number kunwari')
 outro = P('Tawag audience by HOST JV')
 delete_all(bluff)
-append_runs(bluff, [('25A. “SURPRISE NUMBER” (A BLUFF, NOT ON THE PRINTED PROGRAM)', rpr(b=True, i=True, color='ee0000'))])
+append_runs(bluff, [('25B. “SURPRISE NUMBER” (A BLUFF, NOT ON THE PRINTED PROGRAM)', rpr(b=True, i=True, color='ee0000'))])
 delete_all(outro)
 append_runs(outro, [('ACTION: The host announces one last surprise number, then gets every guest up onto the dance floor with a quick, impromptu gimmick, so everyone is already on the floor when the party starts. JV then gives his outro and hands over to the DJ.', rpr(b=True, i=True, color='ee0000'))])
 h1 = host(outro, 'Ladies and gentlemen, before we end this part of the program, we have one last surprise number, and it needs all of you! Everyone, please leave your seats and come to the dance floor. Yes, everyone! Lolos and lolas, titos and titas, all of you!', template=P('Now, the moment our guests have been waiting for'))

@@ -254,11 +254,11 @@ def build_ls():
         labelled(d, 'ON STAGE', cat_items(row, ('coord',))[:6])
     walk_rows(d, fn)
     d.add_heading('DJ cue sheet – Part 3', level=1)
-    for c, t in lines(57):
+    for c, t in lines(58):
         q = d.add_paragraph(style='List Bullet'); q.add_run(t)
     d.add_heading('Rehearsal checklist', level=1)
     take = False
-    for c, t in lines(58):
+    for c, t in lines(59):
         if t in ('STAGE & SOUND', 'DANCE FLOOR & LIGHTING'):
             take = True; d.add_heading(t.title(), level=3); continue
         if t in ('LED WALL & AVP', 'FINAL COORDINATION'):
@@ -298,11 +298,11 @@ def build_tech():
         cells = t.add_row().cells
         cells[0].text = 'S%02d' % c['n']; cells[1].text = c['row']; cells[2].text = c['label']
     d.add_heading('AVP playback checklist', level=1)
-    for c, t2 in lines(56):
+    for c, t2 in lines(57):
         q = d.add_paragraph(style='List Bullet'); q.add_run(t2)
     d.add_heading('Rehearsal checklist – LED wall & AVP', level=1)
     take = False
-    for c, t2 in lines(58):
+    for c, t2 in lines(59):
         if t2 == 'LED WALL & AVP':
             take = True; continue
         if t2 == 'STAGE & SOUND':
@@ -322,7 +322,7 @@ def build_coord():
               'Videos from family and friends abroad: deadline November 30, 2026 (item 19).',
               'Take-out boxes and chicha.',
               'Part 2 has about 18 segments plus a 150-person buffet, so it may run 20–30 minutes over. Tommy & Jeyan are keeping every segment. Plan for Part 3 possibly starting later, and help keep speeches to the 2-minute limit (item 18).',
-              'The civil wedding reveal (item 5, cue 2B) and the “surprise number” (item 25A) are surprises: keep them off the printed program.']:
+              'The civil wedding reveal (item 5, cue 2B) and the “surprise number” (item 25B) are surprises: keep them off the printed program.']:
         q = d.add_paragraph(style='List Bullet'); q.add_run(t)
     d.add_heading('Teams', level=1)
     for seg, title in ((7, 'Stage manager / wedding coordinator'), (2, 'LED wall / AVP playback (c/o Ibarra)'), (3, 'Sound'), (4, 'Lighting'),
@@ -342,7 +342,7 @@ def build_coord():
         labelled(d, 'SOUND', [row['s']], BLUE)
     walk_rows(d, fn)
     d.add_heading('Final rehearsal & safety checklist', level=1)
-    for c, t in lines(58):
+    for c, t in lines(59):
         if t.isupper() and len(t) < 30:
             d.add_heading(t.title(), level=3)
         else:

@@ -14,7 +14,7 @@
     '5': '5 Grand entrance', '6': '6 First dance', '7': '7 The Journey', '8': '8 EL YOU', '9': '9 Father & daughter', '10': '10 Mother & son',
     '11': '11 Prayer before dinner', '12': '12 Dinner', '13': '13 Flute & Defying Gravity', '14': '14 Toast', '15': '15 Song for the newlyweds',
     '16': '16 Traditions', '17': '17 A song for forever', '18': '18 Speeches', '19': '19 Messages from afar', '20': '20 Botabara cousins',
-    '22': '22 Same-day edit', '23': '23 Family messages', '24': '24 Thank-yous & winners', '25': '25 Couple’s thank-you',
+    '22': '22 Same-day edit', '23': '23 Family messages', '24': '24 Thank-yous & winners', '25': '25 Thank-you, closing prayer & surprise',
     '26': '26 Grand After Party', '27': '27 Party', '28': '28 Closing' };
   const list = $('list');
   let lastGrp = null;

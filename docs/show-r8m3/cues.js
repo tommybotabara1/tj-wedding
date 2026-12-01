@@ -666,23 +666,32 @@ window.TJ_CUES = [
   "n": 58
  },
  {
-  "id": "surprise",
+  "id": "closing-prayer",
   "row": "25A",
+  "label": "Closing Prayer",
+  "kind": "title",
+  "title": "Closing Prayer",
+  "sub": "Joval C. Santioque",
+  "n": 59
+ },
+ {
+  "id": "surprise",
+  "row": "25B",
   "label": "Surprise number (teaser)",
   "kind": "title",
   "title": "One last surprise number…",
   "variant": "surprise",
-  "n": 59
+  "n": 60
  },
  {
   "id": "surprise-you",
-  "row": "25A",
+  "row": "25B",
   "label": "Surprise number – IT’S YOU!",
   "kind": "title",
   "title": "It’s you!",
   "sub": "Everyone, to the dance floor",
   "variant": "surprise",
-  "n": 60
+  "n": 61
  },
  {
   "id": "party-title",
@@ -693,14 +702,14 @@ window.TJ_CUES = [
   "kicker": "Part 3",
   "sub": "Cheers. Music. Dance.",
   "variant": "party",
-  "n": 61
+  "n": 62
  },
  {
   "id": "party",
   "row": "27",
   "label": "Party visuals (loop)",
   "kind": "party",
-  "n": 62
+  "n": 63
  },
  {
   "id": "final",
@@ -710,6 +719,6 @@ window.TJ_CUES = [
   "title": "Thank you for celebrating with us",
   "sub": "Tommy & Jeyan",
   "variant": "final",
-  "n": 63
+  "n": 64
  }
 ];

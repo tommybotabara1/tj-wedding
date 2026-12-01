@@ -221,6 +221,7 @@
         ph.hidden = true;
         v.addEventListener('error', () => { v.dataset.err = '1'; v.hidden = true; ph.hidden = false; reportVideo(); });
         v.addEventListener('ended', () => { reportVideo(); v.classList.add('done'); setTimeout(() => { if (video === v) { v.style.transition = 'opacity 1s'; v.style.opacity = '0'; } }, 200); });
+        if (document.body.classList.contains('still')) v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(8, v.duration / 3); }, { once: true }); // stills / PDF: a frame from inside the video, not its black first frame
         v.src = src;
         s.appendChild(v); s.appendChild(ph);
         video = v; videoCue = c.id;
