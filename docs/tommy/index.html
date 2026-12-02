@@ -25,6 +25,7 @@
     --accent: #2367ff;
     --chip: #f1ece1;
     --shadow: 0 1px 2px rgba(21,21,20,.05), 0 18px 44px -28px rgba(21,21,20,.35);
+    --scrim: rgba(21,21,20,.93);
     --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
     --mono: "Geist Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
@@ -45,6 +46,7 @@
       --accent: #86a5ff;
       --chip: #26251f;
       --shadow: 0 1px 2px rgba(0,0,0,.4), 0 22px 50px -28px rgba(0,0,0,.8);
+      --scrim: rgba(0,0,0,.95);
     }
   }
 
@@ -211,7 +213,46 @@
     justify-content: center;
     color: #151514;
   }
-  .qr-tile svg { width: 100%; height: 100%; display: block; }
+  .qr-tile { cursor: zoom-in; font: inherit; }
+  .qr-tile.save { cursor: pointer; }
+  .qr-tile:hover, .qr-tile:focus-visible { border-color: var(--accent); }
+  .qr-tile svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+
+  .zoom {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+    background: var(--scrim);
+  }
+  .zoom.open { display: flex; }
+  .zoomfig { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 0; }
+  .zoompanel {
+    width: min(86vw, calc(88vh - 88px), 520px);
+    aspect-ratio: 1;
+    background: #fffdf7;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    color: #151514;
+    animation: pop .18s ease;
+  }
+  .zoompanel svg { width: 100%; height: 100%; display: block; }
+  .zoomcap {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #fbf8f1;
+    text-align: center;
+    margin: 0;
+  }
+  .zoomcap.dim { opacity: .6; }
+  @keyframes pop { from { transform: scale(.94); opacity: .35; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .zoompanel { animation: none; } }
   .qr-tile.swap { animation: fade .18s ease; }
   @keyframes fade { from { opacity: .25; } to { opacity: 1; } }
 
@@ -358,10 +399,18 @@
         <button type="button" id="btnSite" aria-pressed="true">Portfolio</button>
         <button type="button" id="btnCard" aria-pressed="false">Contact</button>
       </div>
-      <div class="qr-tile" id="tile"></div>
+      <button type="button" class="qr-tile" id="tile" aria-label="Enlarge the QR code"></button>
       <p class="caption" id="caption">Scan for <a href="https://tommybotabara1.github.io" target="_blank" rel="noopener">tommybotabara1.github.io</a></p>
     </aside>
   </main>
+</div>
+
+<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="Enlarged QR code">
+  <figure class="zoomfig">
+    <div class="zoompanel" id="zoomPanel"></div>
+    <figcaption class="zoomcap" id="zoomCap"></figcaption>
+    <p class="zoomcap dim">Tap anywhere to close</p>
+  </figure>
 </div>
 
 <p class="turn">Turn your phone sideways</p>
@@ -414,14 +463,61 @@
     }
   }
 
+  var zoom = document.getElementById("zoom");
+  var zoomPanel = document.getElementById("zoomPanel");
+  var zoomCap = document.getElementById("zoomCap");
+  var current = { svg: null, cap: "" };
+  var lastFocus = null;
+  var openedAt = 0;
+
+  function openZoom() {
+    if (!current.svg) return;
+    zoomPanel.innerHTML = current.svg;
+    zoomCap.textContent = current.cap;
+    lastFocus = document.activeElement;
+    openedAt = Date.now();
+    zoom.classList.add("open");
+  }
+  function closeZoom() {
+    if (!zoom.classList.contains("open")) return;
+    if (Date.now() - openedAt < 320) return;
+    zoom.classList.remove("open");
+    if (lastFocus) lastFocus.focus({ preventScroll: true });
+  }
+  zoom.addEventListener("click", closeZoom);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeZoom(); });
+
+  // Tapping the Contact QR saves the contact on this phone: it opens the
+  // static vCard beside this page, which iPhone and Android hand to Contacts.
+  // Keep tommy-botabara.vcf in step with VCARD above.
+  function saveContact() {
+    var a = document.createElement("a");
+    a.href = "tommy-botabara.vcf";
+    a.download = "Tommy Botabara.vcf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  var mode = "site";
+  tile.addEventListener("click", function () {
+    if (mode === "card") saveContact(); else openZoom();
+  });
+
   function show(which) {
+    mode = which;
     var site = which === "site";
     btnSite.setAttribute("aria-pressed", String(site));
     btnCard.setAttribute("aria-pressed", String(!site));
-    render(site ? SITE : VCARD, site ? "M" : "L");
+    var payload = site ? SITE : VCARD;
+    render(payload, site ? "M" : "L");
+    current.svg = svgFor(payload, site ? "M" : "L");
+    current.cap = "tommybotabara1.github.io";
+    tile.classList.toggle("save", !site);
+    tile.setAttribute("aria-label", site ? "Enlarge the QR code" : "Save Tommy to your contacts");
     caption.innerHTML = site
       ? 'Scan for <a href="' + SITE + '" target="_blank" rel="noopener">tommybotabara1.github.io</a>'
-      : "Scan to save Tommy to your contacts";
+      : 'Tap the code to <a href="tommy-botabara.vcf" download="Tommy Botabara.vcf">save Tommy</a>, or scan it from another phone';
   }
 
   btnSite.addEventListener("click", function () { show("site"); });
