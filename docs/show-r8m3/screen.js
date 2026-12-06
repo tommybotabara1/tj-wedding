@@ -286,6 +286,7 @@
 
   // ---- render state ---------------------------------------------------------
   let state = { i: 0, step: 0, black: false, mono: false };
+  let stateAt = 0; // when the state on screen was chosen (see the 'state' message below)
   let shownKey = null, shownStep = 0, current = null;
   function render(st) {
     st = S.clamp(st);
@@ -329,6 +330,11 @@
   S.on((msg) => {
     if (msg.type === 'state') {
       if (PREVIEW && msg.target === 'screen') return;
+      // Follow only the newest choice. With two control pages open, each one answers the
+      // screen's 2 s hello with its own slide, and the wall flipped between them (flashing).
+      const at = msg.at || 0;
+      if (at < stateAt) return;
+      stateAt = at;
       render(msg.state);
     } else if (msg.type === 'video' && video) {
       if (PREVIEW && msg.cmd !== 'pause' && msg.cmd !== 'seek' && msg.cmd !== 'restart' && msg.cmd !== 'play') return;
@@ -356,7 +362,10 @@
     else if (e.key === 'b' || e.key === 'B' || e.key === '.') st = Object.assign({}, state, { black: !state.black });
     else if (e.key === 'm' || e.key === 'M') st = Object.assign({}, state, { mono: !state.mono });
     else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); return; }
-    if (st) { e.preventDefault(); render(st); send({ type: 'screen-nav', state: st }); try { localStorage.setItem('tj-show-state', JSON.stringify(st)); } catch (x) {} }
+    if (st) {
+      e.preventDefault(); stateAt = Math.max(Date.now(), stateAt + 1); render(st); send({ type: 'screen-nav', state: st, at: stateAt });
+      try { localStorage.setItem('tj-show-state', JSON.stringify(st)); localStorage.setItem('tj-show-at', String(stateAt)); } catch (x) {}
+    }
   });
 
   // cursor auto-hide

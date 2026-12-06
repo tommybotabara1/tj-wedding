@@ -5,7 +5,12 @@
   const pv = $('pv');
   let screenWin = null, lastHello = 0;
   let state = { i: 0, step: 0, black: false, mono: false };
-  try { const s = JSON.parse(localStorage.getItem('tj-show-state') || 'null'); if (s) state = S.clamp(s); } catch (e) {}
+  // stateAt = when this state was chosen (a click here, on another control page, or on the
+  // screen's keyboard). With two control pages open, the newest choice wins everywhere, and
+  // the older page follows it instead of sending its own slide back every 2 s.
+  let stateAt = 0;
+  try { const s = JSON.parse(localStorage.getItem('tj-show-state') || 'null'); if (s) state = S.clamp(s); stateAt = +localStorage.getItem('tj-show-at') || 0; } catch (e) {}
+  function save() { try { localStorage.setItem('tj-show-state', JSON.stringify(state)); localStorage.setItem('tj-show-at', String(stateAt)); } catch (e) {} }
   const files = {}; // cue id -> File
   let vs = null;    // last video status from the screen
 
@@ -34,25 +39,33 @@
   function send(msg, opts) { S.post([screenWin, pv.contentWindow], msg, opts); }
   function go(st) {
     state = S.clamp(st);
-    try { localStorage.setItem('tj-show-state', JSON.stringify(state)); } catch (e) {}
-    send({ type: 'state', state });
+    stateAt = Math.max(Date.now(), stateAt + 1);
+    save();
+    send({ type: 'state', state, at: stateAt });
     paint();
   }
   S.on((msg, source) => {
-    if (msg.type === 'hello' && !msg.preview) {
+    if (msg.type === 'state' && !msg.preview) {
+      // another control page moved the show: follow it
+      if ((msg.at || 0) <= stateAt) return;
+      state = S.clamp(msg.state); stateAt = msg.at; save();
+      S.post([pv.contentWindow], { type: 'state', state, at: stateAt }, { noBC: true });
+      paint();
+    } else if (msg.type === 'hello' && !msg.preview) {
       lastHello = Date.now();
-      send({ type: 'state', state });
+      send({ type: 'state', state, at: stateAt });
       Object.keys(files).forEach(id => S.post([screenWin], { type: 'file', id, file: files[id] }, { noBC: !screenWin }));
       conn();
     } else if (msg.type === 'hello' && msg.preview) {
-      S.post([pv.contentWindow], { type: 'state', state }, { noBC: true });
+      S.post([pv.contentWindow], { type: 'state', state, at: stateAt }, { noBC: true });
       Object.keys(files).forEach(id => S.post([pv.contentWindow], { type: 'file', id, file: files[id] }, { noBC: true }));
     } else if (msg.type === 'vstatus') {
       vs = msg; lastHello = Date.now(); paintVideo(); conn();
     } else if (msg.type === 'screen-nav') {
-      state = S.clamp(msg.state); lastHello = Date.now();
-      try { localStorage.setItem('tj-show-state', JSON.stringify(state)); } catch (e) {}
-      S.post([pv.contentWindow], { type: 'state', state }, { noBC: true });
+      lastHello = Date.now();
+      if ((msg.at || Date.now()) < stateAt) return;
+      state = S.clamp(msg.state); stateAt = msg.at || Date.now(); save();
+      S.post([pv.contentWindow], { type: 'state', state, at: stateAt }, { noBC: true });
       paint();
     }
   });
@@ -136,6 +149,6 @@
   });
   setInterval(() => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }, 1000);
 
-  pv.addEventListener('load', () => S.post([pv.contentWindow], { type: 'state', state }, { noBC: true }));
+  pv.addEventListener('load', () => S.post([pv.contentWindow], { type: 'state', state, at: stateAt }, { noBC: true }));
   paint();
 })();
