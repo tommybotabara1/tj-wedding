@@ -174,6 +174,7 @@
            ['Photo & video', '[to follow]'], ['Hair & makeup', '[to follow]'], ['Cake', '[to follow]']].forEach(([a, b]) => { const d = el('div'); d.appendChild(el('small', '', a)); d.appendChild(document.createTextNode(b)); g.appendChild(d); });
           s.appendChild(g);
         } else s.appendChild(el('div', 'rule'));
+        if (c.credit) { const p = el('p', 'credit'); p.appendChild(amp(c.credit)); s.appendChild(p); }
         return s;
       }
       case 'qr': {
