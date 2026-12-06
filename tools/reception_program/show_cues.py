@@ -76,7 +76,7 @@ CUES = [
     T('names-after-dance', '6', 'Couple’s names', 'Tommy & Jeyan'),
     T('journey-title', '7', 'The Journey – title', 'The Journey', sub='The US Trip'),
     V('journey', '7', 'The Journey – AVP', 'The Journey: The US Trip', 'media/the-journey.mp4', 'Editor Axl John R. Mirabueno · Photo & video Joval Santioque · Music Franco Emil B. de Dios'),
-    T('elyou', '8', 'EL YOU – title', 'EL YOU', sub='Soaring with TJ', kicker='An original song by Tommy & Jeyan', credit='Music by Emil de Dios & Janelle Bantuan'),
+    T('elyou', '8', 'EL YOU – title', 'EL YOU', sub='Soaring with TJ', kicker='An original song by Tommy & Jeyan', credit='Music by Franco Emil de Dios & Janelle Bantuan'),
     LY('lyrics-elyou', '8', 'Lyrics – EL YOU', 'EL YOU: Soaring with TJ', 'Tommy & Jeyan', 'el-you'),
     T('fd-title', '9', 'Father & Daughter – title', 'Father & Daughter Dance', sub='“Fathers and Daughters” · Michael Bolton'),
     V('fd', '9', 'Father & Daughter – AVP', 'Father & Daughter Dance', 'media/father-daughter.mp4', 'AVP made by Tommy · plays with the song'),

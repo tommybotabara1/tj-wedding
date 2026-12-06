@@ -330,7 +330,7 @@ window.TJ_CUES = [
   "title": "EL YOU",
   "sub": "Soaring with TJ",
   "kicker": "An original song by Tommy & Jeyan",
-  "credit": "Music by Emil de Dios & Janelle Bantuan",
+  "credit": "Music by Franco Emil de Dios & Janelle Bantuan",
   "n": 22
  },
  {
