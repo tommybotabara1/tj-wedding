@@ -285,7 +285,7 @@
 
   // ---- render state ---------------------------------------------------------
   let state = { i: 0, step: 0, black: false, mono: false };
-  let shownKey = null, current = null;
+  let shownKey = null, shownStep = 0, current = null;
   function render(st) {
     st = S.clamp(st);
     state = st;
@@ -293,18 +293,35 @@
     const c = st.mono ? { id: '__mono', kind: 'standby' } : CUES[st.i];
     const key = c.id;
     if (key === shownKey && current) {
-      if (c.kind === 'lyrics') updateLyric(current, st.step);
+      // The control page re-sends the same state every 2 s (connection check): only a new
+      // lyric slide may fade, or the words blink each time.
+      if (c.kind === 'lyrics' && st.step !== shownStep) { shownStep = st.step; updateLyric(current, st.step); }
       return;
     }
+    shownStep = st.step;
     // leaving a video: stop it
     if (video && videoCue !== key) { try { video.pause(); } catch (e) {} video = null; videoCue = null; clearInterval(statusTimer); reportVideo(); }
+    // Only the slide that is fading out may stay with the new one. Anything older is gone now:
+    // when the screen window was in the background, Chrome held its frames and slowed its timers,
+    // so old slides could pile up and come back on screen together.
+    layer.querySelectorAll('.slide').forEach(n => { if (n !== current) n.remove(); });
     const s = build(c, st.step);
     layer.appendChild(s);
-    if (document.body.classList.contains('still')) s.classList.add('on');
-    else requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('on')));
+    if (document.body.classList.contains('still') || document.hidden) s.classList.add('on');
+    else requestAnimationFrame(() => requestAnimationFrame(() => { if (s === current) s.classList.add('on'); }));
     const old = current; current = s; shownKey = key;
-    if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 1100); }
+    if (old) {
+      old.classList.remove('on');
+      if (document.hidden) old.remove(); // nobody sees the fade, and a slowed timer would leave it behind
+      else setTimeout(() => old.remove(), 1100);
+    }
   }
+  // Back from the background: drop anything left over and make sure the live slide is lit.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !current) return;
+    layer.querySelectorAll('.slide').forEach(n => { if (n !== current) n.remove(); });
+    current.classList.add('on');
+  });
 
   // ---- messaging --------------------------------------------------------------
   function send(msg) { S.post([opener, parentWin], msg); }
