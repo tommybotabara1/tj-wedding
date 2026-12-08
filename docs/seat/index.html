@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Find your seat · Tommy &amp; Jeyan</title>
+<!-- The QR printed on the Find Your Seat board opens this page. Keep it at /seat/.
+     Seats are written by tools/build_seat_board.py --seats. -->
+<link rel="canonical" href="https://tomyjeyan.com/seat/" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#090706" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316121f'/%3E%3Cellipse cx='16' cy='15' rx='8' ry='10' fill='%23f6dcbe'/%3E%3Cellipse cx='16' cy='24' rx='3' ry='2.4' fill='%23ffefc9'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* Tokens from the invitation, as on /photos/ */
+:root{
+  --night-deep:#050403; --night:#090706; --dusk:#1b1110; --paper:#fffdfa; --ink:#2e2b27; --soft:#5f584f;
+  --moon:#f4eddd; --moon-soft:rgba(244,237,221,.82); --rose-light:#cf9a93; --rose-deep:#945a52; --gold-light:#d8bc82;
+  --lan-core:#fff1a8; --lan-mid:#ffb84f; --lan-edge:#c85f18; --lan-glow:255,151,38; --lan-halo:188,74,18;
+  --serif:'Cormorant Garamond', Georgia, serif; --sans:'Montserrat','Helvetica Neue',Arial,sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{ box-sizing:border-box; }
+html{ min-height:100%; background:
+  radial-gradient(90% 340px at 50% 0, rgba(var(--lan-glow),.17), rgba(var(--lan-halo),.05) 60%, transparent 85%) no-repeat,
+  linear-gradient(180deg,var(--dusk),var(--night) 46%,var(--night-deep)) var(--night-deep); }
+body{ margin:0; color:var(--moon); font:400 16px/1.5 var(--sans); -webkit-font-smoothing:antialiased; }
+main{ max-width:440px; margin:0 auto; padding:calc(22px + env(safe-area-inset-top,0px)) 10px calc(28px + env(safe-area-inset-bottom,0px)); }
+h1{ font:500 42px/1.05 var(--serif); text-align:center; margin:0 0 20px; text-wrap:balance; }
+label{ display:block; margin:0 4px 8px; color:var(--moon-soft); }
+input{ width:100%; min-height:56px; padding:12px 18px; font:500 18px var(--sans); color:var(--ink); background:var(--paper); border:0; border-radius:14px; -webkit-appearance:none; }
+:focus-visible{ outline:2px solid var(--gold-light); outline-offset:3px; }
+#hits{ list-style:none; margin:10px 0 0; padding:0; background:var(--paper); color:var(--ink); border-radius:14px; overflow:hidden; }
+#hits:empty{ display:none; }
+#hits button{ display:flex; width:100%; min-height:56px; align-items:center; justify-content:space-between; gap:14px; padding:10px 18px; background:none; border:0; border-top:1px solid rgba(46,43,39,.12); font:500 16px/1.3 var(--sans); color:inherit; text-align:left; cursor:pointer; }
+#hits li:first-child button{ border-top:0; }
+#hits b{ flex:none; font:600 22px/1 var(--serif); color:var(--rose-deep); font-variant-numeric:lining-nums; }
+#msg{ margin:14px 2px 0; color:var(--moon-soft); } #msg:empty{ display:none; }
+[hidden]{ display:none !important; }
+.card{ display:flex; justify-content:center; align-items:flex-start; gap:10px; margin-top:26px; padding:0 4px; }
+.picked.card{ margin-top:0; }
+#plan{ flex:none; display:block; width:212px; height:auto; }
+#found{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; text-align:center; padding-top:12px; outline:none; } /* focused only so screen readers read the result */
+#found h1{ font-size:23px; line-height:1.12; margin:0; overflow-wrap:anywhere; }
+#table{ margin:16px 0 0; color:#ffd58a; font:500 38px/1 var(--serif); font-variant-numeric:lining-nums; }
+#table b{ display:block; font-weight:500; font-size:84px; line-height:.86; }
+#seat{ margin:14px 0 0; font:500 30px/1 var(--serif); font-variant-numeric:lining-nums; }
+#near{ display:block; width:112px; height:auto; margin:8px 0 0; overflow:visible; } #near.vip{ width:78px; }
+#up{ margin:18px 0 0; font:500 13px/1 var(--sans); } #up::before{ content:''; display:block; width:0; margin:0 auto 5px; border:6px solid transparent; border-top:0; border-bottom:8px solid var(--moon); }
+#again{ width:100%; min-height:52px; margin:22px 0 0; padding:8px 6px; background:none; color:var(--moon); border:1px solid rgba(244,237,221,.5); border-radius:14px; font:500 15px/1.3 var(--sans); cursor:pointer; }
+@media (max-width:359px){ #plan{ width:176px; } #table b{ font-size:70px; } #near{ width:92px; } #near.vip{ width:66px; } #found h1{ font-size:20px; } }
+/* Gallio's floor plan in lantern light: gold lines on the night */
+.floor{ fill:#1f1512; } .ln{ fill:none; stroke:#b89a68; stroke-width:1.8; } .wall{ fill:none; stroke:var(--gold-light); stroke-width:4; } .thick{ fill:none; stroke:var(--gold-light); stroke-width:5.5; stroke-linecap:round; }
+.gap{ stroke:#1f1512; stroke-width:6; } .col{ fill:var(--gold-light); } .fix{ fill:#33241d; stroke:#8f7650; stroke-width:1.4; }
+#plan text{ text-anchor:middle; fill:var(--moon); font:500 23px var(--sans); }
+#plan .t text{ font-weight:600; font-size:32px; transition:fill .5s var(--ease); } #plan .t text.v{ font-size:26px; }
+.t .top{ fill:#0d0907; stroke:var(--gold-light); stroke-width:2; } .t .ch{ fill:#6b5238; stroke:none; transition:fill .7s var(--ease); }
+#glow{ opacity:0; transition:opacity .9s var(--ease); } .picked #glow{ opacity:1; }
+.t.me .top{ fill:url(#lan); stroke:#fff1a8; } .t.me .ch{ fill:#c9843c; } .t.me .ch.you{ fill:#fff; stroke:#ff9726; stroke-width:4; }
+#near .top{ fill:url(#lan); } #near .ch{ fill:#7a5b39; } #near .ch.you{ fill:#fff; stroke:#ff9726; stroke-width:2.5; } #near text{ text-anchor:middle; font:600 13px var(--sans); fill:#3a1709; } #plan .t.me text{ fill:#3a1709; }
+@media (prefers-reduced-motion:reduce){ *{ transition:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="find">
+    <h1>Find your seat</h1>
+    <label for="q">Type your first or last name</label>
+    <input id="q" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" />
+    <p id="msg" role="status"></p>
+    <ul id="hits"></ul>
+    <noscript><p>Please check the board or ask our coordinators for your table.</p></noscript>
+  </div>
+  <div class="card" id="card">
+    <svg id="plan" viewBox="-8 -10 403 1276" role="img" aria-label="Map of Talisay Hall"></svg>
+    <div id="found" tabindex="-1" hidden><h1 id="name"></h1><p id="table"></p><p id="seat"></p><p id="up">Stage</p><svg id="near" aria-hidden="true"></svg><button id="again">Search again</button></div>
+  </div>
+</main>
+<script>
+// [name, table, seat]. Seats run clockwise: rounds from the stage side; VIP 1-8 down the right, 9-16 back up the left.
+const SEATS = /*seats:start*/[["Abigail Cayabyab-Fereras", "Table 3", 6], ["Ace Samson", "Table 6", 8], ["Adrian Florentino", "Table 1", 1], ["Adrianne Micaela Z. Manalaotao", "Table 5", 1], ["Agustina Francisco", "VIP 2", 14], ["Aimiel Reyes", "Table 2", 7], ["Aldrine R. Andres", "Table 6", 5], ["Alexis Fereras", "Table 3", 7], ["Alvin P. Botabara", "Table 1", 3], ["Analiza C. Chiapoco", "VIP 1", 4], ["Andrew Paul I. Montinola", "VIP 1", 1], ["Ann Jaymee Esparagoza", "Table 4", 2], ["Apple Castro-Samson", "Table 6", 9], ["Asuncion Mirabueno", "VIP 2", 4], ["Axl John R. Mirabueno", "VIP 2", 5], ["Ayk Diaz", "Table 3", 3], ["Bea Bianca B. Botabara", "Table 1", 5], ["Bea Patron Dimayuga", "Table 4", 4], ["Beatrice Andre Guerrero", "Table 2", 10], ["Benedicto L. Avila", "VIP 1", 11], ["Beth Mammuad", "Table 9", 7], ["Betlee T. Barraquias", "Table 2", 6], ["Bryle Raviz", "Table 8", 9], ["Carl Marlo Alexie Pagaran", "Table 6", 2], ["Carl Tristan A. Sarmiento", "Table 6", 6], ["Ceijas-Lyn Y. Tagana", "Table 3", 4], ["Cheryl Imelda V. Capinpin", "VIP 1", 6], ["Christian Dino V. Diñoso", "VIP 1", 8], ["Crystal Way Lopez", "Table 6", 10], ["Denise M. Beltran", "Table 9", 4], ["Denise Nicole Dela Cruz", "Table 7", 9], ["Denley Cyder A. Mirabueno", "VIP 3", 3], ["Dennis Mirabueno", "VIP 2", 6], ["Didi Rico", "Table 8", 3], ["Dimples Jenna S. Collera", "Table 3", 2], ["Dong de Dios", "VIP 3", 6], ["Donnabelle F. Aliwalas", "Table 5", 6], ["Ed Paul Santos", "Table 8", 6], ["Elaine M. Botabara", "VIP 2", 3], ["Ellwin Serge Panaglima", "Table 4", 8], ["Emalyn E. Lira", "VIP 1", 5], ["Ernesto Luis B. de Dios", "Table 1", 4], ["Eslyn Gonzales", "Table 10", 8], ["Estela San Jose", "Table 9", 1], ["Ethel S. Santillan", "VIP 1", 3], ["Fr. Carlo Del Rosario", "VIP 2", 1], ["Francis Valencia", "Table 8", 1], ["Franco Emil B. de Dios", "VIP 3", 15], ["Gabriel Ventura", "Table 4", 6], ["Gemela Marian A. David", "Table 5", 3], ["Gene Marc Esparagoza", "Table 4", 3], ["George Suarez", "Table 1", 8], ["Godofredo P. Baja Jr.", "VIP 1", 9], ["Grace Chua-Mirabueno", "VIP 3", 4], ["Grace Frias", "Table 10", 3], ["Grace Rodriguez", "Table 9", 2], ["Haidee Melaine P. Manlapaz", "Table 5", 7], ["Hannah C. Santioque", "VIP 2", 11], ["Hershey Gonzales", "Table 7", 1], ["Jackie Botabara", "VIP 3", 8], ["Jade Calera", "Table 4", 1], ["Jade Frias", "Table 1", 2], ["Jaimini Jahaziel R. Bituaran", "Table 5", 8], ["Jan Bituaran", "Table 5", 9], ["Janelle Bantuan", "VIP 3", 16], ["Jason S. Deichmann", "Table 2", 8], ["Jasper Tan", "Table 8", 2], ["Jefferson Chan", "VIP 1", 16], ["Jephonie G. Lumansoy", "VIP 3", 11], ["Jerelene Joy DC. Halog", "Table 5", 5], ["Jo Sumalde", "Table 10", 7], ["Joana M. Diñoso", "VIP 1", 7], ["Joel M. Santioque", "VIP 2", 16], ["John Del Dimayuga", "Table 4", 5], ["Josett A. Romano", "Table 5", 4], ["Joshua De Jesus Austria", "VIP 1", 14], ["Joval C. Santioque", "VIP 2", 8], ["Joy Santiago", "Table 9", 3], ["Joymie Wong", "Table 2", 3], ["Juan Ambrocio Britanico (JA)", "Table 8", 7], ["Juan Gabriel Cuenco (Jiggy)", "Table 8", 4], ["Julia Cecilia A. Santos", "Table 5", 2], ["Julian Christopher A. Lopez", "Table 6", 3], ["Jun Botabara", "VIP 3", 7], ["Kamille Anne Panaglima", "Table 4", 9], ["Karen Balasan Austria", "VIP 1", 13], ["Kervy Aspra", "VIP 3", 10], ["Kiara Reyes", "Table 7", 6], ["Kista B. Flora", "Table 9", 6], ["Kristian Edison C. Flora", "Table 9", 5], ["Kyle Hyden Manalo", "Table 7", 2], ["Louis Montenegro", "Table 7", 8], ["Louise C. Litonjua", "Table 7", 10], ["Luz S. Avila", "VIP 1", 12], ["Ma. Dani Vi P. Edrad", "Table 6", 7], ["Mae Aspra", "VIP 3", 9], ["Mamerto I. Calma", "VIP 2", 12], ["Maria Alecsandra \"Alecs\" C. Tungol", "VIP 2", 9], ["Marielle Joy K. Serania", "Table 7", 4], ["Mark Jayson De Jesus", "Table 9", 9], ["Micca Ricka Raphaella T. Cantos", "Table 6", 4], ["Michael Ryan F. Somosot", "Table 2", 4], ["Michaela Sta. Rosa", "Table 3", 5], ["Michelle A. Alaras", "Table 6", 1], ["Mimi Pelle", "Table 10", 5], ["Nane Sunico", "Table 10", 4], ["Nina Ysabelle B. Botabara", "Table 1", 6], ["Nuki Tan", "Table 8", 5], ["Olivia C. Santioque", "VIP 2", 15], ["Paolo A. Macasaet", "Table 3", 8], ["Patrick M. Santillan", "VIP 1", 2], ["Patrick Soriano", "Table 4", 7], ["Paulo Luis B. Reyes", "Table 3", 1], ["Pierre Calma", "VIP 3", 13], ["Piolo G. Barletta", "Table 2", 9], ["Placida Romero", "Table 9", 8], ["Poleen Calma", "VIP 3", 12], ["Precious Loucille Cruz", "Table 7", 5], ["Raquel Reyes Mueller", "VIP 3", 1], ["Renato Sumalde", "Table 10", 6], ["Renè Ernst Tiefenauer Mueller", "VIP 3", 2], ["Rom D. Fronda Jr.", "VIP 2", 10], ["Romuel D. Balingbing", "Table 8", 10], ["Rona Ramos", "Table 10", 1], ["Ronulfo I. Calma", "VIP 2", 13], ["Rosa Maria Q. Gonzales", "VIP 1", 10], ["Seansean B. Aspra", "Table 1", 7], ["Shandler Ann Mary Ramos", "Table 10", 2], ["Sharm Lee", "Table 8", 8], ["Sheila Mae Chan", "VIP 1", 15], ["Shekinah De Guzman", "Table 7", 7], ["Sherwin Bernardino", "Table 4", 10], ["Sherwin Tommy P. Botabara", "VIP 2", 2], ["Sheryl de Dios", "VIP 3", 5], ["Teddy M. Botabara", "VIP 2", 7], ["Travis Keinn T. Climacosa", "Table 2", 1], ["Troy Ablaza", "Table 3", 10], ["Vanessa Laureen A. Trinidad", "Table 7", 3], ["Vaunn C. Maribao", "Table 2", 2], ["Voltaire Joseph Villareal", "VIP 3", 14], ["Xandra Lingat", "Table 2", 5], ["Zynel Torrigue", "Table 3", 9]]/*seats:end*/;
+const $ = i => document.getElementById(i);
+/* Talisay Hall to scale (35.7 units = 1 m), traced from Gallio's floor layout, p. 4 */
+const VIP = { 'VIP 1':[42,374], 'VIP 2':[175,484], 'VIP 3':[295,374] };
+const RND = { 1:[62,600], 2:[167,662], 3:[253,600], 4:[130,760], 5:[289,738], 6:[62,848], 7:[216,837], 8:[64,971], 9:[162,1023], 10:[262,977] };
+const tx = (x,y,s,r='',c='') => `<text class="${c}" ${r ? `transform="translate(${x} ${y}) rotate(-90)"` : `x="${x}" y="${y}"`}>${s}</text>`;
+const box = (x,y,w,h,c='fix') => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+const ch = (x,y,r=7.5) => `<circle class="ch" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/>`;
+const chairs = (v,x,y) => v ? Array.from({length:16},(_,i) => ch(x+(i<8 ? 24 : -24), y-74.9+(i<8 ? i : 15-i)*21.4, 7)).join('')
+  : Array.from({length:10},(_,i) => ch(x+41*Math.sin(i*Math.PI/5), y-41*Math.cos(i*Math.PI/5))).join('');
+const side = y => `<path d="M350 ${y-39}V${y+39}" class="gap"/><path class="ln" d="M350 ${y-39}h39a39 39 0 0 1-39 39a39 39 0 0 1 39 39h-39"/>`;
+let h = `<defs><radialGradient id="halo"><stop offset=".25" stop-color="#ff9726" stop-opacity=".8"/><stop offset=".6" stop-color="#d2601a" stop-opacity=".42"/><stop offset="1" stop-color="#bc4a12" stop-opacity="0"/></radialGradient><radialGradient id="lan" cy=".6"><stop offset="0" stop-color="#fff1a8"/><stop offset=".6" stop-color="#ffb84f"/><stop offset="1" stop-color="#ee9638"/></radialGradient></defs>
+<path class="floor" d="M0 0H350V1228H300V1255L0 1179Z"/><ellipse id="glow" fill="url(#halo)"/>
+<path class="ln" stroke-dasharray="40 12 14 12" d="M0 0V1100"/>
+<path class="wall" d="M0 0H350V1228H300V1255L174 1218M115 1203 87 1197M28 1183 0 1179V1098"/>${side(616)}${side(963)}
+<path class="ln" d="M28 1183 35 1146Q58 1153 58 1188M87 1197 94 1160Q64 1158 58 1188M115 1203 123 1167Q146 1174 146 1209M174 1218 183 1183Q152 1180 146 1209"/>
+${box(-4,-5,18,14,'col')}${box(190,-5,17,14,'col')}${[0,175,354,529,704,880,1051].map(y => box(330,y-8,22,16,'col')).join('')}${box(336,1121,16,14,'col')}${box(-4,1152,17,27,'col')}${box(190,1203,17,20,'col')}
+${box(311,184,36,68)}${box(327,363,20,33)}${box(311,781,36,66)}
+<path class="ln" d="${Array.from({length:12},(_,i) => `M${[251,256,261,265,269,272,275,277,278,279,277,272][i]} ${(1035+i*10.4).toFixed(1)}H323`).join('')}M241 1163 230 1207M256 1161 245 1211M272 1151 260 1214M226 1160 215 1203"/>
+<path class="thick" d="M251 1035C270 1066 281 1100 279 1125 276 1158 250 1167 216 1157M324 1032V1184Q320 1222 286 1220L190 1197"/>
+${box(88,36,174,131)}${box(114,42,122,8,'col')}${tx(175,114,'Stage')}${box(88,193,174,174)}${tx(175,288,'Dance floor')}
+<circle class="fix" cx="306" cy="60" r="15"/>${tx(306,100,'Cake')}${box(266,122,70,36)}${tx(301,149,'T &amp; J')}
+${box(2,654,28,140)}${tx(24,724,'Buffet',1)}${box(2,1010,28,84)}${tx(24,1052,'Photo',1)}${box(172,1098,66,36)}${tx(205,1124,'Bar')}${tx(72,1240,'Entrance')}`;
+for (const [t,[x,y]] of Object.entries(VIP)) h += `<g class="t" data-t="${t}">`
+  + chairs(1,x,y) // 8 a side, none at the ends
+  + `<rect class="top" x="${x-16}" y="${y-86}" width="32" height="172"/>${tx(x+9.5,y,t,1,'v')}</g>`;
+for (const [t,[x,y]] of Object.entries(RND)) h += `<g class="t" data-t="Table ${t}">`
+  + chairs(0,x,y) + `<circle class="top" cx="${x}" cy="${y}" r="31"/>${tx(x,y+11.5,t)}</g>`;
+$('plan').innerHTML = h;
+
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function search(){
+  const words = plain($('q').value).split(' ').filter(Boolean);
+  $('hits').textContent = ''; $('msg').textContent = '';
+  const on = words.join('').length > 1; $('card').hidden = on;
+  if (!on) return;
+  // every typed word must start a word of the name
+  const hits = SEATS.filter(([n]) => { const p = plain(n).split(' '); return words.every(w => p.some(x => x.startsWith(w))); });
+  for (const s of hits) {
+    const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('span'), t = document.createElement('b');
+    n.textContent = s[0]; t.textContent = s[1]; b.append(n,t); b.onclick = () => show(s); li.append(b); $('hits').append(li);
+  }
+  if (!hits.length) $('msg').textContent = 'No match. Try only your first name or only your last name, or ask our coordinators.';
+}
+function show(s){
+  $('find').hidden = !!s; $('found').hidden = !s;
+  $('card').classList.toggle('picked', !!s);
+  document.querySelectorAll('.t').forEach(e => e.classList.toggle('me', !!s && e.dataset.t === s[1]));
+  if (s) { $('name').textContent = s[0]; const [k,n] = s[1].split(' '), b = document.createElement('b'); b.textContent = n; $('table').replaceChildren(k + ' ', b); $('card').hidden = false;
+    const v = VIP[s[1]], [x,y] = v || RND[n]; for (const [a,z] of Object.entries({cx:x, cy:y, rx:v ? 92 : 106, ry:v ? 152 : 106})) $('glow').setAttribute(a,z);
+    const i = s[2]-1, g = document.querySelector(`.t[data-t="${s[1]}"]`);
+    document.querySelectorAll('#plan .you').forEach(e => { e.classList.remove('you'); e.setAttribute('r', e.closest('[data-t^=VIP]') ? 7 : 7.5); });
+    const you = g.querySelectorAll('.ch')[i]; you.classList.add('you'); you.setAttribute('r', 11); $('seat').textContent = 'Seat ' + s[2];
+    // close-up of the table, stage side up
+    const w = v ? 72 : 104, top = v ? 92 : 52; $('near').setAttribute('viewBox', `${-w/2} ${-top} ${w} ${top*2}`); $('near').classList.toggle('vip', !!v);
+    $('near').innerHTML = chairs(v,0,0) + (v ? `<rect class="top" x="-16" y="-86" width="32" height="172"/>` : `<circle class="top" r="30"/>`);
+    const c = $('near').querySelectorAll('.ch')[i]; c.classList.add('you'); c.setAttribute('r', v ? 10.5 : 11.5); $('near').append(c);
+    $('near').insertAdjacentHTML('beforeend', `<text x="${c.getAttribute('cx')}" y="${+c.getAttribute('cy')+4}" style="font-size:${v ? 12 : 13}px">${s[2]}</text>`);
+    $('plan').setAttribute('aria-label', `Map of Talisay Hall with ${s[1]} lit`); $('found').focus({preventScroll:true}); scrollTo(0,0); }
+  else { $('q').value = ''; search(); $('q').focus(); }
+}
+$('q').oninput = search; $('again').onclick = () => show(null);
+</script>
+</body>
+</html>
