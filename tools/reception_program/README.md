@@ -28,3 +28,11 @@ Run everything from one working folder (e.g. the session scratchpad):
    from `docs/show-r8m3/fonts/` so the show needs no internet for them.
 
 The offline show package is built by `tools/build_show_offline.py`.
+
+Dec 8, 2026: `py -I apply_edits_dec8.py <v2.docx> <v3.docx>` turns host script v2 into v3 (tracked changes), then run
+steps 3 and 5 on v3. Do not re-run step 2 on v3. The missalette follows the reception pairs
+(decided Dec 9) except Axl & Louise, veil sponsors, so Travis & Ceijas-Lyn walk together at church only.
+
+Dec 9, 2026: `py -I apply_edits_dec9.py <v3.docx> <v4.docx>` adds the team names. `py -I build_tech_sheet.py <out.docx>` builds
+"2 - Lights, Sound, AVP & DJ", which replaces role documents 2 and 3 from build_docs.py and the old DJ Timeline.
+The DJ plays in Part 3 only; the sound operator plays everything before that.

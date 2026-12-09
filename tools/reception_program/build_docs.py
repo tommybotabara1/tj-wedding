@@ -237,7 +237,8 @@ def team_section(d, seg, title):
 def build_ls():
     d = new_doc()
     cover(d, 'Lights, Sound & Effects', ['For the lighting operator, sound operator, special effects (fog) technician and DJ.',
-                                          'Each cue lists what the host says just before it, then the lighting and sound for that moment.'])
+                                          'Each cue lists what the host says just before it, then the lighting and sound for that moment.',
+                                          'On-the-day coordinator Rose Ann Villasis calls every GO signal.'])
     d.add_heading('Your teams', level=1)
     team_section(d, 3, 'Sound operator'); team_section(d, 4, 'Lighting operator')
     team_section(d, 5, 'Special effects operator (fog)'); team_section(d, 6, 'DJ – Part 3 and music support')
@@ -270,7 +271,7 @@ def build_ls():
 # ================================================================ 3. TECHNICAL BOOTH
 def build_tech():
     d = new_doc()
-    cover(d, 'Technical Booth – LED Wall, AVPs & Photo Hunt', ['For the LED wall / AVP playback operator and the photo hunt operators.'])
+    cover(d, 'Technical Booth – LED Wall, AVPs & Photo Hunt', ['For the LED wall / AVP playback operator and the photo hunt operators.', 'On-the-day coordinator Rose Ann Villasis calls every GO signal.'])
     d.add_heading('Your teams', level=1)
     team_section(d, 2, 'LED wall / AVP playback operator (c/o Ibarra)')
     team_section(d, 8, 'Photo hunt / contest operators')
@@ -314,19 +315,20 @@ def build_tech():
 # ================================================================ 4. COORDINATOR
 def build_coord():
     d = new_doc()
-    cover(d, 'Coordinator & Stage Manager Run Sheet', ['Every cue for every team, in program order. You call the GO signals.'])
+    cover(d, 'Coordinator & Stage Manager Run Sheet', ['Every cue for every team, in program order. Rose Ann Villasis calls every GO signal.', 'Head coordinator: Elaine M. Botabara'])
     d.add_heading('Notes for the coordinator', level=1)
     for t in ['Use the wands from the church at the reception as well.',
               'Money Tree: medal-type ribbon dance (item 16C, Dance of Blessings).',
               'Food for Tommy & Jeyan before the reception starts.',
               'Videos from family and friends abroad: deadline November 30, 2026 (item 19).',
               'Take-out boxes and chicha.',
+              'Two groomsmen and bridesmaid pairs differ from church on purpose. Church: Axl & Louise (veil sponsors), Travis & Ceijas-Lyn. Reception: Axl & Ceijas-Lyn, Travis & Louise. The walking order also differs: follow this run sheet at the reception and the missalette at church.',
               'Part 2 has about 18 segments plus a 150-person buffet, so it may run 20–30 minutes over. Tommy & Jeyan are keeping every segment. Plan for Part 3 possibly starting later, and help keep speeches to the 2-minute limit (item 18).',
               'The civil wedding reveal (item 5, cue 2B) and the “surprise number” (item 25B) are surprises: keep them off the printed program.']:
         q = d.add_paragraph(style='List Bullet'); q.add_run(t)
     d.add_heading('Teams', level=1)
-    for seg, title in ((7, 'Stage manager / wedding coordinator'), (2, 'LED wall / AVP playback (c/o Ibarra)'), (3, 'Sound'), (4, 'Lighting'),
-                       (5, 'Special effects (fog)'), (6, 'DJ'), (8, 'Photo hunt operators')):
+    for seg, title in ((7, 'Stage manager / on-the-day coordinator: Rose Ann Villasis'), (2, 'LED wall / AVP playback: Ibarra, with Rose Ann Villasis'), (3, 'Sound: Tropical Bloom (all music before Part 3)'), (4, 'Lighting: Tropical Bloom'),
+                       (5, 'Special effects (fog): Tropical Bloom'), (6, 'DJ: Albert Cifra (Part 3 only)'), (8, 'Photo hunt operators')):
         team_section(d, seg, title)
     d.add_heading('Run sheet', level=1)
     def fn(d, row):
