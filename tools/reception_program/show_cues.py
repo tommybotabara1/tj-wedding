@@ -49,6 +49,8 @@ CUES = [
     dict(id='standby', row='Pre', label='Standby – monogram', kind='standby'),
     dict(id='arrival-wall', row='Pre', label='Arrival – live photo wall (3:30–5:00)', kind='photowall'),
     T('welcome', '1', 'Welcome title', 'Tommy & Jeyan', sub='December 27, 2026', kicker='The Celebration of Light & Love'),
+    dict(V('photogame', '1', 'Photo game how-to video (28 s, host cues it)', 'How the photo hunt works', 'media/photo-game.mp4',
+           'Plays when the host says “let’s watch this short video”. When it ends, press Next for the QR.'), insert=True),
     dict(id='photohunt', row='1', label='Photo hunt QR (host’s challenge)', kind='qr', title='Join our photo hunt',
          url='tomyjeyan.com/photos',
          moments=['Here Comes the Bride', 'The Grand Entrance', 'The First Dance', 'Happy Tears', 'Showstopper', 'Groufie with the Newlyweds']),
@@ -122,8 +124,16 @@ CUES = [
 
 ids = [c['id'] for c in CUES]
 assert len(ids) == len(set(ids))
-for i, c in enumerate(CUES, 1):
-    c['n'] = i
+# Cue numbers stay fixed once printed: a cue added later carries insert=True and takes the
+# number before it plus a letter (S03A), so the cues after it keep their numbers.
+i = extra = 0
+for c in CUES:
+    if c.pop('insert', False):
+        letter = 'ABCDEFGH'[extra]; extra += 1
+        c['n'], c['sn'] = '%d%s' % (i, letter), 'S%02d%s' % (i, letter)
+    else:
+        i += 1; extra = 0
+        c['n'], c['sn'] = i, 'S%02d' % i
 
 if __name__ == '__main__':
     import sys

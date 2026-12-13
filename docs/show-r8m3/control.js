@@ -27,7 +27,7 @@
     const g = c.row.match(/^(Pre|\d+)/)[1];
     if (g !== lastGrp) { lastGrp = g; const h = document.createElement('div'); h.className = 'grp'; h.textContent = ROWNAMES[g] || ('Item ' + g); list.appendChild(h); }
     const b = document.createElement('button'); b.className = 'cue';
-    b.innerHTML = '<span class="n">S' + String(c.n).padStart(2, '0') + '</span><span class="l"></span><span class="k"></span>';
+    b.innerHTML = '<span class="n">' + c.sn + '</span><span class="l"></span><span class="k"></span>';
     b.querySelector('.l').textContent = c.label;
     b.querySelector('.k').textContent = c.kind === 'video' ? 'video' : c.kind === 'lyrics' ? 'lyrics' : c.kind === 'photowall' ? 'web' : '';
     b.addEventListener('click', () => go({ i, step: 0, black: false, mono: false }));
@@ -87,9 +87,9 @@
     btns.forEach((b, i) => { b.classList.toggle('live', i === state.i); b.classList.toggle('next', i === n.i && n.i !== state.i); });
     btns[state.i].scrollIntoView({ block: 'nearest' });
     const stepTxt = c.kind === 'lyrics' ? (state.step === 0 ? ' · title' : ' · slide ' + state.step + ' of ' + (S.steps(state.i) - 1)) : '';
-    $('now').textContent = (state.black ? '[BLACK] ' : state.mono ? '[MONOGRAM] ' : '') + 'S' + String(c.n).padStart(2, '0') + ' · ' + c.label + stepTxt;
+    $('now').textContent = (state.black ? '[BLACK] ' : state.mono ? '[MONOGRAM] ' : '') + c.sn + ' · ' + c.label + stepTxt;
     const nc = CUES[n.i];
-    $('nxt').textContent = n.i === state.i && n.step === state.step ? 'End of show' : (n.i === state.i ? 'Next lyrics slide' : 'S' + String(nc.n).padStart(2, '0') + ' · ' + nc.label);
+    $('nxt').textContent = n.i === state.i && n.step === state.step ? 'End of show' : (n.i === state.i ? 'Next lyrics slide' : nc.sn + ' · ' + nc.label);
     $('black').classList.toggle('on', !!state.black);
     $('mono').classList.toggle('on', !!state.mono);
     $('vid').hidden = c.kind !== 'video';

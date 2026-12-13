@@ -182,7 +182,7 @@ def screen_cues_for(row):
         else:
             ok = base == key
         if ok:
-            out.append('S%02d  %s' % (c['n'], c['label']))
+            out.append('%s  %s' % (c['sn'], c['label']))
     return out
 
 # ================================================================ 1. HOST SCRIPT
@@ -297,7 +297,7 @@ def build_tech():
         t.rows[0].cells[i].text = h
     for c in CUES:
         cells = t.add_row().cells
-        cells[0].text = 'S%02d' % c['n']; cells[1].text = c['row']; cells[2].text = c['label']
+        cells[0].text = c['sn']; cells[1].text = c['row']; cells[2].text = c['label']
     d.add_heading('AVP playback checklist', level=1)
     for c, t2 in lines(57):
         q = d.add_paragraph(style='List Bullet'); q.add_run(t2)

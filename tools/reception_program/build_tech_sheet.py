@@ -304,8 +304,9 @@ table(('Team', 'To confirm'), (5.7, 21.0), [
 used = set()
 for r in PRE + P1 + P2 + P3:
     for a, z in re.findall(r'S(\d\d)(?:–S(\d\d))?', r[6]): used |= set(range(int(a), int(z or a) + 1))
-missing = {c['n'] for c in CUES} - used
-assert not missing and max(used) == len(CUES), missing
+numbered = {c['n'] for c in CUES if isinstance(c['n'], int)}  # inserted cues (S03A) ride with their parent
+missing = numbered - used
+assert not missing and max(used) == len(numbered), missing
 d.settings.element.find(qn('w:zoom')).set(qn('w:percent'), '100')
 d.core_properties.title = 'Lights, Sound, AVP & DJ'; d.core_properties.author = 'Tommy & Jeyan'
 d.save(sys.argv[1]); print('saved; all', len(CUES), 'screen cues covered; items', len(P1 + P2 + P3))

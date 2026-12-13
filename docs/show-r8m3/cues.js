@@ -5,14 +5,16 @@ window.TJ_CUES = [
   "row": "Pre",
   "label": "Standby – monogram",
   "kind": "standby",
-  "n": 1
+  "n": 1,
+  "sn": "S01"
  },
  {
   "id": "arrival-wall",
   "row": "Pre",
   "label": "Arrival – live photo wall (3:30–5:00)",
   "kind": "photowall",
-  "n": 2
+  "n": 2,
+  "sn": "S02"
  },
  {
   "id": "welcome",
@@ -22,7 +24,19 @@ window.TJ_CUES = [
   "title": "Tommy & Jeyan",
   "sub": "December 27, 2026",
   "kicker": "The Celebration of Light & Love",
-  "n": 3
+  "n": 3,
+  "sn": "S03"
+ },
+ {
+  "id": "photogame",
+  "row": "1",
+  "label": "Photo game how-to video (28 s, host cues it)",
+  "kind": "video",
+  "title": "How the photo hunt works",
+  "src": "media/photo-game.mp4",
+  "note": "Plays when the host says “let’s watch this short video”. When it ends, press Next for the QR.",
+  "n": "3A",
+  "sn": "S03A"
  },
  {
   "id": "photohunt",
@@ -39,7 +53,8 @@ window.TJ_CUES = [
    "Showstopper",
    "Groufie with the Newlyweds"
   ],
-  "n": 4
+  "n": 4,
+  "sn": "S04"
  },
  {
   "id": "entourage",
@@ -48,7 +63,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Wedding Entourage",
   "sub": "“A Sky Full of Stars” · piano by Sheryl Ann B. de Dios",
-  "n": 5
+  "n": 5,
+  "sn": "S05"
  },
  {
   "id": "ent-sponsors",
@@ -101,7 +117,8 @@ window.TJ_CUES = [
    ]
   ],
   "dense": true,
-  "n": 6
+  "n": 6,
+  "sn": "S06"
  },
  {
   "id": "ent-gm",
@@ -151,7 +168,8 @@ window.TJ_CUES = [
     "Louise C. Litonjua"
    ]
   ],
-  "n": 7
+  "n": 7,
+  "sn": "S07"
  },
  {
   "id": "ent-honor",
@@ -169,7 +187,8 @@ window.TJ_CUES = [
     "Dimples Jenna S. Collera"
    ]
   ],
-  "n": 8
+  "n": 8,
+  "sn": "S08"
  },
  {
   "id": "ent-bearers",
@@ -200,7 +219,8 @@ window.TJ_CUES = [
    ]
   ],
   "roles": true,
-  "n": 9
+  "n": 9,
+  "sn": "S09"
  },
  {
   "id": "ent-parents",
@@ -222,7 +242,8 @@ window.TJ_CUES = [
    "Parents of the Groom",
    "Parents of the Bride"
   ],
-  "n": 10
+  "n": 10,
+  "sn": "S10"
  },
  {
   "id": "prayer",
@@ -231,7 +252,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Opening Prayer",
   "sub": "Anthony Mark P. Botabara",
-  "n": 11
+  "n": 11,
+  "sn": "S11"
  },
  {
   "id": "lovestory-title",
@@ -239,7 +261,8 @@ window.TJ_CUES = [
   "label": "TJ Love Story – title",
   "kind": "title",
   "title": "The TJ Love Story",
-  "n": 12
+  "n": 12,
+  "sn": "S12"
  },
  {
   "id": "lovestory",
@@ -249,7 +272,8 @@ window.TJ_CUES = [
   "title": "The TJ Love Story",
   "src": "media/tj-love-story.mp4",
   "note": "Edited by Tommy & Jeyan",
-  "n": 13
+  "n": 13,
+  "sn": "S13"
  },
  {
   "id": "entrance",
@@ -257,7 +281,8 @@ window.TJ_CUES = [
   "label": "Grand entrance – lantern visual",
   "kind": "standby",
   "variant": "entrance",
-  "n": 14
+  "n": 14,
+  "sn": "S14"
  },
  {
   "id": "reveal",
@@ -267,7 +292,8 @@ window.TJ_CUES = [
   "photo": "../images/story/us-met-2.webp",
   "date": "December 27, 2024",
   "note": "SURPRISE – only on Tommy’s line",
-  "n": 15
+  "n": 15,
+  "sn": "S15"
  },
  {
   "id": "entrance-2",
@@ -275,7 +301,8 @@ window.TJ_CUES = [
   "label": "Back to lantern visual (before Tommy’s last line)",
   "kind": "standby",
   "variant": "entrance",
-  "n": 16
+  "n": 16,
+  "sn": "S16"
  },
  {
   "id": "lifetime",
@@ -284,7 +311,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Tommy & Jeyan",
   "sub": "A lifetime begins today",
-  "n": 17
+  "n": 17,
+  "sn": "S17"
  },
  {
   "id": "firstdance",
@@ -293,7 +321,8 @@ window.TJ_CUES = [
   "kind": "photos",
   "title": "",
   "set": "album",
-  "n": 18
+  "n": 18,
+  "sn": "S18"
  },
  {
   "id": "names-after-dance",
@@ -301,7 +330,8 @@ window.TJ_CUES = [
   "label": "Couple’s names",
   "kind": "title",
   "title": "Tommy & Jeyan",
-  "n": 19
+  "n": 19,
+  "sn": "S19"
  },
  {
   "id": "journey-title",
@@ -310,7 +340,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "The Journey",
   "sub": "The US Trip",
-  "n": 20
+  "n": 20,
+  "sn": "S20"
  },
  {
   "id": "journey",
@@ -320,7 +351,8 @@ window.TJ_CUES = [
   "title": "The Journey: The US Trip",
   "src": "media/the-journey.mp4",
   "note": "Editor Axl John R. Mirabueno · Photo & video Joval Santioque · Music Franco Emil B. de Dios",
-  "n": 21
+  "n": 21,
+  "sn": "S21"
  },
  {
   "id": "elyou",
@@ -331,7 +363,8 @@ window.TJ_CUES = [
   "sub": "Soaring with TJ",
   "kicker": "An original song by Tommy & Jeyan",
   "credit": "Music by Franco Emil de Dios & Janelle Bantuan",
-  "n": 22
+  "n": 22,
+  "sn": "S22"
  },
  {
   "id": "lyrics-elyou",
@@ -342,7 +375,8 @@ window.TJ_CUES = [
   "by": "Tommy & Jeyan",
   "lyrics": "el-you",
   "bg": "lanterns",
-  "n": 23
+  "n": 23,
+  "sn": "S23"
  },
  {
   "id": "fd-title",
@@ -351,7 +385,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Father & Daughter Dance",
   "sub": "“Fathers and Daughters” · Michael Bolton",
-  "n": 24
+  "n": 24,
+  "sn": "S24"
  },
  {
   "id": "fd",
@@ -361,7 +396,8 @@ window.TJ_CUES = [
   "title": "Father & Daughter Dance",
   "src": "media/father-daughter.mp4",
   "note": "AVP made by Tommy · plays with the song",
-  "n": 25
+  "n": 25,
+  "sn": "S25"
  },
  {
   "id": "ms-title",
@@ -370,7 +406,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Mother & Son Dance",
   "sub": "“The Man You’ve Become” · Molly Pasutti",
-  "n": 26
+  "n": 26,
+  "sn": "S26"
  },
  {
   "id": "ms",
@@ -380,7 +417,8 @@ window.TJ_CUES = [
   "title": "Mother & Son Dance",
   "src": "media/mother-son.mp4",
   "note": "AVP made by Tommy · plays with the song",
-  "n": 27
+  "n": 27,
+  "sn": "S27"
  },
  {
   "id": "dinner-prayer",
@@ -389,14 +427,16 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Dinner & Blessings",
   "sub": "Prayer before dinner · Jerelene Joy Halog",
-  "n": 28
+  "n": 28,
+  "sn": "S28"
  },
  {
   "id": "dinner-wall",
   "row": "12",
   "label": "Dinner – live photo wall",
   "kind": "photowall",
-  "n": 29
+  "n": 29,
+  "sn": "S29"
  },
  {
   "id": "flute",
@@ -405,7 +445,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Flute Serenade",
   "sub": "Joy Santiago",
-  "n": 30
+  "n": 30,
+  "sn": "S30"
  },
  {
   "id": "defying",
@@ -414,7 +455,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Defying Gravity",
   "sub": "Hershey Gonzales",
-  "n": 31
+  "n": 31,
+  "sn": "S31"
  },
  {
   "id": "toast",
@@ -423,7 +465,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "A Toast to Tommy & Jeyan",
   "sub": "Hannah C. Santioque",
-  "n": 32
+  "n": 32,
+  "sn": "S32"
  },
  {
   "id": "song-newlyweds",
@@ -432,7 +475,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "A Song for the Newlyweds",
   "sub": "Dr. Ann Jaymee H. Esparagoza",
-  "n": 33
+  "n": 33,
+  "sn": "S33"
  },
  {
   "id": "cake",
@@ -441,7 +485,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Cake Slicing",
   "sub": "& the couple’s toast",
-  "n": 34
+  "n": 34,
+  "sn": "S34"
  },
  {
   "id": "toss",
@@ -451,7 +496,8 @@ window.TJ_CUES = [
   "title": "Next to Board",
   "sub": "Bouquet toss & paper airplane toss",
   "variant": "boarding",
-  "n": 35
+  "n": 35,
+  "sn": "S35"
  },
  {
   "id": "blessings",
@@ -459,7 +505,8 @@ window.TJ_CUES = [
   "label": "Dance of Blessings",
   "kind": "title",
   "title": "Dance of Blessings",
-  "n": 36
+  "n": 36,
+  "sn": "S36"
  },
  {
   "id": "forever",
@@ -468,7 +515,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "A Song for Forever",
   "sub": "“Grow Old with You” · Victoria Jade Frias",
-  "n": 37
+  "n": 37,
+  "sn": "S37"
  },
  {
   "id": "speeches",
@@ -477,7 +525,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Special Messages",
   "sub": "from the people who walk beside them",
-  "n": 38
+  "n": 38,
+  "sn": "S38"
  },
  {
   "id": "spk-1",
@@ -487,7 +536,8 @@ window.TJ_CUES = [
   "title": "Julian Christopher Lopez",
   "kicker": "Special message",
   "variant": "speaker",
-  "n": 39
+  "n": 39,
+  "sn": "S39"
  },
  {
   "id": "spk-2",
@@ -497,7 +547,8 @@ window.TJ_CUES = [
   "title": "Paulo Luis Reyes",
   "kicker": "Special message",
   "variant": "speaker",
-  "n": 40
+  "n": 40,
+  "sn": "S40"
  },
  {
   "id": "spk-3",
@@ -507,7 +558,8 @@ window.TJ_CUES = [
   "title": "Dimples Jenna Collera",
   "kicker": "Special message",
   "variant": "speaker",
-  "n": 41
+  "n": 41,
+  "sn": "S41"
  },
  {
   "id": "spk-4",
@@ -517,7 +569,8 @@ window.TJ_CUES = [
   "title": "Jaimini Jahaziel R. Bituaran",
   "kicker": "Special message",
   "variant": "speaker",
-  "n": 42
+  "n": 42,
+  "sn": "S42"
  },
  {
   "id": "spk-5",
@@ -527,7 +580,8 @@ window.TJ_CUES = [
   "title": "Louise Litonjua",
   "kicker": "Special message",
   "variant": "speaker",
-  "n": 43
+  "n": 43,
+  "sn": "S43"
  },
  {
   "id": "afar-title",
@@ -537,7 +591,8 @@ window.TJ_CUES = [
   "title": "Messages from Afar",
   "sub": "Love knows no distance",
   "kicker": "For Tommy & Jeyan",
-  "n": 44
+  "n": 44,
+  "sn": "S44"
  },
  {
   "id": "afar",
@@ -547,7 +602,8 @@ window.TJ_CUES = [
   "title": "Messages from Afar",
   "src": "media/messages-from-afar.mp4",
   "note": "Compiled by Tommy",
-  "n": 45
+  "n": 45,
+  "sn": "S45"
  },
  {
   "id": "afar-thanks",
@@ -556,7 +612,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Tommy & Jeyan",
   "sub": "Thank you for your love",
-  "n": 46
+  "n": 46,
+  "sn": "S46"
  },
  {
   "id": "cousins",
@@ -565,7 +622,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Botabara Cousins",
   "sub": "“I’m Yours” · Jason Mraz",
-  "n": 47
+  "n": 47,
+  "sn": "S47"
  },
  {
   "id": "sde-title",
@@ -574,7 +632,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Same-Day Edit",
   "sub": "by ALCEEO",
-  "n": 48
+  "n": 48,
+  "sn": "S48"
  },
  {
   "id": "sde",
@@ -584,7 +643,8 @@ window.TJ_CUES = [
   "title": "Same-Day Edit",
   "src": "media/sde.mp4",
   "note": "Load the file from ALCEEO on the day",
-  "n": 49
+  "n": 49,
+  "sn": "S49"
  },
  {
   "id": "vote-1",
@@ -592,7 +652,8 @@ window.TJ_CUES = [
   "label": "Photo contest screen – voting 1–3",
   "kind": "photowall",
   "note": "Operator opens voting for moments 1–3 on the control phone",
-  "n": 50
+  "n": 50,
+  "sn": "S50"
  },
  {
   "id": "family",
@@ -600,7 +661,8 @@ window.TJ_CUES = [
   "label": "Messages from the Family – title",
   "kind": "title",
   "title": "Messages from the Family",
-  "n": 51
+  "n": 51,
+  "sn": "S51"
  },
  {
   "id": "fog",
@@ -610,7 +672,8 @@ window.TJ_CUES = [
   "title": "Dr. Sherwin Tommy P. Botabara",
   "kicker": "Father of the Groom",
   "variant": "speaker",
-  "n": 52
+  "n": 52,
+  "sn": "S52"
  },
  {
   "id": "mob",
@@ -620,7 +683,8 @@ window.TJ_CUES = [
   "title": "Mrs. Olivia C. Santioque",
   "kicker": "Mother of the Bride",
   "variant": "speaker",
-  "n": 53
+  "n": 53,
+  "sn": "S53"
  },
  {
   "id": "couple-msg",
@@ -629,7 +693,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "A Message from",
   "sub": "Tommy & Jeyan",
-  "n": 54
+  "n": 54,
+  "sn": "S54"
  },
  {
   "id": "gratitude",
@@ -639,7 +704,8 @@ window.TJ_CUES = [
   "title": "With Gratitude",
   "sub": "Thank you to our families, sponsors & suppliers",
   "variant": "credits",
-  "n": 55
+  "n": 55,
+  "sn": "S55"
  },
  {
   "id": "winners",
@@ -647,7 +713,8 @@ window.TJ_CUES = [
   "label": "Photo contest screen – winners",
   "kind": "photowall",
   "note": "Operator closes voting, then reveals each moment",
-  "n": 56
+  "n": 56,
+  "sn": "S56"
  },
  {
   "id": "thanks-tj",
@@ -656,7 +723,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "A Heartfelt Thank You",
   "sub": "from Tommy & Jeyan",
-  "n": 57
+  "n": 57,
+  "sn": "S57"
  },
  {
   "id": "thanks",
@@ -664,7 +732,8 @@ window.TJ_CUES = [
   "label": "Thank You",
   "kind": "title",
   "title": "Thank You",
-  "n": 58
+  "n": 58,
+  "sn": "S58"
  },
  {
   "id": "closing-prayer",
@@ -673,7 +742,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Closing Prayer",
   "sub": "Joval C. Santioque",
-  "n": 59
+  "n": 59,
+  "sn": "S59"
  },
  {
   "id": "surprise",
@@ -682,7 +752,8 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "One last surprise number…",
   "variant": "surprise",
-  "n": 60
+  "n": 60,
+  "sn": "S60"
  },
  {
   "id": "surprise-you",
@@ -692,7 +763,8 @@ window.TJ_CUES = [
   "title": "It’s you!",
   "sub": "Everyone, to the dance floor",
   "variant": "surprise",
-  "n": 61
+  "n": 61,
+  "sn": "S61"
  },
  {
   "id": "party-title",
@@ -703,14 +775,16 @@ window.TJ_CUES = [
   "kicker": "Part 3",
   "sub": "Cheers. Music. Dance.",
   "variant": "party",
-  "n": 62
+  "n": 62,
+  "sn": "S62"
  },
  {
   "id": "party",
   "row": "27",
   "label": "Party visuals (loop)",
   "kind": "party",
-  "n": 63
+  "n": 63,
+  "sn": "S63"
  },
  {
   "id": "final",
@@ -720,6 +794,7 @@ window.TJ_CUES = [
   "title": "Thank you for celebrating with us",
   "sub": "Tommy & Jeyan",
   "variant": "final",
-  "n": 64
+  "n": 64,
+  "sn": "S64"
  }
 ];
