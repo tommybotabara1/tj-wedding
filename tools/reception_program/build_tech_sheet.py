@@ -37,9 +37,9 @@ def status(r):
 
 # (#, moment, length, start signal, lights, sound, screen)
 PRE = [
- ('–', 'Sound, light and LED check', 'before 3:30', 'Exact time from Rose Ann',
+ ('–', 'Sound, light and LED check', 'before 4:15', 'Exact time from Rose Ann. Done by 4:15 PM: the couple has the hall for photos 4:15–4:35.',
   'Test spotlights, lanterns, tunnel, staircase and fog.', 'Test every mic, instrument line, the AVP audio feed and the DJ’s line.', 'S01 Monogram on standby. Test every video with sound.'),
- ('–', 'Guest arrival', '3:30–5:00', 'Doors open',
+ ('–', 'Guest arrival', '4:40–5:00', 'Talisay Hall doors open, 4:40 PM',
   'Comfortable, warm gold.', 'PLAY the cocktail set (section 3) at background volume. Fade it out completely at the 4:55 five-minute call.', 'S02 Live photo wall.'),
 ]
 P1 = [
@@ -138,7 +138,7 @@ SONGS = [
  ('9:50', 'Finale, after the host’s closing', '(I’ve Had) The Time of My Life (Bill Medley & Jennifer Warnes) · A Sky Full of Stars (Coldplay), last song'),
 ]
 HOUSE = [
- ('Guest arrival (3:30–5:00) and second half of dinner', 'OPM: Palagi (TJ Monterde & KZ Tandingan) · Tingin and Misteryoso (Cup of Joe) · Ikaw at Ako (Johnoy Danao) · Tahanan (Adie) · Marilag (Dionela) · Sundo (Imago) · Bawat Piyesa (Munimuni) · Your Universe (Rico Blanco)'),
+ ('Guest arrival (hall doors 4:40–5:00) and second half of dinner', 'OPM: Palagi (TJ Monterde & KZ Tandingan) · Tingin and Misteryoso (Cup of Joe) · Ikaw at Ako (Johnoy Danao) · Tahanan (Adie) · Marilag (Dionela) · Sundo (Imago) · Bawat Piyesa (Munimuni) · Your Universe (Rico Blanco)'),
  ('', 'English: Risk It All (Bruno Mars) · blue (yung kai) · Man I Need (Olivia Dean) · Kiss Me (Sixpence None the Richer) · Until I Found You (Stephen Sanchez) · Glue Song (beabadoobee) · Put Your Records On (Corinne Bailey Rae) · Here Comes the Sun and In My Life (The Beatles) · Fly Me to the Moon (Frank Sinatra)'),
  ('Tosses (16B)', 'Single Ladies (Beyoncé) · Come Fly with Me (Frank Sinatra)'),
  ('Dance of Blessings (16C)', 'So Easy (To Fall In Love) (Olivia Dean) · Every Summertime (NIKI) · How Deep Is Your Love (Bee Gees)'),
@@ -234,7 +234,7 @@ def center(text, style=None, size=None, bold=False, color=None):
     if color is not None: r.font.color.rgb = color
 center('TOMMY & JEYAN', 'Title')
 center('Wedding Reception · Lights, Sound, AVP & DJ', size=15, bold=True)
-center('December 27, 2026 · Gallio Events Hall · Reception 5:00 PM – 10:00 PM (guests from 3:30 PM)', size=10.5, color=GREY)
+center('December 27, 2026 · Gallio Events Hall · Reception 5:00 PM – 10:00 PM (foyer from 3:00 PM, Talisay Hall doors 4:40 PM)', size=10.5, color=GREY)
 callout('DJ Albert Cifra plays in Part 3 only. Tropical Bloom’s sound operator plays all music before that.')
 heading('1. Who handles what', 1)
 table(('Area', 'In charge', 'What they do'), (5.2, 6.6, 14.9), [
@@ -265,7 +265,7 @@ H = ('#', 'Moment', 'Length', 'Music', 'Lights & effects\nTropical Bloom', 'Soun
 mk = lambda rows: [(r[0].replace('–', '').replace('Cue ', 'Cue '), (r[1], r[3]), r[2], status(r), r[4], r[5].removeprefix(LIVE)) + tuple(r[6:]) for r in rows]
 W = (1.4, 4.8, 1.9, 2.2, 5.4, 5.8, 5.2)
 look = dict(greycols=(2,), musiccol=3)
-table(H, W, ['BEFORE THE PROGRAM  ·  3:30 PM – 5:00 PM'] + mk(PRE) + ['PART 1 – THE CELEBRATION OF LIGHT & LOVE  ·  5:00 PM – 6:30 PM'] + mk(P1)
+table(H, W, ['BEFORE THE PROGRAM  ·  3:00 PM – 5:00 PM  (hall closed for the couple’s photos 4:15–4:35)'] + mk(PRE) + ['PART 1 – THE CELEBRATION OF LIGHT & LOVE  ·  5:00 PM – 6:30 PM'] + mk(P1)
       + ['PART 2 – DINNER, TOASTS, TRADITIONS & TRIBUTES  ·  6:30 PM – 8:30 PM  (may run 20–30 min over)'] + mk(P2), **look)
 heading('Part 3 cues, with the DJ', 2, brk=True)
 table(H + ('DJ\nAlbert Cifra',), (1.2, 4.5, 1.8, 2.0, 4.1, 3.5, 4.0, 5.6), ['PART 3 – THE GRAND AFTER PARTY  ·  8:30 PM – 10:00 PM  (may start closer to 9:00)'] + mk(P3), **look)
@@ -276,7 +276,7 @@ heading('4. DJ party set (Albert Cifra, Part 3 only)', 1, True)
 callout('The songs in this document are just suggestions. You still have creative freedom as the DJ.')
 d.add_paragraph('They come from Tommy & Jeyan’s own playlists. There are more songs here than you need, so you can read the crowd.')
 table(('Around', 'Block', 'Songs'), (2.0, 5.2, 19.5), SONGS, size=10.5, boldcols=(0, 1))
-bullets(['Before guests arrive at 3:30 PM: set up, test your line into the house system, and agree with Rose Ann on the GO signal.',
+bullets(['Before 4:15 PM: set up, test your line into the house system, and agree with Rose Ann on the GO signal. The couple has the hall for photos 4:15–4:35 and guests come in at 4:40.',
  'If Part 2 runs late: keep the opener, the group dances, the singalong and the finale, and shorten the rest.',
  'Please skip explicit versions and songs about breakups or cheating. Guest requests are fine if they are clean and upbeat.',
  'Save “A Sky Full of Stars” for the very end. It is also the song that opens the entourage.'])

@@ -11,7 +11,7 @@ window.TJ_CUES = [
  {
   "id": "arrival-wall",
   "row": "Pre",
-  "label": "Arrival – live photo wall (3:30–5:00)",
+  "label": "Arrival – live photo wall (4:40–5:00)",
   "kind": "photowall",
   "n": 2,
   "sn": "S02"

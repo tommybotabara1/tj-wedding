@@ -47,7 +47,7 @@ def LY(id, row, label, song, by, key, bg='lanterns'):
 
 CUES = [
     dict(id='standby', row='Pre', label='Standby – monogram', kind='standby'),
-    dict(id='arrival-wall', row='Pre', label='Arrival – live photo wall (3:30–5:00)', kind='photowall'),
+    dict(id='arrival-wall', row='Pre', label='Arrival – live photo wall (4:40–5:00)', kind='photowall'),
     T('welcome', '1', 'Welcome title', 'Tommy & Jeyan', sub='December 27, 2026', kicker='The Celebration of Light & Love'),
     dict(V('photogame', '1', 'Photo game how-to video (28 s, host cues it)', 'How the photo hunt works', 'media/photo-game.mp4',
            'Plays when the host says “let’s watch this short video”. When it ends, press Next for the QR.'), insert=True),

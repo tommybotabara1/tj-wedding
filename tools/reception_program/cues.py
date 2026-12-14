@@ -39,7 +39,7 @@ ROWS = [
   h='Welcome guests for both families. Explain the photo hunt (scan the table QR, 6 moments). Close: “Let the celebration begin!”',
   l='Ballroom 50–60%, warm gold ambient. Stage spot ready.',
   s='Soft instrumental under the host. Fade out at the end.',
-  t='Photo wall during arrival (3:30–5:00) → Welcome title → Photo hunt QR during the challenge → Entourage title.',
+  t='Photo wall during arrival (hall doors 4:40–5:00) → Welcome title → Photo hunt QR during the challenge → Entourage title.',
   c='Host on stage at 5:00 PM. Entourage lined up at the tunnel. GO for the entourage after “let the celebration begin.”'),
  dict(seg=[11, 12, 13, 14, 15, 16], n='2', title='Entrance of the Wedding Entourage',
   h='Thank Auntie Sheryl (piano). Call each group in order with the sponsor stories. End: thank the entourage, then the host introduces himself.',
