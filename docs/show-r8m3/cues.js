@@ -272,6 +272,7 @@ window.TJ_CUES = [
   "title": "The TJ Love Story",
   "src": "media/tj-love-story.mp4",
   "note": "Edited by Tommy & Jeyan",
+  "music": "",
   "n": 13,
   "sn": "S13"
  },
@@ -351,6 +352,7 @@ window.TJ_CUES = [
   "title": "The Journey: The US Trip",
   "src": "media/the-journey.mp4",
   "note": "Editor Axl John R. Mirabueno · Photo & video Joval Santioque · Music Franco Emil B. de Dios",
+  "music": "Original score · Franco Emil B. de Dios",
   "n": 21,
   "sn": "S21"
  },
@@ -396,6 +398,7 @@ window.TJ_CUES = [
   "title": "Father & Daughter Dance",
   "src": "media/father-daughter.mp4",
   "note": "AVP made by Tommy · plays with the song",
+  "music": "“Fathers and Daughters” · Michael Bolton",
   "n": 25,
   "sn": "S25"
  },
@@ -417,6 +420,7 @@ window.TJ_CUES = [
   "title": "Mother & Son Dance",
   "src": "media/mother-son.mp4",
   "note": "AVP made by Tommy · plays with the song",
+  "music": "“The Man You’ve Become” · Molly Pasutti",
   "n": 27,
   "sn": "S27"
  },
@@ -602,6 +606,7 @@ window.TJ_CUES = [
   "title": "Messages from Afar",
   "src": "media/messages-from-afar.mp4",
   "note": "Compiled by Tommy",
+  "music": "",
   "n": 45,
   "sn": "S45"
  },

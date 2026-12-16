@@ -39,8 +39,12 @@ def T(id, row, label, title, sub=None, kicker=None, **kw):
     d.update(kw)
     return d
 
-def V(id, row, label, title, src, note):
-    return dict(id=id, row=row, label=label, kind='video', title=title, src=src, note=note)
+def V(id, row, label, title, src, note, music=None):
+    # music: the song under the AVP, shown on the placeholder card. '' = song not chosen yet
+    # ("Song to follow"); None = no music line (how-to and same-day videos).
+    d = dict(id=id, row=row, label=label, kind='video', title=title, src=src, note=note)
+    if music is not None: d['music'] = music
+    return d
 
 def LY(id, row, label, song, by, key, bg='lanterns'):
     return dict(id=id, row=row, label=label, kind='lyrics', song=song, by=by, lyrics=key, bg=bg)
@@ -68,7 +72,7 @@ CUES = [
          captions=['Parents of the Groom', 'Parents of the Bride']),
     T('prayer', '3', 'Opening Prayer', 'Opening Prayer', sub='Anthony Mark P. Botabara'),
     T('lovestory-title', '4', 'TJ Love Story – title', 'The TJ Love Story'),
-    V('lovestory', '4', 'TJ Love Story – AVP', 'The TJ Love Story', 'media/tj-love-story.mp4', 'Edited by Tommy & Jeyan'),
+    V('lovestory', '4', 'TJ Love Story – AVP', 'The TJ Love Story', 'media/tj-love-story.mp4', 'Edited by Tommy & Jeyan', music=''),
     dict(id='entrance', row='5', label='Grand entrance – lantern visual', kind='standby', variant='entrance'),
     dict(id='reveal', row='5 · 2B', label='Civil wedding reveal (on “On December 27, 2024…”)', kind='reveal',
          photo='../images/story/us-met-2.webp', date='December 27, 2024', note='SURPRISE – only on Tommy’s line'),
@@ -77,13 +81,13 @@ CUES = [
     dict(id='firstdance', row='6', label='First dance – couple photos', kind='photos', title='', set='album'),
     T('names-after-dance', '6', 'Couple’s names', 'Tommy & Jeyan'),
     T('journey-title', '7', 'The Journey – title', 'The Journey', sub='The US Trip'),
-    V('journey', '7', 'The Journey – AVP', 'The Journey: The US Trip', 'media/the-journey.mp4', 'Editor Axl John R. Mirabueno · Photo & video Joval Santioque · Music Franco Emil B. de Dios'),
+    V('journey', '7', 'The Journey – AVP', 'The Journey: The US Trip', 'media/the-journey.mp4', 'Editor Axl John R. Mirabueno · Photo & video Joval Santioque · Music Franco Emil B. de Dios', music='Original score · Franco Emil B. de Dios'),
     T('elyou', '8', 'EL YOU – title', 'EL YOU', sub='Soaring with TJ', kicker='An original song by Tommy & Jeyan', credit='Music by Franco Emil de Dios & Janelle Bantuan'),
     LY('lyrics-elyou', '8', 'Lyrics – EL YOU', 'EL YOU: Soaring with TJ', 'Tommy & Jeyan', 'el-you'),
     T('fd-title', '9', 'Father & Daughter – title', 'Father & Daughter Dance', sub='“Fathers and Daughters” · Michael Bolton'),
-    V('fd', '9', 'Father & Daughter – AVP', 'Father & Daughter Dance', 'media/father-daughter.mp4', 'AVP made by Tommy · plays with the song'),
+    V('fd', '9', 'Father & Daughter – AVP', 'Father & Daughter Dance', 'media/father-daughter.mp4', 'AVP made by Tommy · plays with the song', music='“Fathers and Daughters” · Michael Bolton'),
     T('ms-title', '10', 'Mother & Son – title', 'Mother & Son Dance', sub='“The Man You’ve Become” · Molly Pasutti'),
-    V('ms', '10', 'Mother & Son – AVP', 'Mother & Son Dance', 'media/mother-son.mp4', 'AVP made by Tommy · plays with the song'),
+    V('ms', '10', 'Mother & Son – AVP', 'Mother & Son Dance', 'media/mother-son.mp4', 'AVP made by Tommy · plays with the song', music='“The Man You’ve Become” · Molly Pasutti'),
     T('dinner-prayer', '11', 'Dinner & Blessings', 'Dinner & Blessings', sub='Prayer before dinner · Jerelene Joy Halog'),
     dict(id='dinner-wall', row='12', label='Dinner – live photo wall', kind='photowall'),
     T('flute', '13', 'Flute Serenade', 'Flute Serenade', sub='Joy Santiago'),
@@ -100,7 +104,7 @@ CUES = [
     for i, n in enumerate(['Julian Christopher Lopez', 'Paulo Luis Reyes', 'Dimples Jenna Collera', 'Jaimini Jahaziel R. Bituaran', 'Louise Litonjua'], 1)
 ] + [
     T('afar-title', '19', 'Messages from Afar – title', 'Messages from Afar', sub='Love knows no distance', kicker='For Tommy & Jeyan'),
-    V('afar', '19', 'Messages from Afar – AVP', 'Messages from Afar', 'media/messages-from-afar.mp4', 'Compiled by Tommy'),
+    V('afar', '19', 'Messages from Afar – AVP', 'Messages from Afar', 'media/messages-from-afar.mp4', 'Compiled by Tommy', music=''),
     T('afar-thanks', '19', 'Thank You for Your Love', 'Tommy & Jeyan', sub='Thank you for your love'),
     T('cousins', '20', 'Botabara Cousins', 'Botabara Cousins', sub='“I’m Yours” · Jason Mraz'),
     T('sde-title', '22', 'Same-Day Edit – title', 'Same-Day Edit', sub='by ALCEEO'),

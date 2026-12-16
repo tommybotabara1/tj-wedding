@@ -219,6 +219,12 @@
         const pp = el('p'); pp.appendChild(document.createTextNode('Video file to come. Save it as ')); pp.appendChild(el('code', '', 'show-r8m3/' + c.src));
         pp.appendChild(document.createTextNode(', or use Load file on the control page.')); ph.appendChild(pp);
         if (c.note) ph.appendChild(el('p', '', c.note));
+        if ('music' in c) { // the song under the AVP: '' = not chosen yet
+          const m = el('div', 'ph-music' + (c.music ? '' : ' tbd'));
+          const eq = el('span', 'eq'); for (let k = 0; k < 4; k++) eq.appendChild(el('i')); m.appendChild(eq);
+          m.appendChild(el('span', 'lbl', 'Music')); m.appendChild(el('span', 'song', c.music || 'Song to follow'));
+          ph.appendChild(m);
+        }
         ph.hidden = true;
         v.addEventListener('error', () => { v.dataset.err = '1'; v.hidden = true; ph.hidden = false; reportVideo(); });
         v.addEventListener('ended', () => { reportVideo(); v.classList.add('done'); setTimeout(() => { if (video === v) { v.style.transition = 'opacity 1s'; v.style.opacity = '0'; } }, 200); });
