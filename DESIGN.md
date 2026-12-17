@@ -17,6 +17,24 @@ colors:
   rose-text: "#945a52"
   kraft: "#cbb89f"
   gold: "#c4a86e"
+  # Night theme: the wedding-day pages (/seat/, /photos/, /files/, the show). See section 7.
+  night-deep: "#050403"
+  night: "#090706"
+  night-dusk: "#1b1110"
+  night-ivory: "#fbf9f4"
+  night-paper: "#fffdfa"
+  night-paper-hover: "#f3ecdf"
+  night-ink: "#2e2b27"
+  night-soft: "#5f584f"
+  night-moon: "#f4eddd"
+  night-rose-light: "#cf9a93"
+  night-rose-deep: "#945a52"
+  night-gold: "#d8bc82"
+  night-table: "#ffd58a"
+  night-error: "#ffb4a8"
+  lantern-core: "#fff1a8"
+  lantern-mid: "#ffb84f"
+  lantern-edge: "#c85f18"
 typography:
   display:
     fontFamily: "Fraunces, Georgia, serif"
@@ -46,8 +64,38 @@ typography:
     fontSize: "11px"
     fontWeight: 400
     letterSpacing: "0.26em"
+  night-title:
+    fontFamily: "Cormorant Garamond, Georgia, serif"
+    fontSize: "44px"
+    fontWeight: 500
+    lineHeight: 1.05
+  night-item:
+    fontFamily: "Cormorant Garamond, Georgia, serif"
+    fontSize: "21px"
+    fontWeight: 600
+    lineHeight: 1.15
+  night-body:
+    fontFamily: "Montserrat, Helvetica Neue, Arial, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.5
+  night-small:
+    fontFamily: "Montserrat, Helvetica Neue, Arial, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+  night-label:
+    fontFamily: "Montserrat, Helvetica Neue, Arial, sans-serif"
+    fontSize: "11px"
+    fontWeight: 500
+    letterSpacing: "0.24em"
+  night-micro:
+    fontFamily: "Montserrat, Helvetica Neue, Arial, sans-serif"
+    fontSize: "10px"
+    fontWeight: 400
 rounded:
   none: "0"
+  night-sm: "10px"
+  night-md: "14px"
   full: "9999px"
 spacing:
   xs: "8px"
@@ -173,3 +221,25 @@ Predominantly **flat with soft, ambient lift** — there is no hard drop-shadow 
 - Don't crowd sections or over-floral the page — restraint is the brief.
 - Don't set body copy in muted gray, all-caps, or wider than ~75ch.
 - Don't let a travel metaphor become a gimmick; cut any motif that doesn't earn its place.
+
+## 7. Night Theme (wedding-day pages)
+
+The invitation is a daytime document. The pages guests and suppliers use **on and around the wedding day** (`/seat/`, `/photos/`, `/files/`, the reception show at `/show-r8m3/`) use a second, deliberate theme: **"Lantern Night"**, the reception after dark. It is warm black lit by paper lanterns, *not* the navy-and-gold luxe look rejected in section 1. These pages share the tokens below (the `night-*`, `lantern-*` entries in the front matter). The invitation pages keep sections 1–6.
+
+### Colors
+- **Background:** a vertical gradient Night Dusk (#1b1110) → Night (#090706) → Night Deep (#050403), with a soft amber lantern glow (`rgba(255,151,38,.17)` fading to `rgba(188,74,18,.05)`) radiating from the top centre.
+- **Text on night:** Night Moon (#f4eddd); secondary text in Moon at 78–82% opacity. Night Gold (#d8bc82) for small labels, focus rings and the primary button fill (with Night Dusk text).
+- **Raised surfaces:** Night Paper (#fffdfa) cards and inputs with Night Ink (#2e2b27) text and Night Soft (#5f584f) secondary text; Night Paper Hover (#f3ecdf) for hover.
+- **Accents:** Night Rose Deep (#945a52) for numbers on paper (table numbers in results). Night Table (#ffd58a) for the big table number on night. Night Error (#ffb4a8) for error text on night.
+- **Lantern ramp** (Lantern Core #fff1a8 → Mid #ffb84f → Edge #c85f18): glows, lit lanterns and highlighted map items only, never text.
+
+### Typography
+**Cormorant Garamond** (display) with **Montserrat** (functional). Ramp: Title 44px, Item 21px (list titles on cards), Body 16px, Small 13px (meta, notes, footers), Label 11px uppercase tracked 0.24em, Micro 10px (file sizes and similar). Inputs stay at 16px or larger so iPhones don't zoom in. Big one-off numerals on /seat/ (the table and seat number) are display moments outside the ramp.
+
+### Shape
+Rounded, friendlier than the square invitation: **14px** for cards, inputs and primary buttons; **10px** for small buttons inside cards; full pills for chips.
+
+### Rules
+- **One glow.** Lantern light comes from the top of the page; don't add competing glows.
+- **Paper on night.** Interactive lists and forms sit on Night Paper cards; text set directly on the night background is headings, intros and footers.
+- Every night page sets `noindex`.
