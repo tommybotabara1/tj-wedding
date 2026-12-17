@@ -38,7 +38,7 @@ FILES = [
     ("Supplier meeting", "Supplier Meeting Deck", "Presented Dec 16, 2026",
      [f"{SUP}/TJ Supplier Meeting Deck (2026-12-16).pdf"]),
 
-    ("Host", "Host Script", "Full reception script for the host",
+    ("Host", "Host Script", "Full reception script for the host (updated Dec 17)",
      [f"{SUP}/1 - Host Script.pdf", f"{SUP}/1 - Host Script.docx"]),
     ("Host", "Host Cue Cards, A5 for print shop", "With 3 mm bleed",
      [f"{CUE}/Host Cue Cards - A5 with 3mm bleed (print shop).pdf"]),
@@ -56,7 +56,7 @@ FILES = [
     ("Program & cues", "Photo & Video Timeline", "For ALCEEO",
      [f"{SUP}/7 - Photo & Video Timeline (ALCEEO).pdf", f"{SUP}/7 - Photo & Video Timeline (ALCEEO).docx"]),
 
-    ("Venue & styling", "Talisay Hall Floor Plan", "Layout as of Dec 8, 2026",
+    ("Venue & styling", "Talisay Hall Floor Plan", "Updated Dec 17, 2026: couch centred on the stage",
      [f"{SUP}/8 - Talisay Hall Floor Plan (2026-12-08).pdf", f"{SUP}/8 - Talisay Hall Floor Plan (2026-12-08).jpg"]),
     ("Venue & styling", "Styling Brief, Tropical Bloom", "Updated Dec 15, 2026",
      [f"{SUP}/9 - Styling Brief, Tropical Bloom (updated 2026-12-15).pdf"]),
