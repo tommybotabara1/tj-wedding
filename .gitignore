@@ -17,3 +17,6 @@ photo_oauth_client.json
 
 # Brainstorming companion scratch files
 .superpowers/
+
+# Program music for the LED show: copyrighted songs, offline pack only
+docs/show-r8m3/media/music/

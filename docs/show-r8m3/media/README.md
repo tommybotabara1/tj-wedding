@@ -19,3 +19,44 @@ Ibarra says otherwise).
 GitHub Pages refuses single files over 100 MB, and big videos make the repo
 heavy. For the website copy, keep each AVP under about 90 MB, or play the big
 ones from the offline folder on the booth laptop (same file names, same place).
+
+
+# Program music (added December 15, 2026)
+
+From item 1 on, the program music plays from the control page on the booth laptop,
+out through the laptop's audio into the sound system. Save each song in
+`media/music/` with exactly this name (MP3). Song files are copyrighted, so they go
+in the offline pack only, never in this public repo. A missing song can also be
+loaded by hand on the control page: click it, then "Load song file".
+
+| File (media/music/) | Song | Cue |
+|---|---|---|
+| `soft-instrumental.mp3` | Soft instrumental (song to choose) | S03, S55, S57 |
+| `dinner-01-palagi.mp3` | Palagi – TJ Monterde & KZ Tandingan | S29 |
+| `dinner-02-tingin.mp3` | Tingin – Cup of Joe | S29 |
+| `dinner-03-misteryoso.mp3` | Misteryoso – Cup of Joe | S29 |
+| `dinner-04-ikaw-at-ako.mp3` | Ikaw at Ako – Johnoy Danao | S29 |
+| `dinner-05-tahanan.mp3` | Tahanan – Adie | S29 |
+| `dinner-06-marilag.mp3` | Marilag – Dionela | S29 |
+| `dinner-07-sundo.mp3` | Sundo – Imago | S29 |
+| `dinner-08-bawat-piyesa.mp3` | Bawat Piyesa – Munimuni | S29 |
+| `dinner-09-your-universe.mp3` | Your Universe – Rico Blanco | S29 |
+| `dinner-10-risk-it-all.mp3` | Risk It All – Bruno Mars | S29 |
+| `dinner-11-blue.mp3` | blue – yung kai | S29 |
+| `dinner-12-man-i-need.mp3` | Man I Need – Olivia Dean | S29 |
+| `dinner-13-kiss-me.mp3` | Kiss Me – Sixpence None the Richer | S29 |
+| `dinner-14-until-i-found-you.mp3` | Until I Found You – Stephen Sanchez | S29 |
+| `dinner-15-glue-song.mp3` | Glue Song – beabadoobee | S29 |
+| `dinner-16-put-your-records-on.mp3` | Put Your Records On – Corinne Bailey Rae | S29 |
+| `dinner-17-here-comes-the-sun.mp3` | Here Comes the Sun – The Beatles | S29 |
+| `dinner-18-in-my-life.mp3` | In My Life – The Beatles | S29 |
+| `dinner-19-fly-me-to-the-moon.mp3` | Fly Me to the Moon – Frank Sinatra | S29 |
+| `cake-slicing.mp3` | Cake-slicing song (to choose) | S34 |
+| `toss-1-single-ladies.mp3` | Single Ladies – Beyoncé | S35 |
+| `toss-2-come-fly-with-me.mp3` | Come Fly with Me – Frank Sinatra | S35 |
+| `blessings-1-so-easy.mp3` | So Easy (To Fall In Love) – Olivia Dean | S36 |
+| `blessings-2-every-summertime.mp3` | Every Summertime – NIKI | S36 |
+| `blessings-3-how-deep-is-your-love.mp3` | How Deep Is Your Love – Bee Gees | S36 |
+| `winners-upbeat-bed.mp3` | Upbeat bed (to choose) | S56 |
+| `winners-drumroll.mp3` | Drumroll | S56 |
+| `winners-celebration.mp3` | Celebration sound (3–5 s) | S56 |

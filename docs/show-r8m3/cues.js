@@ -11,7 +11,7 @@ window.TJ_CUES = [
  {
   "id": "arrival-wall",
   "row": "Pre",
-  "label": "Arrival – live photo wall (3:30–5:00)",
+  "label": "Arrival – live photo wall (foyer 3:00, hall 4:40–5:00)",
   "kind": "photowall",
   "n": 2,
   "sn": "S02"
@@ -24,6 +24,12 @@ window.TJ_CUES = [
   "title": "Tommy & Jeyan",
   "sub": "December 27, 2026",
   "kicker": "The Celebration of Light & Love",
+  "music": [
+   {
+    "t": "Soft instrumental (song to choose)",
+    "f": "media/music/soft-instrumental.mp3"
+   }
+  ],
   "n": 3,
   "sn": "S03"
  },
@@ -62,7 +68,7 @@ window.TJ_CUES = [
   "label": "Wedding Entourage title",
   "kind": "title",
   "title": "Wedding Entourage",
-  "sub": "“A Sky Full of Stars” · piano by Sheryl Ann B. de Dios",
+  "sub": "“A Sky Full of Stars” · piano by Sheryl Ann B. de Dios · guitar by Edgardo A. de Dios",
   "n": 5,
   "sn": "S05"
  },
@@ -272,7 +278,7 @@ window.TJ_CUES = [
   "title": "The TJ Love Story",
   "src": "media/tj-love-story.mp4",
   "note": "Edited by Tommy & Jeyan",
-  "music": "",
+  "avpmusic": "",
   "n": 13,
   "sn": "S13"
  },
@@ -318,10 +324,9 @@ window.TJ_CUES = [
  {
   "id": "firstdance",
   "row": "6",
-  "label": "First dance – couple photos",
-  "kind": "photos",
-  "title": "",
-  "set": "album",
+  "label": "First dance – monogram (lantern visual)",
+  "kind": "standby",
+  "variant": "entrance",
   "n": 18,
   "sn": "S18"
  },
@@ -352,7 +357,7 @@ window.TJ_CUES = [
   "title": "The Journey: The US Trip",
   "src": "media/the-journey.mp4",
   "note": "Editor Axl John R. Mirabueno · Photo & video Joval Santioque · Music Franco Emil B. de Dios",
-  "music": "Original score · Franco Emil B. de Dios",
+  "avpmusic": "Original score · Franco Emil B. de Dios",
   "n": 21,
   "sn": "S21"
  },
@@ -398,7 +403,7 @@ window.TJ_CUES = [
   "title": "Father & Daughter Dance",
   "src": "media/father-daughter.mp4",
   "note": "AVP made by Tommy · plays with the song",
-  "music": "“Fathers and Daughters” · Michael Bolton",
+  "avpmusic": "“Fathers and Daughters” · Michael Bolton",
   "n": 25,
   "sn": "S25"
  },
@@ -420,7 +425,7 @@ window.TJ_CUES = [
   "title": "Mother & Son Dance",
   "src": "media/mother-son.mp4",
   "note": "AVP made by Tommy · plays with the song",
-  "music": "“The Man You’ve Become” · Molly Pasutti",
+  "avpmusic": "“The Man You’ve Become” · Molly Pasutti",
   "n": 27,
   "sn": "S27"
  },
@@ -437,8 +442,86 @@ window.TJ_CUES = [
  {
   "id": "dinner-wall",
   "row": "12",
-  "label": "Dinner – live photo wall",
+  "label": "Dinner – live photo wall (playlist after the piano)",
   "kind": "photowall",
+  "music": [
+   {
+    "t": "Palagi – TJ Monterde & KZ Tandingan",
+    "f": "media/music/dinner-01-palagi.mp3"
+   },
+   {
+    "t": "Tingin – Cup of Joe",
+    "f": "media/music/dinner-02-tingin.mp3"
+   },
+   {
+    "t": "Misteryoso – Cup of Joe",
+    "f": "media/music/dinner-03-misteryoso.mp3"
+   },
+   {
+    "t": "Ikaw at Ako – Johnoy Danao",
+    "f": "media/music/dinner-04-ikaw-at-ako.mp3"
+   },
+   {
+    "t": "Tahanan – Adie",
+    "f": "media/music/dinner-05-tahanan.mp3"
+   },
+   {
+    "t": "Marilag – Dionela",
+    "f": "media/music/dinner-06-marilag.mp3"
+   },
+   {
+    "t": "Sundo – Imago",
+    "f": "media/music/dinner-07-sundo.mp3"
+   },
+   {
+    "t": "Bawat Piyesa – Munimuni",
+    "f": "media/music/dinner-08-bawat-piyesa.mp3"
+   },
+   {
+    "t": "Your Universe – Rico Blanco",
+    "f": "media/music/dinner-09-your-universe.mp3"
+   },
+   {
+    "t": "Risk It All – Bruno Mars",
+    "f": "media/music/dinner-10-risk-it-all.mp3"
+   },
+   {
+    "t": "blue – yung kai",
+    "f": "media/music/dinner-11-blue.mp3"
+   },
+   {
+    "t": "Man I Need – Olivia Dean",
+    "f": "media/music/dinner-12-man-i-need.mp3"
+   },
+   {
+    "t": "Kiss Me – Sixpence None the Richer",
+    "f": "media/music/dinner-13-kiss-me.mp3"
+   },
+   {
+    "t": "Until I Found You – Stephen Sanchez",
+    "f": "media/music/dinner-14-until-i-found-you.mp3"
+   },
+   {
+    "t": "Glue Song – beabadoobee",
+    "f": "media/music/dinner-15-glue-song.mp3"
+   },
+   {
+    "t": "Put Your Records On – Corinne Bailey Rae",
+    "f": "media/music/dinner-16-put-your-records-on.mp3"
+   },
+   {
+    "t": "Here Comes the Sun – The Beatles",
+    "f": "media/music/dinner-17-here-comes-the-sun.mp3"
+   },
+   {
+    "t": "In My Life – The Beatles",
+    "f": "media/music/dinner-18-in-my-life.mp3"
+   },
+   {
+    "t": "Fly Me to the Moon – Frank Sinatra",
+    "f": "media/music/dinner-19-fly-me-to-the-moon.mp3"
+   }
+  ],
   "n": 29,
   "sn": "S29"
  },
@@ -489,6 +572,12 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Cake Slicing",
   "sub": "& the couple’s toast",
+  "music": [
+   {
+    "t": "Cake-slicing song (to choose)",
+    "f": "media/music/cake-slicing.mp3"
+   }
+  ],
   "n": 34,
   "sn": "S34"
  },
@@ -500,6 +589,16 @@ window.TJ_CUES = [
   "title": "Next to Board",
   "sub": "Bouquet toss & paper airplane toss",
   "variant": "boarding",
+  "music": [
+   {
+    "t": "Single Ladies – Beyoncé",
+    "f": "media/music/toss-1-single-ladies.mp3"
+   },
+   {
+    "t": "Come Fly with Me – Frank Sinatra",
+    "f": "media/music/toss-2-come-fly-with-me.mp3"
+   }
+  ],
   "n": 35,
   "sn": "S35"
  },
@@ -509,6 +608,20 @@ window.TJ_CUES = [
   "label": "Dance of Blessings",
   "kind": "title",
   "title": "Dance of Blessings",
+  "music": [
+   {
+    "t": "So Easy (To Fall In Love) – Olivia Dean",
+    "f": "media/music/blessings-1-so-easy.mp3"
+   },
+   {
+    "t": "Every Summertime – NIKI",
+    "f": "media/music/blessings-2-every-summertime.mp3"
+   },
+   {
+    "t": "How Deep Is Your Love – Bee Gees",
+    "f": "media/music/blessings-3-how-deep-is-your-love.mp3"
+   }
+  ],
   "n": 36,
   "sn": "S36"
  },
@@ -590,7 +703,7 @@ window.TJ_CUES = [
  {
   "id": "afar-title",
   "row": "19",
-  "label": "Messages from Afar – title",
+  "label": "Messages from Afar – title (MAY NOT HAPPEN)",
   "kind": "title",
   "title": "Messages from Afar",
   "sub": "Love knows no distance",
@@ -601,12 +714,12 @@ window.TJ_CUES = [
  {
   "id": "afar",
   "row": "19",
-  "label": "Messages from Afar – AVP",
+  "label": "Messages from Afar – AVP (MAY NOT HAPPEN)",
   "kind": "video",
   "title": "Messages from Afar",
   "src": "media/messages-from-afar.mp4",
   "note": "Compiled by Tommy",
-  "music": "",
+  "avpmusic": "",
   "n": 45,
   "sn": "S45"
  },
@@ -631,43 +744,13 @@ window.TJ_CUES = [
   "sn": "S47"
  },
  {
-  "id": "sde-title",
-  "row": "22",
-  "label": "Same-Day Edit – title",
-  "kind": "title",
-  "title": "Same-Day Edit",
-  "sub": "by ALCEEO",
-  "n": 48,
-  "sn": "S48"
- },
- {
-  "id": "sde",
-  "row": "22",
-  "label": "Same-Day Edit – video (load on the day)",
-  "kind": "video",
-  "title": "Same-Day Edit",
-  "src": "media/sde.mp4",
-  "note": "Load the file from ALCEEO on the day",
-  "n": 49,
-  "sn": "S49"
- },
- {
-  "id": "vote-1",
-  "row": "22",
-  "label": "Photo contest screen – voting 1–3",
-  "kind": "photowall",
-  "note": "Operator opens voting for moments 1–3 on the control phone",
-  "n": 50,
-  "sn": "S50"
- },
- {
   "id": "family",
   "row": "23",
   "label": "Messages from the Family – title",
   "kind": "title",
   "title": "Messages from the Family",
-  "n": 51,
-  "sn": "S51"
+  "n": 48,
+  "sn": "S48"
  },
  {
   "id": "fog",
@@ -677,8 +760,8 @@ window.TJ_CUES = [
   "title": "Dr. Sherwin Tommy P. Botabara",
   "kicker": "Father of the Groom",
   "variant": "speaker",
-  "n": 52,
-  "sn": "S52"
+  "n": 49,
+  "sn": "S49"
  },
  {
   "id": "mob",
@@ -688,8 +771,8 @@ window.TJ_CUES = [
   "title": "Mrs. Olivia C. Santioque",
   "kicker": "Mother of the Bride",
   "variant": "speaker",
-  "n": 53,
-  "sn": "S53"
+  "n": 50,
+  "sn": "S50"
  },
  {
   "id": "couple-msg",
@@ -698,8 +781,47 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "A Message from",
   "sub": "Tommy & Jeyan",
+  "n": 51,
+  "sn": "S51"
+ },
+ {
+  "id": "sde-title",
+  "row": "22",
+  "label": "Same-Day Edit – title",
+  "kind": "title",
+  "title": "Same-Day Edit",
+  "sub": "by ALCEEO",
+  "n": 52,
+  "sn": "S52"
+ },
+ {
+  "id": "sde",
+  "row": "22",
+  "label": "Same-Day Edit – video (load on the day)",
+  "kind": "video",
+  "title": "Same-Day Edit",
+  "src": "media/sde.mp4",
+  "note": "Load the file from ALCEEO on the day",
+  "n": 53,
+  "sn": "S53"
+ },
+ {
+  "id": "vote-1",
+  "row": "22",
+  "label": "Photo contest screen – voting 1–3",
+  "kind": "photowall",
+  "note": "Operator opens voting for moments 1–3 on the control phone",
   "n": 54,
   "sn": "S54"
+ },
+ {
+  "id": "vote-2",
+  "row": "24",
+  "label": "Photo contest screen – voting 4–6 (host opens it first)",
+  "kind": "photowall",
+  "note": "Operator opens voting for moments 4–6 on the control phone",
+  "n": "54A",
+  "sn": "S54A"
  },
  {
   "id": "gratitude",
@@ -709,6 +831,12 @@ window.TJ_CUES = [
   "title": "With Gratitude",
   "sub": "Thank you to our families, sponsors & suppliers",
   "variant": "credits",
+  "music": [
+   {
+    "t": "Soft instrumental (song to choose)",
+    "f": "media/music/soft-instrumental.mp3"
+   }
+  ],
   "n": 55,
   "sn": "S55"
  },
@@ -718,6 +846,20 @@ window.TJ_CUES = [
   "label": "Photo contest screen – winners",
   "kind": "photowall",
   "note": "Operator closes voting, then reveals each moment",
+  "music": [
+   {
+    "t": "Upbeat bed (to choose)",
+    "f": "media/music/winners-upbeat-bed.mp3"
+   },
+   {
+    "t": "Drumroll",
+    "f": "media/music/winners-drumroll.mp3"
+   },
+   {
+    "t": "Celebration sound (3–5 s)",
+    "f": "media/music/winners-celebration.mp3"
+   }
+  ],
   "n": 56,
   "sn": "S56"
  },
@@ -728,6 +870,12 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "A Heartfelt Thank You",
   "sub": "from Tommy & Jeyan",
+  "music": [
+   {
+    "t": "Soft instrumental (song to choose)",
+    "f": "media/music/soft-instrumental.mp3"
+   }
+  ],
   "n": 57,
   "sn": "S57"
  },

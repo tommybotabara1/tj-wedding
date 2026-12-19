@@ -82,7 +82,7 @@
   });
 
   // ---- painting ---------------------------------------------------------------
-  function paint() {
+  let paint = function () {
     const c = CUES[state.i], n = S.next(state);
     btns.forEach((b, i) => { b.classList.toggle('live', i === state.i); b.classList.toggle('next', i === n.i && n.i !== state.i); });
     btns[state.i].scrollIntoView({ block: 'nearest' });
@@ -148,6 +148,65 @@
     else if (e.key === 'v' || e.key === 'V') vcmd(vs && !vs.paused ? 'pause' : 'play');
   });
   setInterval(() => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }, 1000);
+
+  // ---- music (Dec 15, 2026) -------------------------------------------------------
+  // Cues with a `music` list play their songs from THIS page (the booth laptop), out through
+  // the laptop's audio into the sound system. Music keeps playing across cue changes until the
+  // operator pauses or fades it, so the dinner playlist can run under the photo wall and the
+  // next cue. Song files live in media/music/ (offline pack only) or are loaded by hand.
+  const au = new Audio(); au.preload = 'auto';
+  let mList = null, mIdx = -1, mSel = 0, mVol = 0.8, fadeT = null, mErr = false;
+  const songURL = {}; // file path -> object URL of a song loaded by hand
+  function srcOf(song) { return songURL[song.f] || song.f; }
+  function playSong(list, k) {
+    clearInterval(fadeT); fadeT = null;
+    mList = list; mIdx = k; mErr = false; au.volume = mVol;
+    au.src = srcOf(list[k]); au.currentTime = 0;
+    au.play().catch(() => {}); paintMusic();
+  }
+  au.addEventListener('ended', () => { if (mList && mIdx + 1 < mList.length) playSong(mList, mIdx + 1); else paintMusic(); });
+  au.addEventListener('error', () => { mErr = true; au.pause(); paintMusic(); });
+  au.addEventListener('timeupdate', () => {
+    $('mtime').textContent = au.duration ? fmt(au.currentTime) + ' / ' + fmt(au.duration) : '';
+    $('mbar').style.width = au.duration ? (100 * au.currentTime / au.duration) + '%' : '0';
+  });
+  ['play', 'pause'].forEach(ev => au.addEventListener(ev, paintMusic));
+  function paintMusic() {
+    const c = CUES[state.i], list = c.music;
+    const playing = mList && !au.paused && !mErr;
+    $('mus').hidden = !list && !playing;
+    $('mnow').textContent = mErr ? 'File missing: ' + mList[mIdx].t + ' (select it, then Load song file)' : mList && mIdx >= 0 ? (au.paused ? 'Paused: ' : 'Playing: ') + mList[mIdx].t : 'Nothing playing';
+    const box = $('msongs'); box.innerHTML = '';
+    (list || []).forEach((song, k) => {
+      const b = document.createElement('button');
+      b.textContent = (k + 1) + '. ' + song.t + (songURL[song.f] ? '  (loaded)' : '');
+      if (mList === list && k === mIdx) b.classList.add('on');
+      if (k === mSel) b.style.outline = '1px dashed var(--line)';
+      b.addEventListener('click', () => { mSel = k; playSong(list, k); });
+      box.appendChild(b);
+    });
+  }
+  $('mplay').addEventListener('click', () => {
+    const list = CUES[state.i].music;
+    if (au.paused && mList && au.src && (!list || mList === list)) { clearInterval(fadeT); fadeT = null; au.volume = mVol; au.play().catch(() => {}); }
+    else if (au.paused && list) playSong(list, Math.min(mSel, list.length - 1));
+    else au.pause();
+  });
+  $('mnext').addEventListener('click', () => { if (mList && mIdx + 1 < mList.length) playSong(mList, mIdx + 1); });
+  $('mfade').addEventListener('click', () => {
+    if (au.paused) return; clearInterval(fadeT);
+    const v0 = au.volume, t0 = Date.now();
+    fadeT = setInterval(() => { const k = Math.min(1, (Date.now() - t0) / 3000); au.volume = v0 * (1 - k); if (k >= 1) { clearInterval(fadeT); fadeT = null; au.pause(); au.volume = mVol; } }, 50);
+  });
+  $('mvol').addEventListener('input', e => { mVol = +e.target.value; if (!fadeT) au.volume = mVol; });
+  $('mload').addEventListener('click', () => { if (CUES[state.i].music) $('mfile').click(); });
+  $('mfile').addEventListener('change', e => {
+    const f = e.target.files[0], list = CUES[state.i].music; if (!f || !list) return;
+    const song = list[Math.min(mSel, list.length - 1)];
+    if (songURL[song.f]) URL.revokeObjectURL(songURL[song.f]);
+    songURL[song.f] = URL.createObjectURL(f); e.target.value = ''; paintMusic();
+  });
+  const paint0 = paint; paint = function () { paint0(); mSel = 0; paintMusic(); };
 
   pv.addEventListener('load', () => S.post([pv.contentWindow], { type: 'state', state, at: stateAt }, { noBC: true }));
   paint();

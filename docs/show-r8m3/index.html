@@ -68,6 +68,11 @@ main{ overflow:auto; padding:16px; display:grid; gap:14px; align-content:start; 
 .bar{ height:6px; border-radius:3px; background:var(--panel-2); overflow:hidden; }
 .bar i{ display:block; height:100%; width:0; background:var(--gold); }
 .time{ font-variant-numeric:tabular-nums; color:var(--soft); }
+.mus .songs{ display:grid; gap:4px; max-height:200px; overflow:auto; }
+.mus .songs button{ text-align:left; border:1px solid var(--line); background:var(--panel-2); border-radius:8px; padding:6px 10px; color:var(--soft); font-size:13px; }
+.mus .songs button.on{ border-color:var(--gold); color:var(--moon); }
+.mus .songs button.missing{ opacity:.55; }
+.mus .playing{ color:var(--moon); }
 .lyr{ max-height:240px; overflow:auto; display:grid; gap:6px; }
 .lyr button{ text-align:left; border:1px solid var(--line); background:var(--panel-2); border-radius:8px; padding:8px 10px; white-space:pre-line; color:var(--soft); font-size:12px; }
 .lyr button.on{ border-color:var(--live); color:var(--moon); }
@@ -107,6 +112,19 @@ input[type=file]{ display:none; }
         <div class="row"><label class="label" for="vvol" style="margin:0">Volume</label><input type="range" id="vvol" min="0" max="1" step="0.05" value="1" /></div>
         <div class="row"><button class="btn" id="vload">Load file from this laptop&hellip;</button><input type="file" id="vfile" accept="video/*" /><span class="time" id="vfname"></span></div>
       </div>
+      <div class="card vid mus" id="mus" hidden>
+        <div class="label">Music from this laptop</div>
+        <div class="row"><span class="playing" id="mnow">Nothing playing</span><span class="time" id="mtime"></span></div>
+        <div class="bar"><i id="mbar"></i></div>
+        <div class="row">
+          <button class="btn" id="mplay">Play / Pause</button>
+          <button class="btn" id="mnext">Next song</button>
+          <button class="btn" id="mfade">Fade out (3 s)</button>
+        </div>
+        <div class="row"><label class="label" for="mvol" style="margin:0">Volume</label><input type="range" id="mvol" min="0" max="1" step="0.05" value="0.8" /></div>
+        <div class="songs" id="msongs"></div>
+        <div class="row"><button class="btn" id="mload">Load song file for the selected song&hellip;</button><input type="file" id="mfile" accept="audio/*" /></div>
+      </div>
       <div class="card" id="lyrc" hidden><div class="label">Lyrics slides</div><div class="lyr" id="lyr"></div></div>
     </div>
     <div class="card help">
@@ -115,14 +133,15 @@ input[type=file]{ display:none; }
         <li>Click <b>Open screen window</b>, drag it onto the LED wall display, then click it once (turns on sound and full screen).</li>
         <li><kbd>Space</kbd> or <kbd>&rarr;</kbd> next &middot; <kbd>&larr;</kbd> back &middot; <kbd>B</kbd> black &middot; <kbd>M</kbd> monogram &middot; <kbd>V</kbd> play/pause video. Click any cue to jump to it.</li>
         <li>A presentation clicker works on either window. The preview above shows what is on the wall (muted).</li>
+        <li><b>Music</b>: cues with songs show a Music card. Press Play on the GO; music keeps playing across cues until you press Pause or Fade out. A song with no file says so: click it, then <b>Load song file</b>.</li>
         <li>Videos without a file show a placeholder card. Use <b>Load file</b> for a video on this laptop (the SDE on the day).</li>
       </ul>
     </div>
   </main>
 </div>
-<script src="cues.js?v=8"></script>
+<script src="cues.js?v=10"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=3"></script>
-<script src="control.js?v=6"></script>
+<script src="control.js?v=9"></script>
 </body>
 </html>

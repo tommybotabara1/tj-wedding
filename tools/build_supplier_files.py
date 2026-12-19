@@ -38,7 +38,7 @@ FILES = [
     ("Supplier meeting", "Supplier Meeting Deck", "Presented Dec 16, 2026",
      [f"{SUP}/TJ Supplier Meeting Deck (2026-12-16).pdf"]),
 
-    ("Host", "Host Script", "Full reception script for the host (updated Dec 17)",
+    ("Host", "Host Script", "Full reception script for the host (updated Dec 18)",
      [f"{SUP}/1 - Host Script.pdf", f"{SUP}/1 - Host Script.docx"]),
     ("Host", "Host Cue Cards, A5 for print shop", "With 3 mm bleed",
      [f"{CUE}/Host Cue Cards - A5 with 3mm bleed (print shop).pdf"]),

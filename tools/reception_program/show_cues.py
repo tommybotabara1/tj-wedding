@@ -40,25 +40,43 @@ def T(id, row, label, title, sub=None, kicker=None, **kw):
     return d
 
 def V(id, row, label, title, src, note, music=None):
-    # music: the song under the AVP, shown on the placeholder card. '' = song not chosen yet
-    # ("Song to follow"); None = no music line (how-to and same-day videos).
+    # music: the song under the AVP, shown on the placeholder card as `avpmusic` ('' = song not
+    # chosen yet, "Song to follow"; None = no music line, for how-to and same-day videos).
+    # Kept apart from a cue's `music` list (M(), songs the booth laptop plays).
     d = dict(id=id, row=row, label=label, kind='video', title=title, src=src, note=note)
-    if music is not None: d['music'] = music
+    if music is not None: d['avpmusic'] = music
     return d
+
+def M(*songs):
+    """Songs the booth laptop plays with a cue (Dec 15, 2026: program music moved into the show).
+    Each song is (title, file under media/music/). The files are not in the public repo: they
+    go into the offline pack, or the operator loads them with "Load song file"."""
+    return [dict(t=t, f='media/music/' + f) for t, f in songs]
+
+SOFT = M(('Soft instrumental (song to choose)', 'soft-instrumental.mp3'))
+DINNER = M(('Palagi – TJ Monterde & KZ Tandingan', 'dinner-01-palagi.mp3'), ('Tingin – Cup of Joe', 'dinner-02-tingin.mp3'),
+           ('Misteryoso – Cup of Joe', 'dinner-03-misteryoso.mp3'), ('Ikaw at Ako – Johnoy Danao', 'dinner-04-ikaw-at-ako.mp3'),
+           ('Tahanan – Adie', 'dinner-05-tahanan.mp3'), ('Marilag – Dionela', 'dinner-06-marilag.mp3'), ('Sundo – Imago', 'dinner-07-sundo.mp3'),
+           ('Bawat Piyesa – Munimuni', 'dinner-08-bawat-piyesa.mp3'), ('Your Universe – Rico Blanco', 'dinner-09-your-universe.mp3'),
+           ('Risk It All – Bruno Mars', 'dinner-10-risk-it-all.mp3'), ('blue – yung kai', 'dinner-11-blue.mp3'), ('Man I Need – Olivia Dean', 'dinner-12-man-i-need.mp3'),
+           ('Kiss Me – Sixpence None the Richer', 'dinner-13-kiss-me.mp3'), ('Until I Found You – Stephen Sanchez', 'dinner-14-until-i-found-you.mp3'),
+           ('Glue Song – beabadoobee', 'dinner-15-glue-song.mp3'), ('Put Your Records On – Corinne Bailey Rae', 'dinner-16-put-your-records-on.mp3'),
+           ('Here Comes the Sun – The Beatles', 'dinner-17-here-comes-the-sun.mp3'), ('In My Life – The Beatles', 'dinner-18-in-my-life.mp3'),
+           ('Fly Me to the Moon – Frank Sinatra', 'dinner-19-fly-me-to-the-moon.mp3'))
 
 def LY(id, row, label, song, by, key, bg='lanterns'):
     return dict(id=id, row=row, label=label, kind='lyrics', song=song, by=by, lyrics=key, bg=bg)
 
 CUES = [
     dict(id='standby', row='Pre', label='Standby – monogram', kind='standby'),
-    dict(id='arrival-wall', row='Pre', label='Arrival – live photo wall (3:30–5:00)', kind='photowall'),
-    T('welcome', '1', 'Welcome title', 'Tommy & Jeyan', sub='December 27, 2026', kicker='The Celebration of Light & Love'),
+    dict(id='arrival-wall', row='Pre', label='Arrival – live photo wall (foyer 3:00, hall 4:40–5:00)', kind='photowall'),
+    T('welcome', '1', 'Welcome title', 'Tommy & Jeyan', sub='December 27, 2026', kicker='The Celebration of Light & Love', music=SOFT),
     dict(V('photogame', '1', 'Photo game how-to video (28 s, host cues it)', 'How the photo hunt works', 'media/photo-game.mp4',
            'Plays when the host says “let’s watch this short video”. When it ends, press Next for the QR.'), insert=True),
     dict(id='photohunt', row='1', label='Photo hunt QR (host’s challenge)', kind='qr', title='Join our photo hunt',
          url='tomyjeyan.com/photos',
          moments=['Here Comes the Bride', 'The Grand Entrance', 'The First Dance', 'Happy Tears', 'Showstopper', 'Groufie with the Newlyweds']),
-    T('entourage', '2', 'Wedding Entourage title', 'Wedding Entourage', sub='“A Sky Full of Stars” · piano by Sheryl Ann B. de Dios'),
+    T('entourage', '2', 'Wedding Entourage title', 'Wedding Entourage', sub='“A Sky Full of Stars” · piano by Sheryl Ann B. de Dios · guitar by Edgardo A. de Dios'),
     dict(id='ent-sponsors', row='2A', label='Names – Principal Sponsors (ninangs + couples)', kind='names', title='Principal Sponsors',
          names=[[n] for n in SPONSOR_NINANG] + SPONSOR_PAIRS, dense=True),
     dict(id='ent-gm', row='2B', label='Names – Groomsmen & Bridesmaids', kind='names', title='Groomsmen & Bridesmaids', names=GROOMSMEN),
@@ -78,7 +96,7 @@ CUES = [
          photo='../images/story/us-met-2.webp', date='December 27, 2024', note='SURPRISE – only on Tommy’s line'),
     dict(id='entrance-2', row='5 · 2B', label='Back to lantern visual (before Tommy’s last line)', kind='standby', variant='entrance'),
     T('lifetime', '5 · 5', 'A Lifetime Begins Today', 'Tommy & Jeyan', sub='A lifetime begins today'),
-    dict(id='firstdance', row='6', label='First dance – couple photos', kind='photos', title='', set='album'),
+    dict(id='firstdance', row='6', label='First dance – monogram (lantern visual)', kind='standby', variant='entrance'),
     T('names-after-dance', '6', 'Couple’s names', 'Tommy & Jeyan'),
     T('journey-title', '7', 'The Journey – title', 'The Journey', sub='The US Trip'),
     V('journey', '7', 'The Journey – AVP', 'The Journey: The US Trip', 'media/the-journey.mp4', 'Editor Axl John R. Mirabueno · Photo & video Joval Santioque · Music Franco Emil B. de Dios', music='Original score · Franco Emil B. de Dios'),
@@ -89,34 +107,41 @@ CUES = [
     T('ms-title', '10', 'Mother & Son – title', 'Mother & Son Dance', sub='“The Man You’ve Become” · Molly Pasutti'),
     V('ms', '10', 'Mother & Son – AVP', 'Mother & Son Dance', 'media/mother-son.mp4', 'AVP made by Tommy · plays with the song', music='“The Man You’ve Become” · Molly Pasutti'),
     T('dinner-prayer', '11', 'Dinner & Blessings', 'Dinner & Blessings', sub='Prayer before dinner · Jerelene Joy Halog'),
-    dict(id='dinner-wall', row='12', label='Dinner – live photo wall', kind='photowall'),
+    dict(id='dinner-wall', row='12', label='Dinner – live photo wall (playlist after the piano)', kind='photowall', music=DINNER),
     T('flute', '13', 'Flute Serenade', 'Flute Serenade', sub='Joy Santiago'),
     T('defying', '13A', 'Defying Gravity – Hershey Gonzales', 'Defying Gravity', sub='Hershey Gonzales'),
     T('toast', '14', 'A Toast', 'A Toast to Tommy & Jeyan', sub='Hannah C. Santioque'),
     T('song-newlyweds', '15', 'A Song for the Newlyweds', 'A Song for the Newlyweds', sub='Dr. Ann Jaymee H. Esparagoza'),
-    T('cake', '16A', 'Cake Slicing & Toast', 'Cake Slicing', sub='& the couple’s toast'),
-    dict(id='toss', row='16B', label='Bouquet & Paper Airplane Toss', kind='title', title='Next to Board', sub='Bouquet toss & paper airplane toss', variant='boarding'),
-    T('blessings', '16C', 'Dance of Blessings', 'Dance of Blessings'),
+    T('cake', '16A', 'Cake Slicing & Toast', 'Cake Slicing', sub='& the couple’s toast', music=M(('Cake-slicing song (to choose)', 'cake-slicing.mp3'))),
+    dict(id='toss', row='16B', label='Bouquet & Paper Airplane Toss', kind='title', title='Next to Board', sub='Bouquet toss & paper airplane toss', variant='boarding',
+         music=M(('Single Ladies – Beyoncé', 'toss-1-single-ladies.mp3'), ('Come Fly with Me – Frank Sinatra', 'toss-2-come-fly-with-me.mp3'))),
+    T('blessings', '16C', 'Dance of Blessings', 'Dance of Blessings', music=M(('So Easy (To Fall In Love) – Olivia Dean', 'blessings-1-so-easy.mp3'),
+      ('Every Summertime – NIKI', 'blessings-2-every-summertime.mp3'), ('How Deep Is Your Love – Bee Gees', 'blessings-3-how-deep-is-your-love.mp3'))),
     T('forever', '17', 'A Song for Forever – title', 'A Song for Forever', sub='“Grow Old with You” · Victoria Jade Frias'),
     T('speeches', '18', 'Special Messages – title', 'Special Messages', sub='from the people who walk beside them'),
 ] + [
     dict(id='spk-%d' % i, row='18', label='Speaker – ' + n, kind='title', title=n, kicker='Special message', variant='speaker')
     for i, n in enumerate(['Julian Christopher Lopez', 'Paulo Luis Reyes', 'Dimples Jenna Collera', 'Jaimini Jahaziel R. Bituaran', 'Louise Litonjua'], 1)
 ] + [
-    T('afar-title', '19', 'Messages from Afar – title', 'Messages from Afar', sub='Love knows no distance', kicker='For Tommy & Jeyan'),
-    V('afar', '19', 'Messages from Afar – AVP', 'Messages from Afar', 'media/messages-from-afar.mp4', 'Compiled by Tommy', music=''),
+    T('afar-title', '19', 'Messages from Afar – title (MAY NOT HAPPEN)', 'Messages from Afar', sub='Love knows no distance', kicker='For Tommy & Jeyan'),
+    V('afar', '19', 'Messages from Afar – AVP (MAY NOT HAPPEN)', 'Messages from Afar', 'media/messages-from-afar.mp4', 'Compiled by Tommy', music=''),
     T('afar-thanks', '19', 'Thank You for Your Love', 'Tommy & Jeyan', sub='Thank you for your love'),
     T('cousins', '20', 'Botabara Cousins', 'Botabara Cousins', sub='“I’m Yours” · Jason Mraz'),
-    T('sde-title', '22', 'Same-Day Edit – title', 'Same-Day Edit', sub='by ALCEEO'),
-    V('sde', '22', 'Same-Day Edit – video (load on the day)', 'Same-Day Edit', 'media/sde.mp4', 'Load the file from ALCEEO on the day'),
-    dict(id='vote-1', row='22', label='Photo contest screen – voting 1–3', kind='photowall', note='Operator opens voting for moments 1–3 on the control phone'),
+    # Dec 18, 2026 (photo & video meeting): item 23, the parents' messages, now comes BEFORE the
+    # Same-Day Edit (item 22). Item numbers stay the same so the printed cue cards still match.
     T('family', '23', 'Messages from the Family – title', 'Messages from the Family'),
     dict(id='fog', row='23', label='Father of the Groom', kind='title', title='Dr. Sherwin Tommy P. Botabara', kicker='Father of the Groom', variant='speaker'),
     dict(id='mob', row='23', label='Mother of the Bride', kind='title', title='Mrs. Olivia C. Santioque', kicker='Mother of the Bride', variant='speaker'),
     T('couple-msg', '23', 'A Message from Tommy & Jeyan', 'A Message from', sub='Tommy & Jeyan'),
-    dict(id='gratitude', row='24', label='With Gratitude', kind='title', title='With Gratitude', sub='Thank you to our families, sponsors & suppliers', variant='credits'),
-    dict(id='winners', row='24A', label='Photo contest screen – winners', kind='photowall', note='Operator closes voting, then reveals each moment'),
-    T('thanks-tj', '25', 'A Heartfelt Thank You', 'A Heartfelt Thank You', sub='from Tommy & Jeyan'),
+    T('sde-title', '22', 'Same-Day Edit – title', 'Same-Day Edit', sub='by ALCEEO'),
+    V('sde', '22', 'Same-Day Edit – video (load on the day)', 'Same-Day Edit', 'media/sde.mp4', 'Load the file from ALCEEO on the day'),
+    dict(id='vote-1', row='22', label='Photo contest screen – voting 1–3', kind='photowall', note='Operator opens voting for moments 1–3 on the control phone'),
+    dict(id='vote-2', row='24', label='Photo contest screen – voting 4–6 (host opens it first)', kind='photowall',
+         note='Operator opens voting for moments 4–6 on the control phone', insert=True),
+    dict(id='gratitude', row='24', label='With Gratitude', kind='title', title='With Gratitude', sub='Thank you to our families, sponsors & suppliers', variant='credits', music=SOFT),
+    dict(id='winners', row='24A', label='Photo contest screen – winners', kind='photowall', note='Operator closes voting, then reveals each moment',
+         music=M(('Upbeat bed (to choose)', 'winners-upbeat-bed.mp3'), ('Drumroll', 'winners-drumroll.mp3'), ('Celebration sound (3–5 s)', 'winners-celebration.mp3'))),
+    T('thanks-tj', '25', 'A Heartfelt Thank You', 'A Heartfelt Thank You', sub='from Tommy & Jeyan', music=SOFT),
     T('thanks', '25', 'Thank You', 'Thank You'),
     T('closing-prayer', '25A', 'Closing Prayer', 'Closing Prayer', sub='Joval C. Santioque'),
     dict(id='surprise', row='25B', label='Surprise number (teaser)', kind='title', title='One last surprise number…', variant='surprise'),
