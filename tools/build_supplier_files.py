@@ -32,6 +32,7 @@ ITERATIONS = 600_000
 
 SUP = "outputs/TJ Supplier Documents 2026-12-08"
 CUE = "outputs/host-cue-cards-2026-12-09"
+SEAT = "outputs/find-your-seat-24x24-2026-12-10"
 
 # (group, title, note, [paths relative to the main checkout])
 FILES = [
@@ -58,6 +59,8 @@ FILES = [
 
     ("Venue & styling", "Talisay Hall Floor Plan", "Updated Dec 17, 2026: couch centred on the stage",
      [f"{SUP}/8 - Talisay Hall Floor Plan (2026-12-08).pdf", f"{SUP}/8 - Talisay Hall Floor Plan (2026-12-08).jpg"]),
+    ("Venue & styling", "Find Your Seat Board, 24 x 24 in", "Seating arrangement, print file (CMYK) sent to Elaine Dec 10",
+     [f"{SEAT}/TJ-Find-Your-Seat-FINAL-24x24in-CMYK.pdf", f"{SEAT}/TJ-Find-Your-Seat-FINAL-Preview.png"]),
     ("Venue & styling", "Styling Brief, Tropical Bloom", "Updated Dec 15, 2026",
      [f"{SUP}/9 - Styling Brief, Tropical Bloom (updated 2026-12-15).pdf"]),
 
@@ -137,7 +140,7 @@ def main():
                             "ext": ext[1:].upper(), "mime": MIME[ext], "size": len(raw)})
         items.append({"group": group, "title": title, "note": note, "formats": formats})
 
-    manifest = json.dumps({"updated": "2026-12-17", "items": items}, ensure_ascii=False).encode("utf-8")
+    manifest = json.dumps({"updated": "2026-12-19", "items": items}, ensure_ascii=False).encode("utf-8")
     (data_dir / "list.bin").write_bytes(seal(manifest))
     (OUT / "d" / "key.json").write_text(json.dumps({
         "salt": base64.b64encode(salt).decode(), "iterations": ITERATIONS}), encoding="utf-8")
