@@ -3,21 +3,24 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Photo bingo · Tommy &amp; Jeyan</title>
-<meta name="description" content="Fill your own photo bingo card at Tommy &amp; Jeyan's wedding. #SoaringWithTJ" />
-<!-- Photo bingo: an alternative to the six-moment photo hunt on /photos/.
-     Each guest gets their own 5 x 5 card (seeded by their name, lib/bingo.js)
+<title>Light the Lanterns · Tommy &amp; Jeyan</title>
+<meta name="description" content="Light the Lanterns: your own card of Tommy &amp; Jeyan moments to catch on camera. #SoaringWithTJ" />
+<!-- Light the Lanterns: a photo card game that runs alongside the six-moment
+     photo hunt on /photos/. Each guest gets their own 5 x 5 card (seeded by
+     their name, lib/card.js)
      and fills a square by sending a photo for it. Every photo goes through the
      same uploader as /photos/ (upload.js → workers/photo-upload → Drive and the
-     live wall), as a plain share named "Bingo - <square> - <file>". -->
-<link rel="canonical" href="https://tomyjeyan.com/photos/bingo/" />
+     live wall), as a plain share named "Light the Lanterns - <square> - <file>".
+     The first guest to light a full row wins a prize, claimed by showing the
+     card to the coordinator. -->
+<link rel="canonical" href="https://tomyjeyan.com/photos/card/" />
 <meta name="robots" content="noindex" />
 <meta property="og:site_name" content="Tommy &amp; Jeyan · #SoaringWithTJ" />
-<meta property="og:title" content="Photo bingo · Tommy &amp; Jeyan" />
-<meta property="og:description" content="Your own bingo card of moments to catch. Fill a line to win. #SoaringWithTJ" />
+<meta property="og:title" content="Light the Lanterns · Tommy &amp; Jeyan" />
+<meta property="og:description" content="Your own card of Tommy &amp; Jeyan moments to catch. Light a full row to win. #SoaringWithTJ" />
 <meta property="og:type" content="website" />
 <meta property="og:locale" content="en_PH" />
-<meta property="og:url" content="https://tomyjeyan.com/photos/bingo/" />
+<meta property="og:url" content="https://tomyjeyan.com/photos/card/" />
 <meta property="og:image" content="https://tomyjeyan.com/images/og-image.jpg?v=3" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
@@ -283,11 +286,12 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
   .btn:hover, .tile .face:active{ transform:none; }
 }
 
-/* ---------- Photo bingo ---------- */
+/* ---------- Light the Lanterns ---------- */
 
 /* The card needs every pixel on a phone: less side padding than /photos/. */
-.card.bingo{ padding:clamp(24px,6vw,40px) clamp(12px,4vw,32px); }
-.card.bingo .lede{ padding:0 8px; }
+.card.game{ padding:clamp(24px,6vw,40px) clamp(12px,4vw,32px); }
+.card.game .lede{ padding:0 8px; }
+.card.game .lede b{ font-weight:500; color:var(--rose-deep); }
 .namestep{ margin:24px auto 0; max-width:340px; text-align:left; }
 .namestep .btn{ margin-top:18px; max-width:none; }
 
@@ -301,7 +305,7 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
   font:400 13px/1 var(--sans); color:var(--rose-deep); text-decoration:underline; text-underline-offset:3px;
 }
 
-/* The grid: B I N G O across the top, then 5 x 5 squares */
+/* The grid: L I G H T across the top, then 5 x 5 squares */
 .board{ margin:14px auto 0; max-width:440px; }
 .letters, .grid{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:5px; }
 .letters{ margin-bottom:6px; }
@@ -359,6 +363,12 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
 
 .score{ margin:16px 0 0; font-family:var(--serif); font-style:italic; font-size:20px; color:var(--rose-deep); }
 .score.big{ font-style:normal; font-weight:600; font-size:24px; letter-spacing:.04em; }
+.rowat{
+  margin:10px auto 0; max-width:34ch; padding:12px 14px; border-radius:14px;
+  background:linear-gradient(180deg, #fff7e6, #fdebd0); border:1px solid rgba(200,95,24,.35);
+  font-size:13.5px; line-height:1.5; color:var(--ink);
+}
+.rowat b{ font-weight:600; color:#8a3d12; }
 .howto{ margin:12px auto 0; max-width:38ch; font-size:13px; line-height:1.55; color:var(--soft); }
 .closed-note{ margin:14px auto 0; max-width:36ch; font-size:13.5px; color:var(--rose-deep); }
 
@@ -380,14 +390,14 @@ dialog.sheet::backdrop{ background:rgba(5,4,3,.72); }
 .sheet .close{ margin:14px auto 0; display:block; }
 .sheet :focus-visible{ outline-color:var(--sage-deep); }
 
-/* BINGO! */
+/* A row lit! */
 .cheer{
   position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; padding:24px;
   background:radial-gradient(60% 45% at 50% 42%, rgba(var(--lan-halo),.55), transparent 80%), rgba(5,4,3,.96);
 }
 .cheer-in{ text-align:center; color:var(--moon); }
 .cheer h2{
-  font-family:var(--serif); font-weight:600; font-size:clamp(64px,22vw,110px); letter-spacing:.06em; color:var(--lan-core);
+  font-family:var(--serif); font-weight:600; font-size:clamp(46px,14.5vw,96px); line-height:1; letter-spacing:.03em; color:var(--lan-core); white-space:nowrap;
   text-shadow:0 0 30px rgba(var(--lan-glow),.9), 0 0 80px rgba(var(--lan-halo),.7);
   animation:pop .6s var(--ease) both;
 }
@@ -415,10 +425,10 @@ dialog.sheet::backdrop{ background:rgba(5,4,3,.72); }
     <span class="lantern j"><span class="crown"></span><span class="body"><span class="mono">J</span></span><span class="base"></span><span class="flame"></span></span>
   </div>
 
-  <article class="card bingo">
-    <p class="kicker">photo bingo</p>
-    <h1>Catch the moments, fill your card</h1>
-    <p class="lede" id="lede">Everyone gets their own card, full of Tommy and Jeyan moments. Tap a square, take a photo of what it asks for, and it comes straight to us. Five in a row, any direction, is a bingo.</p>
+  <article class="card game">
+    <p class="kicker">a photo game</p>
+    <h1>Light the Lanterns</h1>
+    <p class="lede" id="lede">Your own card of Tommy and Jeyan moments. Tap a square, take a photo of what it asks for, and it comes straight to us. Light up five in a row, in any direction: <b>the first guest to do it wins a prize.</b></p>
 
     <!-- Step 1: the password, printed on the table cards (same as /photos/) -->
     <form class="lock" id="lock" novalidate>
@@ -443,15 +453,16 @@ dialog.sheet::backdrop{ background:rgba(5,4,3,.72); }
 
     <!-- Step 3: the card -->
     <section id="play" tabindex="-1" aria-labelledby="card-h" hidden>
-      <h2 class="sr-only" id="card-h">Your bingo card</h2>
+      <h2 class="sr-only" id="card-h">Your Light the Lanterns card</h2>
       <p class="who-line"><span>Card No. <span id="cardno"></span> ·</span> <b id="who"></b> <button class="linkish" type="button" id="notme">Not you?</button></p>
       <div class="board">
-        <div class="letters" aria-hidden="true"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
-        <ul class="grid" id="grid" aria-label="Bingo card, 5 by 5"></ul>
+        <div class="letters" aria-hidden="true"><span>L</span><span>I</span><span>G</span><span>H</span><span>T</span></div>
+        <ul class="grid" id="grid" aria-label="Your card, 5 by 5"></ul>
       </div>
       <p class="score" id="score" aria-live="polite"></p>
+      <p class="rowat" id="rowat" hidden></p>
       <p class="closed-note" id="closed" hidden>Sending opens on our wedding day, December 27. Have a look at your card now and come back then.</p>
-      <p class="howto">A square fills once its photo says <b>Sent</b>. Videos count too. Keep this page open while it sends.</p>
+      <p class="howto">A square lights up once its photo says <b>Sent</b>. Videos count too. Keep this page open while it sends.</p>
 
       <section class="sec" aria-labelledby="sent-h" id="sent-sec" hidden>
         <h2 class="divider" id="sent-h">Sent from this phone</h2>
@@ -496,15 +507,15 @@ dialog.sheet::backdrop{ background:rgba(5,4,3,.72); }
   </div>
 </dialog>
 
-<!-- BINGO! -->
+<!-- A row lit! -->
 <div class="cheer" id="cheer" role="dialog" aria-modal="true" aria-labelledby="cheer-t" hidden>
   <div class="cheer-in">
-    <h2 id="cheer-t">Bingo!</h2>
+    <h2 id="cheer-t">All lit up!</h2>
     <p id="cheer-p"></p>
     <button class="btn" type="button" id="cheer-ok">Keep going</button>
   </div>
 </div>
 
-<script type="module" src="bingo.js"></script>
+<script type="module" src="card.js"></script>
 </body>
 </html>

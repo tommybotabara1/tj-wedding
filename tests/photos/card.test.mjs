@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SIZE, FREE, PROMPTS, MIX, promptOf, nameKey, seedOf, cardFor, cardNo, LINES, bingoState, bingoFileName,
-} from '../../docs/photos/lib/bingo.js';
+  SIZE, FREE, PROMPTS, MIX, promptOf, nameKey, seedOf, cardFor, cardNo, LINES, lineState, cardFileName,
+} from '../../docs/photos/lib/card.js';
 
 test('prompt ids are unique and labels are short enough for a square', () => {
   const ids = PROMPTS.map((p) => p.id);
@@ -27,16 +27,20 @@ test('a card has 24 different prompts and the free square in the middle', () => 
   rest.forEach((id) => assert.ok(promptOf(id), id));
 });
 
-test('every card is mostly Tommy and Jeyan: 18 of them, 6 other highlights', () => {
-  assert.equal(MIX.tj + MIX.event, SIZE * SIZE - 1);
+test('every card deals the same mix, 20 of 24 squares about Tommy and Jeyan', () => {
+  assert.equal(Object.values(MIX).reduce((x, y) => x + y, 0), SIZE * SIZE - 1);
+  assert.equal(SIZE * SIZE - 1 - MIX.event, 20);
   ['Maria Santos', 'Jose Rizal', 'Ana', 'Kuya AJ', 'Guest 41'].forEach((n) => {
     const groups = cardFor(n).filter((id) => id !== FREE).map((id) => promptOf(id).group);
-    assert.equal(groups.filter((g) => g === 'tj').length, MIX.tj, n);
-    assert.equal(groups.filter((g) => g === 'event').length, MIX.event, n);
+    Object.keys(MIX).forEach((g) => assert.equal(groups.filter((x) => x === g).length, MIX[g], n + ' ' + g));
   });
-  // and each group has enough prompts for the cards to differ
-  assert.ok(PROMPTS.filter((p) => p.group === 'tj').length > MIX.tj + 10);
-  assert.ok(PROMPTS.filter((p) => p.group === 'event').length > MIX.event + 3);
+  // each group has enough prompts for the cards to differ
+  Object.keys(MIX).forEach((g) => assert.ok(PROMPTS.filter((p) => p.group === g).length >= MIX[g] * 2, g));
+});
+
+test('no special numbers or performances on the cards', () => {
+  const text = PROMPTS.map((p) => p.label + ' ' + p.ask).join(' ').toLowerCase();
+  ['soaring with tj', 'defying gravity', 'flute', 'botabara', 'special number'].forEach((w) => assert.ok(!text.includes(w), w));
 });
 
 test('the same name always gets the same card, whatever the spacing or capitals', () => {
@@ -72,36 +76,36 @@ test('12 lines: 5 rows, 5 columns, 2 diagonals', () => {
   assert.deepEqual(LINES[11], [4, 8, 12, 16, 20]);
 });
 
-test('bingoState: nothing filled means no line, the free square still counts', () => {
-  const s = bingoState([]);
+test('lineState: nothing filled means no line, the free square still counts', () => {
+  const s = lineState([]);
   assert.equal(s.lines.length, 0);
   assert.equal(s.count, 1);
   assert.equal(s.full, false);
 });
 
-test('bingoState: the middle row needs only four photos', () => {
-  const s = bingoState([10, 11, 13, 14]);
+test('lineState: the middle row needs only four photos', () => {
+  const s = lineState([10, 11, 13, 14]);
   assert.equal(s.lines.length, 1);
   assert.deepEqual(s.lines[0], [10, 11, 12, 13, 14]);
 });
 
-test('bingoState: a column and a diagonal at once', () => {
-  const s = bingoState(new Set([0, 5, 10, 15, 20, 6, 18, 24]));
+test('lineState: a column and a diagonal at once', () => {
+  const s = lineState(new Set([0, 5, 10, 15, 20, 6, 18, 24]));
   assert.equal(s.lines.length, 2);
 });
 
-test('bingoState: a full card', () => {
+test('lineState: a full card', () => {
   const all = [...Array(25).keys()].filter((i) => i !== 12);
-  const s = bingoState(all);
+  const s = lineState(all);
   assert.equal(s.full, true);
   assert.equal(s.lines.length, 12);
 });
 
-test('bingoFileName names the square and keeps the original extension', () => {
-  assert.equal(bingoFileName(promptOf('cake'), 'IMG_1234.jpg'), 'Bingo - Cake slicing - IMG_1234.jpg');
-  const long = bingoFileName(promptOf('cake'), 'x'.repeat(200) + '.mov');
+test('cardFileName names the square and keeps the original extension', () => {
+  assert.equal(cardFileName(promptOf('cake'), 'IMG_1234.jpg'), 'Light the Lanterns - Cake slicing - IMG_1234.jpg');
+  const long = cardFileName(promptOf('cake'), 'x'.repeat(200) + '.mov');
   assert.ok(long.length <= 120);
   assert.ok(long.endsWith('.mov'));
-  assert.equal(bingoFileName(null, ''), 'Bingo - Square - photo');
-  assert.equal(bingoFileName(promptOf('entourage'), 'a.jpg'), 'Bingo - Entourage - a.jpg');
+  assert.equal(cardFileName(null, ''), 'Light the Lanterns - Square - photo');
+  assert.equal(cardFileName(promptOf('entourage'), 'a.jpg'), 'Light the Lanterns - Entourage - a.jpg');
 });

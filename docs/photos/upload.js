@@ -49,7 +49,7 @@ function mb(n) {
 
 /* env: {base, storage, list, section, tally, announce, getPassword(), getGuest(),
          device, titleOf(momentId), onItem?(item, progress)}
-   onItem is optional: the bingo page uses it to follow each square's upload. */
+   onItem is optional: the Light the Lanterns card (card/) uses it to follow each square's upload. */
 export function createUploader(env) {
   const { base, storage, list } = env;
   let items = loadSent(storage); // SentItem[], newest first

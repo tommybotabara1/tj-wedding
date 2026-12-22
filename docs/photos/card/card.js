@@ -1,24 +1,27 @@
-/* tomyjeyan.com/photos/bingo: the password, your name, then your own card.
+/* tomyjeyan.com/photos/card: Light the Lanterns, the photo card game.
+   The password, your name, then your own card.
 
-     ../lib/bingo.js    the prompts, each guest's card, the lines (tested)
+     ../lib/card.js    the prompts, each guest's card, the lines (tested)
      ../lib/vault.js    the offline password check, read from /photos/
      ../upload.js       sending, shared with /photos/, and "Sent from this phone"
 
    A square's photo is a plain share as far as the Worker is concerned: it goes
    to the couple's Drive and the live wall like any other, named
-   "Bingo - <square> - <file>". The card and which squares are filled live on
+   "Light the Lanterns - <square> - <file>". The first guest to light a full
+   row wins a prize: the card shows when this phone lit its first row, to show
+   the coordinator (Drive's own file times back it up). The card and which squares are filled live on
    this phone, under the card's seed, so a reload brings them back. */
 
 import { apiBase, call, norm } from '../lib/api.js';
 import { deviceId } from '../lib/contest-ui.js';
 import { vaultFromHtml, openVault } from '../lib/vault.js';
 import { createUploader } from '../upload.js';
-import { SIZE, FREE, promptOf, cardFor, seedOf, cardNo, bingoState, bingoFileName } from '../lib/bingo.js';
+import { SIZE, FREE, promptOf, cardFor, seedOf, cardNo, lineState, cardFileName } from '../lib/card.js';
 
 const PW_KEY = 'tj-photos-pw';     // shared with /photos/: one unlock for both
 const NAME_KEY = 'tj-photos-name'; // shared with /photos/
-const CARD_KEY = (seed) => 'tj-bingo-' + seed;
-const LETTERS = 'BINGO';
+const CARD_KEY = (seed) => 'tj-lanterns-' + seed;
+const LETTERS = 'LIGHT';
 const SQUARES = SIZE * SIZE - 1;
 
 const $ = (id) => document.getElementById(id);
@@ -146,7 +149,7 @@ function send(file) {
   const p = promptOf(card[idx]);
   const here = { seed, idx, thumb: null };
   pending = here;
-  const local = uploader.add(renamed(file, bingoFileName(p, file.name)), '');
+  const local = uploader.add(renamed(file, cardFileName(p, file.name)), '');
   pending = null;
   if (!bound.has(local)) bound.set(local, here);
   focusSquare(idx);
@@ -235,7 +238,7 @@ function renderSquare(idx, prog) {
 
 function updateScore(mayCheer) {
   const done = Object.keys(rec.squares).filter((k) => rec.squares[k].state === 'sent').map(Number);
-  const st = bingoState(done);
+  const st = lineState(done);
   const onLine = new Set(st.lines.flat());
   grid.querySelectorAll('.sq').forEach((el) => {
     const idx = el.hasAttribute('data-idx') ? Number(el.getAttribute('data-idx')) : CENTER;
@@ -244,10 +247,21 @@ function updateScore(mayCheer) {
   const n = done.length;
   const k = st.lines.length;
   score.classList.toggle('big', k > 0);
-  score.textContent = st.full ? 'Full card! All ' + SQUARES + ' caught.'
-    : k > 0 ? (k === 1 ? 'Bingo!' : k + ' bingos!') + ' ' + n + ' of ' + SQUARES + ' squares'
+  score.textContent = st.full ? 'Every lantern lit! All ' + SQUARES + ' caught.'
+    : k > 0 ? (k === 1 ? 'A row lit!' : k + ' rows lit!') + ' ' + n + ' of ' + SQUARES + ' squares'
     : n === 0 ? 'Tap any square to start.'
     : n + ' of ' + SQUARES + ' squares caught';
+
+  // When this phone lit its first row, for claiming the prize. A row undone
+  // (a photo removed) forgets it; lighting one again sets a new time.
+  if (k > 0 && !rec.rowAt) { rec.rowAt = Date.now(); saveRec(seed, rec); }
+  if (k === 0 && rec.rowAt) { delete rec.rowAt; saveRec(seed, rec); }
+  const rowat = $('rowat');
+  rowat.hidden = !rec.rowAt;
+  if (rec.rowAt) {
+    rowat.innerHTML = 'First row lit at <b></b>. The first guest to light a row wins a prize: show this card to the coordinator.';
+    rowat.querySelector('b').textContent = clock(rec.rowAt);
+  }
 
   // Celebrate a new line (or the full card) once, not again on every reload.
   const level = st.full ? 100 : k;
@@ -327,15 +341,19 @@ sheet.addEventListener('close', () => {
   if (idx >= 0 && document.activeElement === document.body) focusSquare(idx);
 });
 
-/* ---------- BINGO! ---------- */
+/* ---------- a row lit! ---------- */
+
+function clock(t) {
+  try { return new Date(t).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return new Date(t).toTimeString().slice(0, 5); }
+}
 
 let cheerFrom = null;
 function showCheer(full, k) {
-  $('cheer-t').textContent = full ? 'Full card!' : 'Bingo!';
+  $('cheer-t').textContent = full ? 'Every lantern lit!' : k === 1 ? 'All lit up!' : 'Another row lit!';
   $('cheer-p').textContent = full
     ? 'You caught all ' + SQUARES + '. Thank you for every one of them!'
-    : k === 1 ? 'Five in a row! Keep going: every square you fill is another memory for us.'
-    : k + ' lines and counting. Go for the full card!';
+    : k === 1 ? 'You lit a full row at ' + clock(rec.rowAt || Date.now()) + '. The first guest to do it wins a prize: show this screen to the coordinator.'
+    : k + ' rows lit. Keep going: every square is another memory for us.';
   cheerFrom = document.activeElement;
   cheer.hidden = false;
   $('cheer-ok').focus();
