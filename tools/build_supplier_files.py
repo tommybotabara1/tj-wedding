@@ -20,6 +20,7 @@ import json
 import os
 import secrets
 import shutil
+from datetime import date
 from pathlib import Path
 
 from cryptography.hazmat.primitives import hashes
@@ -32,12 +33,29 @@ ITERATIONS = 600_000
 
 SUP = "outputs/TJ Supplier Documents 2026-12-08"
 CUE = "outputs/host-cue-cards-2026-12-09"
-SEAT = "outputs/find-your-seat-24x24-2026-12-10"
+PATCH = "outputs/host-cue-card-patches-2026-12-17"
+SEAT = "outputs/find-your-seat-24x24-2026-12-22"
+BOOKS = "outputs/TJ Coordinator Manual and Master Guide 2026-12-11/Supplier copy (no payments)"
+OUT_LAYOUT = "outputs/talisay-layouts-email-2026-12-09"
+POSTER = "outputs/guest-guide-poster-2026-12-19"
+LOGO = "outputs/TJ-logo-for-AVP-2026-12-20"
 
 # (group, title, note, [paths relative to the main checkout])
 FILES = [
     ("Supplier meeting", "Supplier Meeting Deck", "Presented Dec 16, 2026",
      [f"{SUP}/TJ Supplier Meeting Deck (2026-12-16).pdf"]),
+
+    # Mama Elaine's two books. Supplier copies: payments and the budget are
+    # taken out by _build/strip_payments.py beside the originals.
+    ("Coordinator books", "Coordinator Manual", "Mama Elaine's binder for the on-the-day coordinators",
+     [f"{BOOKS}/TJ Coordinator Manual.pdf", f"{BOOKS}/TJ Coordinator Manual.docx"]),
+    ("Coordinator books", "Master Guide", "Mama Elaine's guide to the whole wedding",
+     [f"{BOOKS}/TJ Master Guide.pdf", f"{BOOKS}/TJ Master Guide.docx"]),
+
+    ("Program", "Reception Program", "The full program, Parts 1 to 3",
+     [f"{SUP}/10 - Reception Program A4 (guitar - Emil).pdf"]),
+    ("Program", "Missalette", "The full Mass booklet (updated Dec 18)",
+     [f"{SUP}/11 - Missalette A5 reading copy (updated pairs).pdf"]),
 
     ("Host", "Host Script", "Full reception script for the host (updated Dec 18)",
      [f"{SUP}/1 - Host Script.pdf", f"{SUP}/1 - Host Script.docx"]),
@@ -47,33 +65,53 @@ FILES = [
      [f"{CUE}/Host Cue Cards - A4 2-up (office printer).pdf"]),
     ("Host", "Host Cue Cards, fronts only", "Easy reading copy",
      [f"{CUE}/Host Cue Cards - fronts only (proofread).pdf"]),
+    ("Host", "Cue Card Patches, Dec 17", "Replacement cards, A4 single-sided at 100%",
+     [f"{PATCH}/Cue card patches - A4 (print single-sided at 100%).pdf"]),
+    ("Host", "New Cue Card 36A", "A5 with 3 mm bleed, for the print shop",
+     [f"{PATCH}/New card 36A - A5 with 3mm bleed (print shop).pdf"]),
 
-    ("Program & cues", "Lights, Sound, AVP & DJ", "Technical cues per program item",
+    ("Sound, lights & cues", "Music, Program & Cues, all in one", "Everything for the sound and LED booth in one PDF",
+     ["outputs/TJ Music and Cues for Uncle Dong 2026-12-14/TJ Reception - Music, Program & Cues (all in one).pdf"]),
+    ("Sound, lights & cues", "Lights, Sound, AVP & DJ", "Technical cues per program item",
      [f"{SUP}/2 - Lights, Sound, AVP & DJ.pdf", f"{SUP}/2 - Lights, Sound, AVP & DJ.docx"]),
-    ("Program & cues", "Coordinator Run Sheet", "Minute-by-minute flow of the day",
+    ("Sound, lights & cues", "Coordinator Run Sheet", "Minute-by-minute flow of the day",
      [f"{SUP}/4 - Coordinator Run Sheet.pdf", f"{SUP}/4 - Coordinator Run Sheet.docx"]),
-    ("Program & cues", "Cue Summary Table", "Every cue on one table",
+    ("Sound, lights & cues", "Cue Summary Table", "Every cue on one table",
      [f"{SUP}/5 - Cue Summary Table.pdf", f"{SUP}/5 - Cue Summary Table.docx"]),
-    ("Program & cues", "Photo & Video Timeline", "For ALCEEO",
+    ("Sound, lights & cues", "Photo & Video Timeline", "For ALCEEO",
      [f"{SUP}/7 - Photo & Video Timeline (ALCEEO).pdf", f"{SUP}/7 - Photo & Video Timeline (ALCEEO).docx"]),
+    ("Sound, lights & cues", "TJ Logo, animated", "Gold monogram on black, 1920 x 1080 and 4K",
+     [f"{LOGO}/TJ-logo-animated-on-black-1920x1080.mp4", f"{LOGO}/TJ-logo-animated-on-black-3840x2160.mp4"]),
+    ("Sound, lights & cues", "TJ Logo, still", "Gold monogram, transparent background",
+     [f"{LOGO}/TJ-logo-gold-glow.png", f"{LOGO}/TJ-logo-gold-glow.svg"]),
 
     ("Venue & styling", "Talisay Hall Floor Plan", "Updated Dec 17, 2026: couch centred on the stage",
      [f"{SUP}/8 - Talisay Hall Floor Plan (2026-12-08).pdf", f"{SUP}/8 - Talisay Hall Floor Plan (2026-12-08).jpg"]),
-    ("Venue & styling", "Find Your Seat Board, 24 x 24 in", "Seating arrangement, print file (CMYK) sent to Elaine Dec 10",
-     [f"{SEAT}/TJ-Find-Your-Seat-FINAL-24x24in-CMYK.pdf", f"{SEAT}/TJ-Find-Your-Seat-FINAL-Preview.png"]),
+    ("Venue & styling", "Outside Talisay Hall", "Foyer, walkway and lawn layout with mockups",
+     [f"{OUT_LAYOUT}/Talisay Layouts - Hall and Outside Proposal.pdf"]),
     ("Venue & styling", "Styling Brief, Tropical Bloom", "Updated Dec 15, 2026",
      [f"{SUP}/9 - Styling Brief, Tropical Bloom (updated 2026-12-15).pdf"]),
+    ("Venue & styling", "Dance Floor, 16 x 16 ft", "Final design (CMYK print file and preview)",
+     ["outputs/dance-floor-16x16/TJ-Dance-Floor-FINAL-V6-16x16ft-CMYK.pdf", "outputs/dance-floor-16x16/TJ-Dance-Floor-FINAL-V6-Preview.png"]),
+    ("Venue & styling", "Gallio Requirements", "Work permit, manpower and equipment of every supplier, VIP parking",
+     ["outputs/TJ Gallio Requirements 2026-12-15/TJ Wedding - Gallio Requirements (Dec 27, 2026).xlsx"]),
+    ("Venue & styling", "Gallio Venue Rules", "Signed by Tommy, Dec 21, 2026",
+     ["outputs/gallio-venue-rules-signed-2026-12-21/Gallio Venue Rules and Guidelines - signed Tommy Botabara.pdf"]),
 
-    ("Printed programs", "Reception Program, A4", "",
-     [f"{SUP}/10 - Reception Program A4 (guitar - Emil).pdf"]),
-    ("Printed programs", "Reception Program, A5", "",
-     [f"{SUP}/10 - Reception Program A5 (guitar - Emil).pdf"]),
-    ("Printed programs", "Reception Program, 2-up A4", "For printing",
-     [f"{SUP}/10 - Reception Program 2-up A4 for printing (guitar - Emil).pdf"]),
-    ("Printed programs", "Missalette, A4 booklet", "For printing",
-     [f"{SUP}/11 - Missalette A4 Booklet for printing (updated pairs).pdf"]),
-    ("Printed programs", "Missalette, A5", "Reading copy",
-     [f"{SUP}/11 - Missalette A5 reading copy (updated pairs).pdf"]),
+    ("Seating & guests", "Find Your Seat Board, 24 x 24 in", "Updated Dec 22, 2026 (print file, CMYK, and preview)",
+     [f"{SEAT}/TJ-Find-Your-Seat-FINAL-24x24in-CMYK.pdf", f"{SEAT}/TJ-Find-Your-Seat-FINAL-Preview.png"]),
+    ("Seating & guests", "Seat Chart with Seat Numbers", "For the coordinators, updated Dec 22",
+     [f"{SEAT}/Find-Your-Seat-24x24-with-seat-numbers.pdf"]),
+    ("Seating & guests", "VIP Table Names", "Names for the VIP tables",
+     [f"{SEAT}/VIP-Tables-Names.pdf"]),
+    ("Seating & guests", "Table Name Cards", "A4, 4 per page (updated Dec 22)",
+     ["outputs/TJ-Name-Cards-2026-12-20/TJ-Name-Cards-A4-4-per-page-v4.pdf"]),
+    ("Seating & guests", "Guest Guide 1, Schedule & Venues", "Shared with guests",
+     [f"{POSTER}/1-Schedule-and-Venues.png"]),
+    ("Seating & guests", "Guest Guide 2, Attire", "Shared with guests",
+     [f"{POSTER}/2-Attire-Guide.png"]),
+    ("Seating & guests", "Guest Guide 3, Links & QR Codes", "Shared with guests",
+     [f"{POSTER}/3-Links-and-QR-Codes.png"]),
 ]
 
 MIME = {
@@ -81,6 +119,9 @@ MIME = {
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".jpg": "image/jpeg",
     ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".mp4": "video/mp4",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 }
 
 
@@ -140,7 +181,7 @@ def main():
                             "ext": ext[1:].upper(), "mime": MIME[ext], "size": len(raw)})
         items.append({"group": group, "title": title, "note": note, "formats": formats})
 
-    manifest = json.dumps({"updated": "2026-12-19", "items": items}, ensure_ascii=False).encode("utf-8")
+    manifest = json.dumps({"updated": date.today().isoformat(), "items": items}, ensure_ascii=False).encode("utf-8")
     (data_dir / "list.bin").write_bytes(seal(manifest))
     (OUT / "d" / "key.json").write_text(json.dumps({
         "salt": base64.b64encode(salt).decode(), "iterations": ITERATIONS}), encoding="utf-8")
