@@ -2,11 +2,11 @@
    GET /admin/state, polls it every 5 s while visible, and sends every tap to
    POST /admin/act, which answers with the new state. Views live in runsheet.js
    and everything.js; this file is the password and name gate, polling, taps,
-   practice clearing and the frame around the views. */
+   practice clearing, the reset and the frame around the views. */
 import { apiBase, call } from '../lib/api.js';
 import { esc, btn, clock } from './common.js';
 import { renderRunSheet, picksFor } from './runsheet.js';
-import { renderEverything } from './everything.js';
+import { renderEverything, resetReady } from './everything.js';
 
 const PW_KEY = 'tj-photos-admin';
 const OP_KEY = 'tj-photos-operator';
@@ -32,7 +32,7 @@ let timer = 0;
 let noteTimer = 0;
 
 // View state. Everything the screen shows is state + ui, so a redraw loses nothing.
-const ui = { tab: 'run', confirm: null, review: null, addFor: null, picks: {}, open: {}, tie: {}, clearing: null, clearFail: false };
+const ui = { tab: 'run', confirm: null, review: null, addFor: null, picks: {}, open: {}, tie: {}, clearing: null, clearFail: false, resetText: '', resetting: null, resetFail: false };
 
 const api = (method, path, json) => call(BASE, method, path, { admin, json, timeout: method === 'GET' ? 8000 : 0 });
 
@@ -80,7 +80,7 @@ async function exclusive(fn) {
 // Says what went wrong in plain words and refreshes, so the phone is never left stale.
 async function failed(r) {
   if (r.status === 403) return lock("That password didn't work.");
-  if (r.status === 409 && r.body && r.body.error === 'wedding-day') { ui.confirm = null; note('Practice is off-limits on the wedding day.'); return; }
+  if (r.status === 409 && r.body && r.body.error === 'wedding-day') { ui.confirm = null; note('That\'s off-limits on the wedding day.'); await refresh(); return; }
   if (r.status === 409) note('Someone already did that. Updated.');
   else if (r.status === 0) { note("Couldn't reach the server. Try again."); return; }
   else note("That didn't work. Updated.");
@@ -149,6 +149,26 @@ const clearPractice = () => exclusive(async () => {
   }
 });
 
+// Reset runs in passes too: the count of photos left drops each call.
+const resetAll = () => exclusive(async () => {
+  if (!resetReady(ui)) return;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  ui.confirm = null;
+  ui.resetText = '';
+  ui.resetFail = false;
+  let prev = Infinity;
+  for (;;) {
+    ui.resetting = prev === Infinity ? '' : prev;
+    draw();
+    const r = await post({ action: 'reset-all' });
+    if (!r.ok) { ui.resetting = null; await failed(r); return; }
+    const left = r.body.resetting && r.body.resetting.remaining;
+    if (!left) { ui.resetting = null; note('Everything reset. The wall is empty.'); return; }
+    if (left >= prev) { ui.resetting = null; ui.resetFail = true; return; }
+    prev = left;
+  }
+});
+
 /* ---------- taps ---------- */
 
 const HANDLERS = {
@@ -170,7 +190,8 @@ const HANDLERS = {
     }
   }),
   expand: (a) => { const m = S.moments.find((x) => x.id === a); const cur = ui.open[a] != null ? ui.open[a] : m === S.moments.find((x) => x.phase !== 'revealed'); ui.open[a] = !cur; },
-  confirm: (a) => { ui.confirm = a || null; },
+  confirm: (a) => { ui.confirm = a || null; if (a !== 'reset') ui.resetText = ''; },
+  'reset-all': resetAll,
   'clear-practice': clearPractice,
   name: () => { operator = ''; drawn = ''; },
 };
@@ -182,6 +203,17 @@ document.addEventListener('click', (e) => {
   if (!h) return;
   h(b.dataset.arg);
   draw();
+});
+
+// The RESET box: keep what's typed in ui (a redraw would lose it) and switch the button on as it matches.
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'reset-in') return;
+  ui.resetText = e.target.value;
+  const go = $('app').querySelector('[data-k="rsgo"]');
+  if (go) go.disabled = !resetReady(ui);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.id === 'reset-in' && e.key === 'Enter' && resetReady(ui) && !busy) { e.preventDefault(); resetAll(); }
 });
 
 /* ---------- drawing ---------- */
@@ -235,6 +267,8 @@ function frame(s) {
 function draw() {
   if (!admin || !operator) { drawn = ''; gate(); return; }
   if (!S) { $('app').innerHTML = '<p class="loading">Loading…</p>'; drawn = ''; return; }
+  // Typing RESET: a redraw would replace the box and close the phone's keyboard. Catch up after.
+  if (document.activeElement && document.activeElement.id === 'reset-in') return;
   // Signed photo links change on every poll; leave them out so an unchanged screen isn't redrawn.
   const sig = JSON.stringify([S, ui, offline, operator, Math.floor(Date.now() / 60000)], (k, v) => (k === 'copy' || k === 'orig') ? undefined : v);
   if (sig === drawn) return;
@@ -242,6 +276,7 @@ function draw() {
   const was = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k;
   $('app').innerHTML = frame(S);
   if (was) { const n = $('app').querySelector('[data-k="' + CSS.escape(was) + '"]'); if (n && !n.disabled) n.focus({ preventScroll: true }); }
+  if (was === 'rs' && $('reset-in')) $('reset-in').focus(); // just tapped Reset everything: straight to the RESET box
 }
 
 /* ---------- polling ---------- */

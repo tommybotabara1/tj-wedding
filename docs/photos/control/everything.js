@@ -93,6 +93,32 @@ function practiceSection(s, ui) {
       : '<div class="btns">' + btn('Start practice', { do: 'confirm', arg: 'pstart', kind: 'primary', k: 'pstart' }) + '</div>'));
 }
 
+export const resetReady = (ui) => (ui.resetText || '').trim().toUpperCase() === 'RESET';
+
+const lockedUntil = (ms) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+
+function resetSection(s, ui) {
+  const sec2 = (inner) => '<section class="card reset"><h2>Reset everything</h2>' + inner + '</section>';
+  const until = s.settings.resetLockedUntil;
+  if (until) {
+    return sec2('<p class="muted">Locked on the wedding day, so a stray tap can\'t wipe guests\' photos. Back from ' + esc(lockedUntil(until)) + '.</p>' +
+      '<div class="btns">' + btn('Reset everything', { do: 'confirm', arg: 'reset', kind: 'danger', disabled: true, k: 'rs' }) + '</div>');
+  }
+  const desc = '<p class="muted">After a test or rehearsal, start fresh: every photo comes off the wall (the files go to the Drive bin for 30 days), all six moments go back to taking entries, the big screen goes back to the wall, the photo check turns back on, and votes and the log are emptied.</p>';
+  let ctl;
+  if (ui.resetting !== null) {
+    ctl = '<div class="btns"><span class="ask" role="status">Resetting…' + (ui.resetting ? ' ' + ui.resetting + ' photos left' : '') + '</span></div>';
+  } else if (ui.confirm === 'reset') {
+    ctl = '<div class="btns"><label class="ask" for="reset-in" role="alert">This can\'t be undone here. Type RESET to go ahead.</label>' +
+      '<input id="reset-in" class="confirm-in" data-k="rsin" type="text" value="' + esc(ui.resetText || '') + '" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">' +
+      btn('Reset everything', { do: 'reset-all', kind: 'danger', disabled: !resetReady(ui), k: 'rsgo' }) + btn('Cancel', { do: 'confirm', arg: '', k: 'rsno' }) + '</div>';
+  } else {
+    ctl = (ui.resetFail ? '<p class="ask" role="alert">Some photos couldn\'t be binned. Tap Reset everything again in a minute.</p>' : '') +
+      '<div class="btns">' + btn('Reset everything', { do: 'confirm', arg: 'reset', kind: 'danger', k: 'rs' }) + '</div>';
+  }
+  return sec2(desc + ctl);
+}
+
 function logSection(s) {
   const rows = s.log.map((l) => '<li>' + esc(l.by) + ' · ' + esc(l.what) + ' · ' + esc(clock(l.at)) + '</li>').join('');
   return sec('Latest', rows ? '<ol class="log">' + rows + '</ol>' : '<p class="muted">Nothing yet.</p>');
@@ -100,5 +126,5 @@ function logSection(s) {
 
 export function renderEverything(s, ui, now) {
   return screenSection(s) + momentsSection(s, ui) + waitingSection(s) + wallSection(s, ui) + switchesSection(s) +
-    healthSection(s, now) + practiceSection(s, ui) + logSection(s);
+    healthSection(s, now) + practiceSection(s, ui) + resetSection(s, ui) + logSection(s);
 }
