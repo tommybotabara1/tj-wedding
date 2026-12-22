@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SIZE, FREE, PROMPTS, promptOf, nameKey, seedOf, cardFor, cardNo, LINES, bingoState, bingoFileName,
+  SIZE, FREE, PROMPTS, MIX, promptOf, nameKey, seedOf, cardFor, cardNo, LINES, bingoState, bingoFileName,
 } from '../../docs/photos/lib/bingo.js';
 
 test('prompt ids are unique and labels are short enough for a square', () => {
@@ -12,6 +12,7 @@ test('prompt ids are unique and labels are short enough for a square', () => {
     assert.ok(p.label.length <= 17, p.label);
     assert.ok(p.ask.length > 0);
     assert.notEqual(p.id, FREE);
+    assert.ok(p.group in MIX, p.id);
     // a long word needs a soft hyphen, or it breaks anywhere in a small square
     p.label.split(' ').forEach((w) => assert.ok(w.length <= 8 || /[\u00AD-]/.test(w), w));
   });
@@ -24,6 +25,18 @@ test('a card has 24 different prompts and the free square in the middle', () => 
   const rest = card.filter((id) => id !== FREE);
   assert.equal(new Set(rest).size, 24);
   rest.forEach((id) => assert.ok(promptOf(id), id));
+});
+
+test('every card is mostly Tommy and Jeyan: 18 of them, 6 other highlights', () => {
+  assert.equal(MIX.tj + MIX.event, SIZE * SIZE - 1);
+  ['Maria Santos', 'Jose Rizal', 'Ana', 'Kuya AJ', 'Guest 41'].forEach((n) => {
+    const groups = cardFor(n).filter((id) => id !== FREE).map((id) => promptOf(id).group);
+    assert.equal(groups.filter((g) => g === 'tj').length, MIX.tj, n);
+    assert.equal(groups.filter((g) => g === 'event').length, MIX.event, n);
+  });
+  // and each group has enough prompts for the cards to differ
+  assert.ok(PROMPTS.filter((p) => p.group === 'tj').length > MIX.tj + 10);
+  assert.ok(PROMPTS.filter((p) => p.group === 'event').length > MIX.event + 3);
 });
 
 test('the same name always gets the same card, whatever the spacing or capitals', () => {
@@ -90,5 +103,5 @@ test('bingoFileName names the square and keeps the original extension', () => {
   assert.ok(long.length <= 120);
   assert.ok(long.endsWith('.mov'));
   assert.equal(bingoFileName(null, ''), 'Bingo - Square - photo');
-  assert.equal(bingoFileName(promptOf('blue'), 'a.jpg'), 'Bingo - Something blue - a.jpg');
+  assert.equal(bingoFileName(promptOf('entourage'), 'a.jpg'), 'Bingo - Entourage - a.jpg');
 });

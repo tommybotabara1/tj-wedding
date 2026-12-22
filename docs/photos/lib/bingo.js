@@ -2,8 +2,11 @@
    Pure, so tests/photos/bingo.test.mjs can check it without a browser.
 
    A card is 5 x 5: 24 prompts drawn from PROMPTS plus a free square in the
-   middle. The draw is seeded by the guest's name, so the same name always gets
-   the same card, on any phone or browser (a QR opened in Messenger's in-app
+   middle. The point is photos of Tommy and Jeyan, so every card has the same
+   mix (MIX): 18 of them, and 6 of the night's other highlights.
+
+   The draw is seeded by the guest's name, so the same name always gets the
+   same card, on any phone or browser (a QR opened in Messenger's in-app
    browser keeps its own storage, apart from Chrome or Safari), and different
    names get different cards. */
 
@@ -12,58 +15,66 @@ export const FREE = 'free';
 const CENTER = Math.floor((SIZE * SIZE) / 2);
 
 /* id: stable key (stored on the phone; don't rename an id once guests have cards)
+   group: 'tj' for Tommy and Jeyan, 'event' for the other highlights (see MIX)
    label: what fits in a square, short. A word over 8 letters gets a soft
      hyphen (\u00AD): a square on a small phone is only about 48 px across.
    ask: the full prompt, shown when the square is tapped */
 export const PROMPTS = [
+  /* ---- Tommy and Jeyan: most of every card ---- */
   // At the church
-  { id: 'aisle', label: 'The aisle walk', ask: 'Jeyan walking down the aisle' },
-  { id: 'kiss', label: 'The kiss', ask: 'The first kiss as husband and wife' },
-  { id: 'rings', label: 'The rings', ask: 'A shot where the wedding rings show' },
-  { id: 'veil', label: 'Veil & cord', ask: 'The veil and cord being placed at the church' },
-  { id: 'exit', label: 'Church exit', ask: 'The newlyweds walking out of the church' },
-  { id: 'entourage', label: 'En\u00ADtourage', ask: 'The entourage together, all in one shot' },
-  { id: 'little', label: 'Flower girl', ask: 'The flower girl, the ring bearer or another little one in the entourage' },
-  { id: 'sponsors', label: 'Sponsors', ask: 'The principal sponsors together' },
+  { id: 'aisle', group: 'tj', label: 'The aisle walk', ask: 'Jeyan walking down the aisle' },
+  { id: 'waiting', group: 'tj', label: 'Tommy waiting', ask: 'Tommy at the altar, watching Jeyan walk in' },
+  { id: 'vows', group: 'tj', label: 'The vows', ask: 'Tommy and Jeyan saying their vows' },
+  { id: 'rings', group: 'tj', label: 'Ring exchange', ask: 'Tommy and Jeyan putting the rings on each other' },
+  { id: 'veil', group: 'tj', label: 'Veil & cord', ask: 'Tommy and Jeyan under the veil and cord' },
+  { id: 'kiss', group: 'tj', label: 'The kiss', ask: 'Their first kiss as husband and wife' },
+  { id: 'married', group: 'tj', label: 'Just married', ask: 'Tommy and Jeyan walking out of the church as husband and wife' },
+  { id: 'family', group: 'tj', label: 'Family photo', ask: 'Tommy and Jeyan with their families' },
   // At the reception, in program order
-  { id: 'lanterns', label: 'Lanterns', ask: 'The lanterns glowing in the hall' },
-  { id: 'entrance', label: 'Grand entrance', ask: "Tommy and Jeyan's grand entrance" },
-  { id: 'firstdance', label: 'First dance', ask: "The couple's first dance" },
-  { id: 'soaring', label: 'Soaring with TJ', ask: 'The "Soaring with TJ" special number' },
-  { id: 'father', label: 'Father & daughter', ask: 'The father and daughter dance' },
-  { id: 'mother', label: 'Mother & son', ask: 'The mother and son dance' },
-  { id: 'plate', label: 'Your plate', ask: 'Your plate, before you dig in' },
-  { id: 'groufie', label: 'Groufie', ask: 'A group selfie with Tommy and Jeyan' },
-  { id: 'toast', label: 'Glasses up', ask: 'Glasses raised for the wedding toast' },
-  { id: 'cake', label: 'Cake slicing', ask: 'Tommy and Jeyan slicing the cake' },
-  { id: 'bouquet', label: 'Bouquet toss', ask: 'The bouquet in the air, or whoever catches it' },
-  { id: 'airplane', label: 'Paper airplane', ask: 'A paper airplane in flight, or whoever catches one' },
-  { id: 'moneytree', label: 'Money tree', ask: 'The Dance of Blessings around the money tree' },
-  { id: 'speech', label: 'A speech', ask: 'Someone giving a speech or a message' },
-  { id: 'cousins', label: 'Botabara Cousins', ask: 'The Botabara Cousins performing' },
-  { id: 'sde', label: 'Same-day edit', ask: 'Guests watching the same-day edit' },
-  { id: 'screen', label: 'Big screen', ask: 'Anything on the big screen (a guest photo on the wall counts)' },
-  { id: 'dancefloor', label: 'Dance floor', ask: 'A packed dance floor at the after party' },
-  { id: 'dj', label: 'The DJ', ask: 'The DJ at work' },
+  { id: 'tommyin', group: 'tj', label: "Tommy's entrance", ask: 'Tommy making his entrance at the reception' },
+  { id: 'reveal', group: 'tj', label: "Jeyan's reveal", ask: 'Jeyan appearing at the top of the stairs' },
+  { id: 'meeting', group: 'tj', label: 'The meeting', ask: 'The moment Tommy and Jeyan meet at the grand entrance' },
+  { id: 'firstdance', group: 'tj', label: 'First dance', ask: "Tommy and Jeyan's first dance" },
+  { id: 'twirl', group: 'tj', label: 'Twirl or dip', ask: 'A twirl or a dip during the first dance' },
+  { id: 'father', group: 'tj', label: 'Father & daughter', ask: 'Jeyan dancing with her dad' },
+  { id: 'mother', group: 'tj', label: 'Mother & son', ask: 'Tommy dancing with his mom' },
+  { id: 'atyourtable', group: 'tj', label: 'At your table', ask: 'Tommy and Jeyan stopping by your table' },
+  { id: 'cake', group: 'tj', label: 'Cake slicing', ask: 'Tommy and Jeyan slicing the cake' },
+  { id: 'cheers', group: 'tj', label: "Couple's toast", ask: 'Tommy and Jeyan clinking glasses' },
+  { id: 'bouquet', group: 'tj', label: 'Bouquet toss', ask: 'Jeyan tossing the bouquet' },
+  { id: 'moneytree', group: 'tj', label: 'Money tree', ask: 'Tommy and Jeyan at the money tree, during the Dance of Blessings' },
+  { id: 'reaction', group: 'tj', label: 'Their reaction', ask: 'Tommy and Jeyan reacting to a speech or a message' },
+  { id: 'sde', group: 'tj', label: 'Same-day edit', ask: 'Tommy and Jeyan watching their same-day edit' },
+  { id: 'party', group: 'tj', label: 'Party mode', ask: 'Tommy and Jeyan dancing at the after party' },
   // Any time
-  { id: 'tears', label: 'Happy tears', ask: 'Someone wiping away a happy tear' },
-  { id: 'laugh', label: 'Mid-laugh', ask: 'Someone caught mid-laugh' },
-  { id: 'candid', label: 'Couple candid', ask: "Tommy and Jeyan when they think no one's looking" },
-  { id: 'hands', label: 'Holding hands', ask: 'The newlyweds holding hands' },
-  { id: 'dress', label: 'The dress', ask: 'A close-up detail of the wedding dress' },
-  { id: 'shoes', label: 'The shoes', ask: "The bride's or the groom's shoes" },
-  { id: 'table', label: 'Your table', ask: 'Everyone at your table in one shot' },
-  { id: 'flowers', label: 'Table flowers', ask: 'The flowers on your table' },
-  { id: 'newfriend', label: 'New friend', ask: 'A selfie with a guest you just met' },
-  { id: 'lola', label: 'Lolo or Lola', ask: 'A lolo or lola smiling (or dancing)' },
-  { id: 'kid', label: 'Little guest', ask: 'The youngest guest you can find, having fun' },
-  { id: 'bestdressed', label: 'Best dressed', ask: 'The best-dressed guest you see (ask them first)' },
-  { id: 'move', label: 'Dance move', ask: 'Someone showing off their best dance move' },
-  { id: 'hug', label: 'Big hug', ask: 'A big hug between two guests' },
-  { id: 'sparkle', label: 'Sparkle', ask: 'Something that sparkles' },
-  { id: 'blue', label: 'Some\u00ADthing blue', ask: 'Something blue' },
-  { id: 'phones', label: 'Phones up', ask: 'A crowd of phones up, filming the couple' },
-  { id: 'jump', label: 'Jump shot', ask: 'Your table jumping at the same time' },
+  { id: 'bride', group: 'tj', label: 'The bride', ask: 'Jeyan on her own, glowing' },
+  { id: 'groom', group: 'tj', label: 'The groom', ask: 'Tommy on his own, looking sharp' },
+  { id: 'dress', group: 'tj', label: 'The dress', ask: "Jeyan's dress, head to toe" },
+  { id: 'ringshot', group: 'tj', label: 'The rings', ask: 'A close-up of their wedding rings' },
+  { id: 'hands', group: 'tj', label: 'Holding hands', ask: 'Tommy and Jeyan holding hands' },
+  { id: 'laugh', group: 'tj', label: 'Laughing', ask: 'Tommy and Jeyan laughing together' },
+  { id: 'glance', group: 'tj', label: 'Stolen glance', ask: "Tommy and Jeyan looking at each other when they think no one's watching" },
+  { id: 'whisper', group: 'tj', label: 'A whisper', ask: 'One of them whispering something to the other' },
+  { id: 'forehead', group: 'tj', label: 'Forehead kiss', ask: 'A forehead or cheek kiss' },
+  { id: 'hug', group: 'tj', label: 'Big hug', ask: 'Tommy and Jeyan in a big hug' },
+  { id: 'tears', group: 'tj', label: 'Happy tears', ask: 'Tommy or Jeyan wiping away a happy tear' },
+  { id: 'lanterns', group: 'tj', label: 'Under lanterns', ask: 'Tommy and Jeyan under the lanterns' },
+  { id: 'selfie', group: 'tj', label: 'Your selfie', ask: 'A selfie of you with Tommy, Jeyan, or both' },
+  { id: 'groufie', group: 'tj', label: 'Groufie', ask: 'A group selfie with Tommy and Jeyan' },
+
+  /* ---- Event highlights: a few on every card ---- */
+  { id: 'entourage', group: 'event', label: 'En\u00ADtourage', ask: 'The entourage together, all in one shot' },
+  { id: 'sponsors', group: 'event', label: 'Sponsors', ask: 'The principal sponsors together' },
+  { id: 'hall', group: 'event', label: 'Lantern hall', ask: 'The lanterns glowing over the hall' },
+  { id: 'soaring', group: 'event', label: 'Soaring with TJ', ask: 'The "Soaring with TJ" special number' },
+  { id: 'flute', group: 'event', label: 'Flute serenade', ask: 'The flute serenade during dinner' },
+  { id: 'gravity', group: 'event', label: 'Defying Gravity', ask: 'The "Defying Gravity" special number' },
+  { id: 'toast', group: 'event', label: 'Glasses up', ask: 'Guests raising their glasses for the wedding toast' },
+  { id: 'airplane', group: 'event', label: 'Paper airplane', ask: 'A paper airplane in flight, or whoever catches one' },
+  { id: 'cousins', group: 'event', label: 'Botabara Cousins', ask: 'The Botabara Cousins performing' },
+  { id: 'speech', group: 'event', label: 'A speech', ask: 'Someone giving a speech or a message for the couple' },
+  { id: 'screen', group: 'event', label: 'Big screen', ask: 'Tommy and Jeyan up on the big screen' },
+  { id: 'dancefloor', group: 'event', label: 'Dance floor', ask: 'A packed dance floor at the after party' },
 ];
 
 const BY_ID = new Map(PROMPTS.map((p) => [p.id, p]));
@@ -102,15 +113,24 @@ export function rng(seed) {
 /* The four-digit number printed on the card, for fun and for telling cards apart. */
 export const cardNo = (seed) => 1000 + (seed % 9000);
 
+/* How many squares of each group a card gets: 18 + 6 = 24. */
+export const MIX = { tj: 18, event: 6 };
+
 /* → array of 25 ids, row by row, with FREE in the middle. */
-export function cardFor(name, pool = PROMPTS) {
+export function cardFor(name, pool = PROMPTS, mix = MIX) {
   const rand = rng(seedOf(name));
-  const ids = pool.map((p) => p.id);
-  for (let i = ids.length - 1; i > 0; i--) { // Fisher-Yates
-    const j = Math.floor(rand() * (i + 1));
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-  }
-  const pick = ids.slice(0, SIZE * SIZE - 1);
+  const shuffle = (ids) => { // Fisher-Yates
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+    return ids;
+  };
+  let pick = [];
+  Object.keys(mix).forEach((g) => {
+    pick = pick.concat(shuffle(pool.filter((p) => p.group === g).map((p) => p.id)).slice(0, mix[g]));
+  });
+  pick = shuffle(pick).slice(0, SIZE * SIZE - 1);
   pick.splice(CENTER, 0, FREE);
   return pick;
 }
