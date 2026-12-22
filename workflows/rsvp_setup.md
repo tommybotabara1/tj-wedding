@@ -200,6 +200,18 @@ apply to it.
 - In a git worktree, `credentials.json` lives only in the main checkout.
   Copy it in for the run and delete it after (it's gitignored).
 
+**Website status lookup needs the Guest List spelling (Dec 2026):**
+the RSVP form finds an earlier reply by sending the guest's *Guest List* name
+to `handleLookup`, which only matches an RSVPs row if every word of that name
+starts a word of the row's `Key`. A reply typed as "Mae Aspra", "Jephonie" or
+"Dong De Dios" is invisible to "Analiza Mae B. Aspra", "Jephonie G. Lumansoy"
+or "Edgardo A. de Dios", so the guest sees a blank form instead of their answer,
+and a resubmit would create a second row. Fix by setting the row's `Name` to the
+Guest List spelling and `Key` to its normalized form (lowercase, accents and
+punctuation stripped, single spaces). Guests the couple confirms by hand (or
+marks as can't-join) need an RSVPs row too if they should see their status:
+on Dec 22 every Guest List name was given one, matching its Status column.
+
 ---
 
 ## Troubleshooting
