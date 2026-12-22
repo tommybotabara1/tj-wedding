@@ -8,7 +8,7 @@ import { contestOpen, opensAt, onWall, eligible, rankShortlist, tally, assertPha
 import { trashEntry } from './entries.js';
 import {
   listMoments, getMoment, updateMoment, getSettings, putSetting, setOperator, voteCounts, addLog, recentLog,
-  practiceEntries, deletePractice, momentEntryCounts, deleteEntry, updateMomentIf, recentEntries, momentEntries, entriesByIds, getEntry,
+  practiceEntries, deletePractice, resetEntries, resetContest, momentEntryCounts, deleteEntry, updateMomentIf, recentEntries, momentEntries, entriesByIds, getEntry,
 } from './store.js';
 
 const SCAN = 300;            // newest entries to look through
@@ -18,6 +18,12 @@ const WAITING_SHOWN = 30;    // the true total is in counts.waiting
 const PRACTICE_BEFORE = 6 * 3600_000;   // practice is refused from here...
 const PRACTICE_AFTER = 30 * 3600_000;   // ...until here, around the opening time
 const PENDING_MS = 5 * 60 * 1000;
+
+// The wedding-day window (practice and reset are refused inside it): its end, or null outside it.
+function weddingDayUntil(env, now) {
+  const opens = Date.parse(opensAt(env));
+  return now >= opens - PRACTICE_BEFORE && now < opens + PRACTICE_AFTER ? opens + PRACTICE_AFTER : null;
+}
 const bad = () => new Fail(400, 'bad-request');
 
 export async function requireAdmin(request, env) {
@@ -95,6 +101,7 @@ export async function state(env, svc, origin) {
       open: contestOpen(settings, now, opensAt(env)),
       skipCheck: settings.skipCheck,
       practice: settings.practice,
+      resetLockedUntil: weddingDayUntil(env, now),
     },
     screen: { mode: settings.screen.mode, moment: settings.screen.moment || null },
     moments: out,
@@ -234,9 +241,7 @@ const ACTIONS = {
     const s = await getSettings(svc.db);
     if (s.practice) throw new Fail(409, 'wrong-phase');
     // Practice on the wedding day would put practice rows among real ones.
-    const opens = Date.parse(opensAt(env));
-    const now = svc.now();
-    if (body.force !== true && now >= opens - PRACTICE_BEFORE && now < opens + PRACTICE_AFTER) throw new Fail(409, 'wedding-day');
+    if (body.force !== true && weddingDayUntil(env, svc.now())) throw new Fail(409, 'wedding-day');
     const moments = (await listMoments(svc.db)).map((m) => ({ id: m.id, phase: m.phase, shortlist: m.shortlist, winner: m.winner }));
     await putSetting(svc.db, 'snapshot', JSON.stringify({ moments, screen: s.screen, contest: s.contest, skipCheck: s.skipCheck }));
     await putSetting(svc.db, 'practice', '1');
@@ -273,6 +278,26 @@ const ACTIONS = {
     await putSetting(svc.db, 'practice', '0');
     await putSetting(svc.db, 'snapshot', '');
     return 'Practice cleared';
+  },
+
+  // Back to a clean start after a test: every photo to the Drive bin, moments,
+  // votes, log and switches reset. Bounded passes, like practice-clear; a real
+  // entry counts as done once marked removed (as with Remove), a practice row
+  // once its files are binned. Never on the wedding day, force or not.
+  async 'reset-all'({ svc, env, out }) {
+    const now = svc.now();
+    if (weddingDayUntil(env, now)) throw new Fail(409, 'wedding-day');
+    for (const e of await resetEntries(svc.db, CLEAR_BATCH)) {
+      const { ok } = await trashEntry(svc, e, now);
+      if (e.practice && ok) await deleteEntry(svc.db, e.id);
+    }
+    const remaining = (await resetEntries(svc.db)).length;
+    if (remaining) {
+      out.resetting = { remaining };
+      return 'Reset: ' + remaining + ' photos left';
+    }
+    await resetContest(svc.db);
+    return 'Reset everything';
   },
 };
 

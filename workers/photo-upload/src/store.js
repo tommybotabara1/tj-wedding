@@ -239,6 +239,26 @@ export async function deletePractice(db) {
   ]);
 }
 
+// What "Reset everything" still has to bin: every live entry, and practice rows not yet deleted.
+export function resetEntries(db, limit = -1) {
+  return all(db, 'SELECT * FROM entries WHERE removed_at IS NULL OR practice = 1 ORDER BY created_at, id LIMIT ?', limit);
+}
+
+// The rest of "Reset everything", in one batch: moments, votes, log and switches back to a clean start.
+export async function resetContest(db) {
+  const set = (key, value) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(key, value);
+  await db.batch([
+    db.prepare("UPDATE moments SET phase = 'entries', shortlist = '[]', winner = NULL"),
+    db.prepare('DELETE FROM votes'),
+    db.prepare('DELETE FROM log'),
+    set('screen', JSON.stringify({ mode: 'wall' })),
+    set('contest', 'auto'),
+    set('skip_check', '0'),
+    set('practice', '0'),
+    set('snapshot', ''),
+  ]);
+}
+
 /* ---------- votes ---------- */
 
 export async function castVote(db, { moment, device, entry, practice, now }) {

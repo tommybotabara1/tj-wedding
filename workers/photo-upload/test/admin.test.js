@@ -59,7 +59,7 @@ describe('control-page API', () => {
     const res = await call(req('GET', '/admin/state', { admin: ADMIN, password: null }), svc);
     expect(res.status).toBe(200);
     const st = await res.json();
-    expect(st.settings).toEqual({ contest: 'auto', open: true, skipCheck: false, practice: false });
+    expect(st.settings).toEqual({ contest: 'auto', open: true, skipCheck: false, practice: false, resetLockedUntil: Date.parse('2026-12-27T22:00:00Z') });
     expect(st.screen).toEqual({ mode: 'wall', moment: null });
     expect(st.moments).toHaveLength(6);
     expect(st.counts).toEqual({ sent: 1, onWall: 1, waiting: 0 });
@@ -494,5 +494,105 @@ describe('control-page API', () => {
     expect(m.tally).toEqual({ counts: { a: 0, b: 1 }, total: 1, leaders: ['b'] });
     expect(m.shortlist.map((s) => [s.id, s.votes])).toEqual([['a', 0], ['b', 1]]);
     expect(m.winner).toBeNull();
+  });
+});
+
+describe('reset-all', () => {
+  let google, svc;
+  const opens = Date.parse('2026-12-26T16:00:00Z');
+  const H = 3600_000;
+  const BEFORE = opens - 7 * H; // a rehearsal day, outside the lock
+  beforeEach(async () => {
+    await resetDb();
+    seq = 0;
+    google = fakeGoogle();
+    svc = svcFor({ google, now: BEFORE });
+  });
+  const act = (body, s = svc) => call(req('POST', '/admin/act', { json: { by: 'Maya', ...body }, admin: ADMIN, password: null }), s);
+  const reset = (s) => act({ action: 'reset-all' }, s);
+
+  it('puts everything back to a clean start', async () => {
+    await mk('real1');
+    await mk('real2', { moment: 'groufie' });
+    await mk('gone', { removed_at: 5 });
+    await mk('p1', { practice: 1 });
+    await updateMoment(env.DB, 'aisle', { phase: 'revealed', shortlist: ['real1'], winner: 'real1' });
+    await updateMoment(env.DB, 'groufie', { phase: 'voting', shortlist: ['real2'] });
+    await castVote(env.DB, { moment: 'groufie', device: 'x', entry: 'real2', practice: false, now: 1 });
+    await putSetting(env.DB, 'screen', JSON.stringify({ mode: 'winner', moment: 'aisle' }));
+    await putSetting(env.DB, 'contest', 'open');
+    await putSetting(env.DB, 'skip_check', '1');
+    await putSetting(env.DB, 'practice', '1');
+    await putSetting(env.DB, 'snapshot', '{"moments":[]}');
+    await act({ action: 'screen', mode: 'wall', by: 'Earlier' });
+
+    const res = await reset();
+    expect(res.status).toBe(200);
+    const st = await res.json();
+    expect(st.resetting).toBeUndefined();
+    expect(st.wall).toEqual([]);
+    expect(st.counts).toMatchObject({ sent: 0, onWall: 0 });
+    for (const m of st.moments) expect(m).toMatchObject({ phase: 'entries', shortlist: [], winner: null });
+    for (const m of ['aisle', 'groufie']) expect(await getMoment(env.DB, m)).toMatchObject({ phase: 'entries', shortlist: [], winner: null });
+    expect(await voteCounts(env.DB, 'groufie')).toEqual([]);
+    expect(st.screen).toEqual({ mode: 'wall', moment: null });
+    expect(st.settings).toMatchObject({ contest: 'auto', skipCheck: false, practice: false });
+    expect((await getSettings(env.DB)).snapshot).toBe('');
+    expect(st.log).toEqual([{ at: BEFORE, by: 'Maya', what: 'Reset everything' }]);
+    for (const id of ['real1', 'real2', 'p1']) {
+      expect(google.calls).toContainEqual({ fn: 'trash', id: 'drive-' + id });
+      expect(google.calls).toContainEqual({ fn: 'trash', id: 'copy-' + id });
+    }
+    expect(google.calls.some((c) => c.fn === 'trash' && c.id.endsWith('gone'))).toBe(false);
+    expect((await getEntry(env.DB, 'real1')).removed_at).toBe(BEFORE);
+    expect(await getEntry(env.DB, 'p1')).toBeNull();
+  });
+
+  it('works in passes of 6 and logs only the final line', async () => {
+    for (let i = 0; i < 15; i++) await mk('q' + i);
+    const first = await (await reset()).json();
+    expect(first.resetting).toEqual({ remaining: 9 });
+    const second = await (await reset()).json();
+    expect(second.resetting).toEqual({ remaining: 3 });
+    const third = await (await reset()).json();
+    expect(third.resetting).toBeUndefined();
+    expect(third.log.map((l) => l.what)).toEqual(['Reset everything']);
+    for (let i = 0; i < 15; i++) expect(google.calls).toContainEqual({ fn: 'trash', id: 'drive-q' + i });
+  });
+
+  it('a practice entry whose trash fails is retried on the next pass', async () => {
+    await mk('stuck', { practice: 1 });
+    const realTrash = google.trash;
+    google.trash = async (id) => { if (id === 'drive-stuck') throw new Error('drive down'); return realTrash(id); };
+    const first = await (await reset()).json();
+    expect(first.resetting).toEqual({ remaining: 1 });
+    expect(await getEntry(env.DB, 'stuck')).not.toBeNull();
+    google.trash = realTrash;
+    const second = await (await reset()).json();
+    expect(second.resetting).toBeUndefined();
+    expect(await getEntry(env.DB, 'stuck')).toBeNull();
+  });
+
+  it('is refused on the wedding day, from 6 h before opening to 30 h after, even with force', async () => {
+    await mk('real');
+    for (const now of [opens - 6 * H, opens, opens + 30 * H - 1]) {
+      const res = await act({ action: 'reset-all', force: true }, svcFor({ google, now }));
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ ok: false, error: 'wedding-day' });
+    }
+    expect((await getEntry(env.DB, 'real')).removed_at).toBeNull();
+    expect(google.calls.some((c) => c.fn === 'trash')).toBe(false);
+  });
+
+  it('is allowed just outside that window', async () => {
+    expect((await reset(svcFor({ google, now: opens - 6 * H - 1 }))).status).toBe(200);
+    expect((await reset(svcFor({ google, now: opens + 30 * H }))).status).toBe(200);
+  });
+
+  it('state says until when the reset is locked', async () => {
+    const lockedAt = async (now) => (await (await call(req('GET', '/admin/state', { admin: ADMIN, password: null }), svcFor({ google, now }))).json()).settings.resetLockedUntil;
+    expect(await lockedAt(BEFORE)).toBeNull();
+    expect(await lockedAt(opens)).toBe(opens + 30 * H);
+    expect(await lockedAt(opens + 30 * H)).toBeNull();
   });
 });
