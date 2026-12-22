@@ -208,6 +208,98 @@
   });
   const paint0 = paint; paint = function () { paint0(); mSel = 0; paintMusic(); };
 
+  // ---- phone remote (Dec 22, 2026) ----------------------------------------------
+  // Phones drive this page through the relay on the photo Worker (wss://upload.tomyjeyan.com/show/ws).
+  // This page stays the brain: it sends its state, and runs the phones' commands through the same
+  // functions as its own buttons. If the relay can't be reached, nothing else here changes.
+  const RPW = 'tj-show-remote-pw';
+  const relayURL = (() => {
+    const q = new URLSearchParams(location.search).get('relay');
+    const local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    return q && local && /^wss?:\/\//.test(q) ? q : 'wss://upload.tomyjeyan.com/show/ws';
+  })();
+  let rws = null, rTry = 0, rTimer = 0, rPhones = 0, rBad = false, rLast = '';
+  let mBlocked = false; // Chrome refused to start a song: nobody has clicked this page since it loaded
+  const rget = () => { try { return localStorage.getItem(RPW) || ''; } catch (e) { return ''; } };
+  function rpaint() {
+    const open = rws && rws.readyState === 1;
+    $('rconn').classList.toggle('ok', !!open);
+    $('rconnText').textContent = rBad ? 'Phone remote: wrong password' : !rget() ? 'Phone remote off' :
+      open ? 'Phone remote · ' + rPhones + (rPhones === 1 ? ' phone' : ' phones') : 'Phone remote connecting…';
+  }
+  function rconnect() {
+    clearTimeout(rTimer);
+    if (rws) { try { rws.onclose = null; rws.close(); } catch (e) {} rws = null; }
+    const pw = rget();
+    rpaint();
+    if (!pw) return;
+    let ws;
+    try { ws = new WebSocket(relayURL); } catch (e) { rretry(); return; }
+    rws = ws;
+    ws.onopen = () => { rTry = 0; rBad = false; ws.send(JSON.stringify({ type: 'auth', password: pw, role: 'laptop', name: 'Booth laptop' })); rLast = ''; rsend(true); rpaint(); };
+    ws.onmessage = (e) => {
+      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.type === 'presence') { rPhones = m.phones; rpaint(); }
+      else if (m.type === 'cmd') rapply(m);
+    };
+    ws.onclose = (e) => { if (rws !== ws) return; rws = null; if (e.code === 4003) { rBad = true; rpaint(); return; } rpaint(); rretry(); };
+  }
+  function rretry() { rTimer = setTimeout(rconnect, [1, 2, 5, 10][Math.min(rTry++, 3)] * 1000); }
+  function rsnap() {
+    const c = CUES[state.i];
+    const video = c.kind === 'video' && vs && vs.id === c.id ? { id: vs.id, t: vs.t || 0, d: vs.d || 0, paused: !!vs.paused, ended: !!vs.ended, err: !!vs.err, vol: +$('vvol').value } : null;
+    const music = mList && mIdx >= 0 ? { title: mList[mIdx].t, paused: au.paused, t: au.currentTime || 0, d: au.duration || 0, err: mErr, vol: mVol, blocked: mBlocked && au.paused } : null;
+    return { type: 'state', state, at: stateAt, video, music, screen: !!((screenWin && !screenWin.closed) || Date.now() - lastHello < 4000) };
+  }
+  // Sends when something a phone shows has changed (or always, with force); progress rides the 2 s tick.
+  function rsend(force) {
+    if (!rws || rws.readyState !== 1) return;
+    const m = rsnap();
+    // While something plays, its progress rides the 2 s tick; while paused, a seek must still reach the phones.
+    const still = (x) => x.paused || x.ended ? Math.round(x.t) : -1;
+    const key = JSON.stringify([m.state, m.video && [m.video.id, m.video.paused, m.video.ended, m.video.err, m.video.vol, !!m.video.d, still(m.video)], m.music && [m.music.title, m.music.paused, m.music.err, m.music.vol, m.music.blocked, !!m.music.d, still(m.music)], m.screen]);
+    if (!force && key === rLast) return;
+    rLast = key;
+    try { rws.send(JSON.stringify(m)); } catch (e) {}
+  }
+  function rapply(m) {
+    if (m.cmd === 'next') go(S.next(state));
+    else if (m.cmd === 'prev') go(S.prev(state));
+    else if (m.cmd === 'go') go({ i: m.i, step: m.step, black: false, mono: false });
+    else if (m.cmd === 'black') go(Object.assign({}, state, { black: !state.black }));
+    else if (m.cmd === 'mono') go(Object.assign({}, state, { mono: !state.mono }));
+    else if (m.cmd === 'video') {
+      if (m.v === 'play' || m.v === 'pause' || m.v === 'restart') vcmd(m.v);
+      else if (m.v === 'back' || m.v === 'fwd') vcmd('seek', { t: (vs ? vs.t : 0) + (m.v === 'fwd' ? 10 : -10) });
+      else { const el = $('vvol'), v = Math.max(0, Math.min(1, Math.round((+el.value + (m.v === 'volup' ? 0.1 : -0.1)) * 20) / 20)); el.value = v; vcmd('volume', { v }); }
+    } else if (m.cmd === 'music') {
+      if (m.m === 'play') {
+        if (au.paused || fadeT) $('mplay').click();
+        setTimeout(() => { if (au.paused && mList && !mErr) { mBlocked = true; rsend(true); } }, 800);
+      }
+      else if (m.m === 'pause') { if (!au.paused) { clearInterval(fadeT); fadeT = null; au.pause(); au.volume = mVol; } }
+      else if (m.m === 'next') $('mnext').click();
+      else if (m.m === 'fade') $('mfade').click();
+      else { mVol = Math.max(0, Math.min(1, Math.round((mVol + (m.m === 'volup' ? 0.1 : -0.1)) * 20) / 20)); $('mvol').value = mVol; if (!fadeT) au.volume = mVol; }
+    }
+    rsend(true);
+  }
+  $('rconn').addEventListener('click', () => {
+    const p = prompt('Photo control password, so phones can drive this show (leave empty to turn the phone remote off):', '');
+    if (p === null) return;
+    try { if (p.trim()) localStorage.setItem(RPW, p.trim()); else localStorage.removeItem(RPW); } catch (e) {}
+    rBad = false; rTry = 0; rconnect();
+  });
+  const paint2 = paint; paint = function () { paint2(); rsend(); };
+  const paintVideo0 = paintVideo; paintVideo = function () { paintVideo0(); rsend(); };
+  au.addEventListener('playing', () => { mBlocked = false; rsend(); });
+  ['play', 'pause', 'error'].forEach(ev => au.addEventListener(ev, () => rsend()));
+  $('mvol').addEventListener('input', () => rsend());
+  $('vvol').addEventListener('input', () => rsend());
+  setInterval(() => { if ((vs && !vs.paused && !vs.ended) || !au.paused) rsend(true); }, 2000);
+  setInterval(() => { if (rws && rws.readyState === 1) { try { rws.send('{"type":"ping"}'); } catch (e) {} } }, 25000);
+  rconnect();
+
   pv.addEventListener('load', () => S.post([pv.contentWindow], { type: 'state', state, at: stateAt }, { noBC: true }));
   paint();
 })();

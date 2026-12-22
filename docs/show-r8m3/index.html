@@ -30,6 +30,8 @@ header .sp{ flex:1; }
 .pill{ display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; border:1px solid var(--line); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--soft); }
 .dot{ width:9px; height:9px; border-radius:50%; background:var(--dim); }
 .pill.ok .dot{ background:var(--ok); box-shadow:0 0 10px var(--ok); }
+button.pill{ background:none; cursor:pointer; }
+button.pill:hover{ border-color:var(--gold); }
 .btn{ border:1px solid var(--line); background:var(--panel-2); padding:9px 14px; border-radius:10px; }
 .btn:hover{ border-color:var(--gold); }
 .btn.primary{ background:var(--rose-deep); border-color:var(--rose-deep); color:#fff; font-weight:600; }
@@ -88,6 +90,7 @@ input[type=file]{ display:none; }
   <header>
     <h1>Tommy &amp; Jeyan · Show control</h1>
     <span class="pill" id="conn"><span class="dot"></span><span id="connText">Screen not open</span></span>
+    <button type="button" class="pill" id="rconn" title="Let phones drive this show (tomyjeyan.com/show-r8m3/remote.html)"><span class="dot"></span><span id="rconnText">Phone remote off</span></button>
     <span class="sp"></span>
     <span id="clock"></span>
     <button class="btn primary" id="open">Open screen window</button>
@@ -134,6 +137,7 @@ input[type=file]{ display:none; }
         <li><kbd>Space</kbd> or <kbd>&rarr;</kbd> next &middot; <kbd>&larr;</kbd> back &middot; <kbd>B</kbd> black &middot; <kbd>M</kbd> monogram &middot; <kbd>V</kbd> play/pause video. Click any cue to jump to it.</li>
         <li>A presentation clicker works on either window. The preview above shows what is on the wall (muted).</li>
         <li><b>Music</b>: cues with songs show a Music card. Press Play on the GO; music keeps playing across cues until you press Pause or Fade out. A song with no file says so: click it, then <b>Load song file</b>.</li>
+        <li><b>Phone remote</b>: click the <b>Phone remote</b> badge and enter the photo control password. Then phones can open <b>tomyjeyan.com/show-r8m3/remote.html</b> and drive the show too; the newest press wins.</li>
         <li>Videos without a file show a placeholder card. Use <b>Load file</b> for a video on this laptop (the SDE on the day).</li>
       </ul>
     </div>
@@ -142,6 +146,6 @@ input[type=file]{ display:none; }
 <script src="cues.js?v=11"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=3"></script>
-<script src="control.js?v=9"></script>
+<script src="control.js?v=10"></script>
 </body>
 </html>

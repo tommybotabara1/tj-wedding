@@ -1,0 +1,221 @@
+/* Phone remote for the LED show (Dec 22, 2026). Talks to the booth laptop's
+ * control page through the relay on the photo Worker (wss://upload.tomyjeyan.com/show/ws):
+ * the laptop sends its show state, this page shows it and sends commands back.
+ * The laptop stays in charge; this page only asks it to do what its own buttons do. */
+(function () {
+  const S = window.TJShow, CUES = S.CUES;
+  const $ = (id) => document.getElementById(id);
+  const PW = 'tj-show-phone-pw', NAME = 'tj-show-phone-name'; // not the laptop's key: a wrong password here must not switch the laptop's remote off
+  const store = {
+    get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+  const relayURL = (() => {
+    const q = new URLSearchParams(location.search).get('relay');
+    const local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    return q && local && /^wss?:\/\//.test(q) ? q : 'wss://upload.tomyjeyan.com/show/ws';
+  })();
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+
+  let pw = store.get(PW), name = store.get(NAME), gateMsg = '';
+  let ws = null, open = false, tries = 0, retryT = 0;
+  let laptops = 0, snap = null, snapGot = 0;     // snapGot: when this phone received snap (its own clock)
+  const ui = { view: 'main', pick: null };
+  let lastNav = 0, toastT = 0;
+
+  function toast(msg) {
+    const t = $('toast'); clearTimeout(toastT);
+    t.textContent = msg; t.hidden = !msg;
+    if (msg) toastT = setTimeout(() => toast(''), 4000);
+  }
+
+  /* ---------- connection ---------- */
+  function connect() {
+    clearTimeout(retryT);
+    if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} ws = null; }
+    open = false; laptops = 0;
+    if (!pw || !name) return draw();
+    let s;
+    try { s = new WebSocket(relayURL); } catch (e) { return retry(); }
+    ws = s;
+    s.onopen = () => { tries = 0; s.send(JSON.stringify({ type: 'auth', password: pw, role: 'remote', name })); };
+    s.onmessage = (e) => {
+      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.type === 'presence') { open = true; laptops = m.laptops; draw(); }
+      else if (m.type === 'state') { snap = m; snapGot = Date.now(); draw(); }
+      else if (m.type === 'nolaptop') { laptops = 0; toast('The booth laptop isn\'t connected, so that didn\'t go through.'); draw(); }
+    };
+    s.onclose = (e) => {
+      if (ws !== s) return;
+      ws = null; open = false; laptops = 0;
+      if (e.code === 4003) { pw = ''; store.del(PW); gateMsg = 'That password didn\'t work.'; return draw(); }
+      draw(); retry();
+    };
+  }
+  function retry() { retryT = setTimeout(connect, [1, 2, 5, 10][Math.min(tries++, 3)] * 1000); }
+  setInterval(() => { if (ws && ws.readyState === 1) { try { ws.send('{"type":"ping"}'); } catch (e) {} } }, 25000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (!ws && pw && name) { tries = 0; connect(); }
+    wake();
+  });
+
+  // Keep the phone awake while the remote is open.
+  let lock = null;
+  async function wake() { try { if (!document.hidden && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) { lock = null; } }
+
+  function cmd(m) {
+    if (!ws || ws.readyState !== 1 || !laptops) { toast('The booth laptop isn\'t connected, so that didn\'t go through.'); return; }
+    ws.send(JSON.stringify(Object.assign({ type: 'cmd' }, m)));
+  }
+
+  /* ---------- what to show ---------- */
+  const ready = () => open && laptops > 0;
+  function stepText(st) {
+    const c = CUES[st.i];
+    if (!c || c.kind !== 'lyrics') return '';
+    if (st.step === 0) return 'Song title';
+    const n = S.steps(st.i) - 1, text = S.stanzas(c.lyrics)[st.step - 1] || '';
+    const label = (text.match(/^\s*#\s*(.*)$/m) || [])[1] || '';
+    const who = ({ J: 'Jeyan', T: 'Tommy', B: 'Both' })[((text.match(/^\s*([JTB]):/m) || [])[1])] || '';
+    return 'Lyrics slide ' + st.step + ' of ' + n + (label ? ' · ' + label : '') + (who ? ' (' + who + ')' : '');
+  }
+  function nowCard(st) {
+    const c = CUES[st.i];
+    const flags = (st.black ? '<span class="flag">BLACK</span>' : '') + (st.mono ? '<span class="flag">MONOGRAM</span>' : '');
+    const sub = stepText(st);
+    return '<div class="card live' + (ready() ? '' : ' stale') + '"><div class="label">' + (ready() ? '● On the LED now' : 'Last seen on the LED · ' + ago()) + '</div>' +
+      '<div class="now">' + flags + '<span class="sn">' + esc(c.sn) + '</span>' + esc(c.label) + '</div>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div>';
+  }
+  function ago() {
+    const s = Math.round((Date.now() - snapGot) / 1000);
+    return s < 60 ? 'just now' : Math.round(s / 60) + ' min ago';
+  }
+  function nextCard(st) {
+    const n = S.next(st), c = CUES[n.i];
+    const txt = n.i === st.i && n.step === st.step ? 'End of show' : n.i === st.i ? 'Next lyrics slide (' + n.step + ' of ' + (S.steps(st.i) - 1) + ')' : '<span class="sn">' + esc(c.sn) + '</span>' + esc(c.label);
+    return '<div class="card"><div class="label">Next</div><div class="nextc">' + txt + '</div></div>';
+  }
+  const btn = (label, o) => '<button type="button" class="b ' + (o.kind || '') + '" data-do="' + o.do + '"' + (o.arg != null ? ' data-arg="' + esc(o.arg) + '"' : '') +
+    (o.pressed != null ? ' aria-pressed="' + !!o.pressed + '"' : '') + (ready() ? '' : ' disabled') + '>' + esc(label) + '</button>';
+
+  // Progress moves on between the laptop's 2 s updates.
+  const live = (x) => x ? Math.min(x.d || Infinity, (x.t || 0) + (!x.paused && !x.ended && !x.err ? (Date.now() - snapGot) / 1000 : 0)) : 0;
+  function videoCard(st) {
+    const c = CUES[st.i];
+    if (c.kind !== 'video') return '';
+    const v = snap.video && snap.video.id === c.id ? snap.video : null;
+    const state = !v ? (snap.screen === false ? 'Screen window not open on the laptop' : 'Loading…') : v.err ? 'No video file (placeholder showing)' : v.ended ? 'Ended' : v.paused ? 'Paused' : 'Playing';
+    return '<div class="card"><div class="label">Video on the LED</div><div class="bar"><i id="vbar"></i></div><div class="time"><span>' + esc(state) + '</span><span id="vtime"></span></div>' +
+      '<div class="row">' + btn(v && !v.paused && !v.ended ? 'Pause' : 'Play', { do: 'video', arg: v && !v.paused && !v.ended ? 'pause' : 'play' }) + btn('Restart', { do: 'video', arg: 'restart' }) + '</div>' +
+      '<div class="row">' + btn('− 10 s', { do: 'video', arg: 'back' }) + btn('+ 10 s', { do: 'video', arg: 'fwd' }) + btn('Vol −', { do: 'video', arg: 'voldown' }) + btn('Vol +', { do: 'video', arg: 'volup' }) + '</div>' +
+      (v ? '<div class="muted" style="margin-top:6px">Video volume ' + Math.round((v.vol == null ? 1 : v.vol) * 100) + '%</div>' : '') + '</div>';
+  }
+  function musicCard(st) {
+    const m = snap.music, list = CUES[st.i].music;
+    if (!m && !list) return '';
+    const playing = m && !m.paused && !m.err;
+    const line = m ? (m.err ? 'Song file missing on the laptop: ' + m.title : m.blocked ? 'The laptop\'s browser blocked the sound. Someone at the booth must click the show control page once, then press Play again.' : (m.paused ? 'Paused: ' : 'Playing: ') + m.title) : 'Nothing playing yet';
+    return '<div class="card"><div class="label">Music (from the laptop)</div><div>' + esc(line) + '</div>' +
+      (m ? '<div class="bar"><i id="mbar"></i></div><div class="time"><span>Volume ' + Math.round(m.vol * 100) + '%</span><span id="mtime"></span></div>' : '') +
+      '<div class="row">' + btn(playing ? 'Pause' : 'Play', { do: 'music', arg: playing ? 'pause' : 'play' }) + btn('Next song', { do: 'music', arg: 'next' }) + btn('Fade out', { do: 'music', arg: 'fade' }) + '</div>' +
+      '<div class="row">' + btn('Vol −', { do: 'music', arg: 'voldown' }) + btn('Vol +', { do: 'music', arg: 'volup' }) + '</div></div>';
+  }
+  function status() {
+    const ok = ready();
+    const txt = ok ? 'Booth laptop connected' : open ? 'Booth laptop not connected' : 'Connecting…';
+    return '<div class="top"><span class="pill' + (ok ? ' ok' : '') + '"><span class="dot"></span>' + txt + '</span><button type="button" class="link" data-do="out">' + esc(name) + ' · change</button></div>';
+  }
+  function warn() {
+    if (ready()) return '';
+    if (open) return '<div class="warnbox" role="alert">The booth laptop isn\'t connected. The show keeps running from the laptop, but your taps can\'t reach it right now. On the laptop, the Phone remote badge must be on.</div>';
+    return '<div class="warnbox" role="alert">Can\'t reach the server. Check this phone\'s internet. Trying again…</div>';
+  }
+
+  /* ---------- drawing ---------- */
+  function gate() {
+    $('app').innerHTML = '<form class="gate" id="gate"><h1>Show remote</h1><p class="muted">Drives the LED show on the booth laptop.</p>' +
+      (gateMsg ? '<p class="err" role="alert">' + esc(gateMsg) + '</p>' : '') +
+      (!pw ? '<label for="pw">Photo control password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" required>' : '') +
+      (!name ? '<label for="nm">Your name</label><input id="nm" type="text" maxlength="30" autocomplete="given-name" required>' : '') +
+      '<button class="b primary" type="submit">Continue</button></form>';
+    const f = $('pw') || $('nm'); if (f) f.focus();
+    $('gate').onsubmit = (e) => {
+      e.preventDefault();
+      if ($('pw') && $('pw').value.trim()) { pw = $('pw').value.trim(); store.set(PW, pw); }
+      if ($('nm') && $('nm').value.trim()) { name = $('nm').value.trim(); store.set(NAME, name); }
+      gateMsg = ''; tries = 0; connect();
+    };
+  }
+  function listView(st) {
+    let grp = null, html = '';
+    CUES.forEach((c, i) => {
+      const g = c.row.match(/^(Pre|\d+)/)[1];
+      if (g !== grp) { grp = g; html += '<div class="grp">' + (g === 'Pre' ? 'Before the program' : 'Item ' + esc(g)) + '</div>'; }
+      html += '<button type="button" class="cue' + (st && i === st.i ? ' on' : '') + (i === ui.pick ? ' pick' : '') + '" data-do="pick" data-arg="' + i + '"><span class="n">' + esc(c.sn) + '</span><span>' + esc(c.label) + '</span></button>';
+    });
+    const sheet = ui.pick == null ? '' : '<div class="sheet" role="dialog" aria-label="Confirm jump"><div class="label">Put this on the LED now?</div><div class="q"><span class="sn">' + esc(CUES[ui.pick].sn) + '</span>' + esc(CUES[ui.pick].label) + '</div>' +
+      '<div class="row">' + btn('Go', { do: 'jump', arg: ui.pick, kind: 'primary' }) + btn('Cancel', { do: 'unpick' }).replace(' disabled', '') + '</div></div>';
+    return status() + '<div class="listhead"><button type="button" class="b wide" data-do="view" data-arg="main">‹ Back to the remote</button></div><div class="list" id="cuelist">' + html + '</div>' + sheet;
+  }
+  let drawn = '';
+  function draw() {
+    if (!pw || !name) { if (drawn !== 'gate:' + gateMsg) { drawn = 'gate:' + gateMsg; gate(); } return; }
+    const st = snap && snap.state ? S.clamp(snap.state) : null;
+    const sig = JSON.stringify([ui, open, laptops, snap && [snap.state, snap.video && [snap.video.id, snap.video.paused, snap.video.ended, snap.video.err, snap.video.vol], snap.music && [snap.music.title, snap.music.paused, snap.music.err, snap.music.vol, snap.music.blocked], snap.screen], name, ready() ? 0 : Math.floor((Date.now() - snapGot) / 60000)]);
+    if (sig === drawn) return tick();
+    drawn = sig;
+    const scroll = $('cuelist') ? window.scrollY : null;
+    if (ui.view === 'list') {
+      $('app').innerHTML = listView(st);
+      if (scroll != null) window.scrollTo(0, scroll);
+      else { const on = document.querySelector('.cue.on'); if (on) on.scrollIntoView({ block: 'center' }); }
+      return;
+    }
+    if (!st) {
+      $('app').innerHTML = status() + warn() + (ready() ? '<div class="card"><div class="label">Waiting for the laptop</div><div class="muted">No show state yet.</div></div>' : '');
+      return;
+    }
+    $('app').innerHTML = status() + warn() + nowCard(st) + videoCard(st) + nextCard(st) +
+      '<div class="go"><button type="button" data-do="prev"' + (ready() ? '' : ' disabled') + '>Back</button><button type="button" class="nx" data-do="next"' + (ready() ? '' : ' disabled') + '>Next ›</button></div>' +
+      '<div class="quick">' + btn('Black screen', { do: 'black', pressed: st.black }) + btn('Monogram', { do: 'mono', pressed: st.mono }) + '</div>' +
+      btn('Jump to a cue…', { do: 'view', arg: 'list', kind: 'wide' }).replace(' disabled', '') + musicCard(st);
+    tick();
+  }
+  function tick() {
+    if (!snap) return;
+    const v = snap.video, m = snap.music;
+    if ($('vbar') && v) { const t = live(v); $('vbar').style.width = v.d ? (100 * t / v.d) + '%' : '0'; $('vtime').textContent = v.d ? fmt(t) + ' / ' + fmt(v.d) : ''; }
+    if ($('mbar') && m) { const t = live(m); $('mbar').style.width = m.d ? (100 * t / m.d) + '%' : '0'; $('mtime').textContent = m.d ? fmt(t) + ' / ' + fmt(m.d) : ''; }
+  }
+  setInterval(draw, 1000);
+
+  /* ---------- taps ---------- */
+  const H = {
+    next: () => { if (Date.now() - lastNav < 600) return; lastNav = Date.now(); cmd({ cmd: 'next' }); },
+    prev: () => { if (Date.now() - lastNav < 600) return; lastNav = Date.now(); cmd({ cmd: 'prev' }); },
+    black: () => cmd({ cmd: 'black' }),
+    mono: () => cmd({ cmd: 'mono' }),
+    video: (a) => cmd({ cmd: 'video', v: a }),
+    music: (a) => cmd({ cmd: 'music', m: a }),
+    view: (a) => { ui.view = a; ui.pick = null; window.scrollTo(0, 0); },
+    pick: (a) => { ui.pick = +a; },
+    unpick: () => { ui.pick = null; },
+    jump: (a) => { cmd({ cmd: 'go', i: +a, step: 0 }); ui.pick = null; ui.view = 'main'; window.scrollTo(0, 0); },
+    out: () => { if (!confirm('Change the name or password on this phone?')) return; name = ''; pw = ''; store.del(NAME); store.del(PW); connect(); },
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-do]');
+    if (!b || b.disabled) return;
+    const h = H[b.dataset.do];
+    if (!h) return;
+    h(b.dataset.arg);
+    draw();
+  });
+
+  wake();
+  connect();
+  draw();
+})();
