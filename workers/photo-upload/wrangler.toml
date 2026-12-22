@@ -31,6 +31,16 @@ database_name = "tj-photo-contest-ph"
 database_id = "f142afb5-d595-42cd-b0fa-c5b609c75b0a"
 migrations_dir = "migrations"
 
+# The LED show's phone remote: one relay holding the laptop's and phones'
+# WebSockets (src/showrelay.js). SQLite-backed, so it runs on the free plan too.
+[[durable_objects.bindings]]
+name = "SHOW"
+class_name = "ShowRelay"
+
+[[migrations]]
+tag = "v1-show"
+new_sqlite_classes = ["ShowRelay"]
+
 # Runs the checker every minute.
 [triggers]
 crons = ["* * * * *"]

@@ -72,6 +72,14 @@ export async function handle(request, env, ctx, svc) {
   }
 
   try {
+    // The LED show's phone remote: a WebSocket to the relay, which checks the
+    // control password itself in the first message (never in the URL).
+    if (path === '/show/ws') {
+      const name = new URL(request.url).searchParams.get('relay') || 'show';
+      if (!/^[a-z0-9-]{1,20}$/.test(name)) throw new Fail(400, 'bad-request');
+      return await env.SHOW.get(env.SHOW.idFromName(name)).fetch(request);
+    }
+
     // Signed media links carry their own proof, so they skip the password.
     if (path.startsWith('/m/') && request.method === 'GET') return await serveMedia(request, env, svc, ctx);
 
@@ -118,6 +126,8 @@ export async function handle(request, env, ctx, svc) {
     return json({ ok: false, error: 'unexpected' }, 502, origin);
   }
 }
+
+export { ShowRelay } from './showrelay.js';
 
 export default {
   async fetch(request, env, ctx) {
