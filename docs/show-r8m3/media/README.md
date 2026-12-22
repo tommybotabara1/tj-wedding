@@ -6,6 +6,7 @@ automatically. Until a file is here, the show displays a placeholder card.
 | File | Program item |
 |---|---|
 | `photo-game.mp4` | 1. Welcome Remarks – how the photo hunt works (28 s, cue S03A) |
+| `light-the-lanterns.mp4` | 1. Welcome Remarks – how the Light the Lanterns card game works (27 s, cue S04A) |
 | `tj-love-story.mp4` | 4. AVP – The TJ Love Story |
 | `the-journey.mp4` | 7. AVP – The Journey: The US Trip |
 | `father-daughter.mp4` | 9. Father & Daughter Dance (with the song mixed in) |

@@ -141,6 +141,9 @@ body.cursor{ cursor:default; }
 .moments{ display:grid; grid-template-columns:1fr 1fr; gap:16px 60px; margin:0; padding:0; list-style:none; counter-reset:m; }
 .moments li{ font:400 40px/1.25 var(--serif); counter-increment:m; }
 .moments li::before{ content:counter(m); display:inline-block; width:54px; height:54px; margin-right:18px; border-radius:50%; background:var(--rose-deep); color:#fff; font:600 30px/54px var(--serif); text-align:center; }
+/* Light the Lanterns: one column of how-to steps, numbered in lantern gold */
+.moments.steps{ grid-template-columns:1fr; gap:20px; }
+.moments.steps li::before{ background:radial-gradient(70% 70% at 50% 45%, var(--lan-core, #fff1a8), #ffb84f 60%, #c85f18 100%); color:#4a200e; }
 
 /* reveal */
 .reveal-slide{ flex-direction:row; gap:120px; }
@@ -227,10 +230,10 @@ body.cursor{ cursor:default; }
 <body>
 <div id="stage"><canvas id="sky" width="1920" height="1080"></canvas><div id="layer"></div><div id="black"></div></div>
 <div id="gate" hidden><div>Click to start the show<small>Turns on sound and full screen. Then the operator runs everything from the control page.</small></div></div>
-<script src="cues.js?v=10"></script>
+<script src="cues.js?v=11"></script>
 <script src="logo.js?v=5"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=2"></script>
-<script src="screen.js?v=11"></script>
+<script src="screen.js?v=12"></script>
 </body>
 </html>

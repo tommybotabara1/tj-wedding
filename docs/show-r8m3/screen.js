@@ -181,9 +181,9 @@
       case 'qr': {
         s = el('div', 'slide qr-slide'); targetEnergy = 0.45;
         const t = el('div', 'qr-tile'); const img = el('img'); img.src = '../photos/screen/qr.svg'; img.alt = 'QR code for ' + c.url; t.appendChild(img); s.appendChild(t);
-        const r = el('div'); r.appendChild(el('p', 'kicker', 'Scan the QR on your table'));
+        const r = el('div'); r.appendChild(el('p', 'kicker', c.kicker || 'Scan the QR on your table'));
         r.appendChild(titleEl(c.title)); r.appendChild(el('div', 'url', c.url));
-        const ul = el('ol', 'moments'); c.moments.forEach(m => ul.appendChild(el('li', '', m))); r.appendChild(ul);
+        const ul = el('ol', c.steps ? 'moments steps' : 'moments'); (c.steps || c.moments).forEach(m => ul.appendChild(el('li', '', m))); r.appendChild(ul);
         s.appendChild(r); return s;
       }
       case 'names': {

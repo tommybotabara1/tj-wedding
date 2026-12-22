@@ -76,6 +76,12 @@ CUES = [
     dict(id='photohunt', row='1', label='Photo hunt QR (host’s challenge)', kind='qr', title='Join our photo hunt',
          url='tomyjeyan.com/photos',
          moments=['Here Comes the Bride', 'The Grand Entrance', 'The First Dance', 'Happy Tears', 'Showstopper', 'Groufie with the Newlyweds']),
+    # Dec 22: Light the Lanterns, the photo card game at /photos/card/ (reached from the same QR)
+    dict(V('lanternsgame', '1', 'Light the Lanterns how-to video (27 s, host cues it)', 'How Light the Lanterns works', 'media/light-the-lanterns.mp4',
+           'Plays when the host introduces the photo card game. When it ends, press Next for its QR.'), insert=True),
+    dict(id='lanterns', row='1', label='Light the Lanterns QR (photo card game)', kind='qr', title='Light the Lanterns',
+         url='tomyjeyan.com/photos', kicker='Same QR on your table',
+         steps=['Tap “Light the Lanterns”', 'Type your name to get your card', 'Snap what each square asks for', 'First to light a full row wins a prize'], insert=True),
     T('entourage', '2', 'Wedding Entourage title', 'Wedding Entourage', sub='“A Sky Full of Stars” · piano by Sheryl Ann B. de Dios · guitar by Edgardo A. de Dios'),
     dict(id='ent-sponsors', row='2A', label='Names – Principal Sponsors (ninangs + couples)', kind='names', title='Principal Sponsors',
          names=[[n] for n in SPONSOR_NINANG] + SPONSOR_PAIRS, dense=True),

@@ -63,6 +63,34 @@ window.TJ_CUES = [
   "sn": "S04"
  },
  {
+  "id": "lanternsgame",
+  "row": "1",
+  "label": "Light the Lanterns how-to video (27 s, host cues it)",
+  "kind": "video",
+  "title": "How Light the Lanterns works",
+  "src": "media/light-the-lanterns.mp4",
+  "note": "Plays when the host introduces the photo card game. When it ends, press Next for its QR.",
+  "n": "4A",
+  "sn": "S04A"
+ },
+ {
+  "id": "lanterns",
+  "row": "1",
+  "label": "Light the Lanterns QR (photo card game)",
+  "kind": "qr",
+  "title": "Light the Lanterns",
+  "url": "tomyjeyan.com/photos",
+  "kicker": "Same QR on your table",
+  "steps": [
+   "Tap “Light the Lanterns”",
+   "Type your name to get your card",
+   "Snap what each square asks for",
+   "First to light a full row wins a prize"
+  ],
+  "n": "4B",
+  "sn": "S04B"
+ },
+ {
   "id": "entourage",
   "row": "2",
   "label": "Wedding Entourage title",
