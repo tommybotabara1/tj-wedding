@@ -201,6 +201,7 @@ body.cursor{ cursor:default; }
 /* credits */
 .credit-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:26px 60px; margin-top:56px; width:100%; max-width:1600px; }
 .credit-grid div{ font:400 36px/1.25 var(--serif); }
+.credit-grid div:last-child:nth-child(3n+1){ grid-column:1 / -1; }
 .credit-grid small{ display:block; font:600 18px/1.5 var(--sans); letter-spacing:.3em; text-transform:uppercase; color:var(--gold); }
 
 /* surprise / party / final */

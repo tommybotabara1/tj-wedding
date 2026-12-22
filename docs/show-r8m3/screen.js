@@ -169,9 +169,10 @@
         if (c.variant === 'final') { s.appendChild(tags()); return s; }
         if (c.variant === 'credits') {
           const g = el('div', 'credit-grid');
-          [['Venue', 'Gallio Events Hall'], ['Church', 'St. Therese Parish'], ['Host', 'JV Cruz'], ['LED wall', 'Ibarra'], ['Same-day edit', 'ALCEEO'],
-           ['Coordination', '[to follow]'], ['Catering', '[to follow]'], ['Styling & flowers', '[to follow]'], ['Lights & sounds', '[to follow]'],
-           ['Photo & video', '[to follow]'], ['Hair & makeup', '[to follow]'], ['Cake', '[to follow]']].forEach(([a, b]) => { const d = el('div'); d.appendChild(el('small', '', a)); d.appendChild(document.createTextNode(b)); g.appendChild(d); });
+          [['Venue', 'Gallio Events Hall'], ['Church', 'St. Therese Parish'], ['Host', 'JV Cruz'],
+           ['Coordination', 'Alore Event Management'], ['Catering', 'Casa Ibarra'], ['Styling, lights & sound', 'Tropical Blooms Florist'],
+           ['Photo, video & same-day edit', 'ALCEEO'], ['Hair & makeup', 'Hershey Gonzales'], ['DJ', 'Albert Cifra'],
+           ['Photobooth & coffee', 'The Memory Station & The Brewery Station']].forEach(([a, b]) => { const d = el('div'); d.appendChild(el('small', '', a)); d.appendChild(document.createTextNode(b)); g.appendChild(d); });
           s.appendChild(g);
         } else s.appendChild(el('div', 'rule'));
         if (c.credit) { const p = el('p', 'credit'); p.appendChild(amp(c.credit)); s.appendChild(p); }
