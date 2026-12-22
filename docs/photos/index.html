@@ -341,6 +341,27 @@ dialog.viewer::backdrop{ background:var(--night-deep); }
 .v-top .mini:hover{ background:rgba(244,237,221,.12); }
 dialog.viewer :focus-visible{ outline-color:var(--lan-core); }
 
+/* Light the Lanterns: the photo card game at card/, played alongside the
+   six moments. A lit-lantern panel, like the card's free square. */
+.game-link{
+  display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:14px;
+  margin:14px 0 0; padding:16px 16px 16px 14px; border-radius:18px; text-align:left; text-decoration:none;
+  color:#4a200e; border:1px solid rgba(200,95,24,.5);
+  background:radial-gradient(90% 120% at 20% 30%, var(--lan-core), var(--lan-mid) 62%, var(--lan-edge) 120%);
+  box-shadow:0 10px 30px -12px rgba(var(--lan-halo),.7), inset 0 0 18px rgba(132,54,18,.25);
+  transition:transform .2s var(--ease);
+  -webkit-tap-highlight-color:transparent;
+}
+.game-link:active{ transform:scale(.98); }
+.game-link .mini-grid{ display:grid; grid-template-columns:repeat(3, 12px); gap:3px; }
+.game-link .mini-grid i{ width:12px; height:12px; border-radius:3px; background:rgba(255,250,235,.55); box-shadow:inset 0 0 0 1px rgba(110,45,15,.25); }
+.game-link .mini-grid i.on{ background:#6d331a; box-shadow:none; }
+.game-link .gk{ display:block; font-family:var(--serif); font-style:italic; font-size:15px; line-height:1.2; }
+.game-link .gt{ display:block; font-family:var(--serif); font-size:24px; font-weight:600; line-height:1.1; }
+.game-link .gd{ display:block; margin-top:3px; font-size:12.5px; line-height:1.4; font-weight:400; }
+.game-link .go{ width:22px; height:22px; flex:none; }
+.card .game-link:focus-visible{ outline:2px solid var(--sage-deep); outline-offset:3px; }
+
 [hidden]{ display:none !important; }
 
 /* The password step, before anything else */
@@ -355,8 +376,8 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
 .unlocked:focus{ outline:none; }
 
 @media (prefers-reduced-motion:reduce){
-  .btn, .tile .face{ transition:none; }
-  .btn:hover, .tile .face:active{ transform:none; }
+  .btn, .tile .face, .game-link{ transition:none; }
+  .btn:hover, .tile .face:active, .game-link:active{ transform:none; }
 }
 </style>
 </head>
@@ -425,6 +446,21 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
           <p class="err-line" id="guest-err" role="alert"></p>
         </div>
         <ul class="tiles" id="moments"></ul>
+      </section>
+
+      <!-- Light the Lanterns: the photo card game (card/), played alongside
+           the six moments. Its own page; the password carries over. -->
+      <section class="sec" aria-labelledby="game-h">
+        <h2 class="divider" id="game-h">And a game</h2>
+        <a class="game-link" href="card/">
+          <span class="mini-grid" aria-hidden="true"><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i></span>
+          <span>
+            <span class="gk">play</span>
+            <span class="gt">Light the Lanterns</span>
+            <span class="gd">Your own card of Tommy &amp; Jeyan moments to snap. First to light a full row wins a prize.</span>
+          </span>
+          <svg class="go" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
       </section>
 
       <!-- Voting: only while a moment is being voted on -->
