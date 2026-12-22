@@ -48,7 +48,8 @@ function mb(n) {
 }
 
 /* env: {base, storage, list, section, tally, announce, getPassword(), getGuest(),
-         device, titleOf(momentId)} */
+         device, titleOf(momentId), onItem?(item, progress)}
+   onItem is optional: the bingo page uses it to follow each square's upload. */
 export function createUploader(env) {
   const { base, storage, list } = env;
   let items = loadSent(storage); // SentItem[], newest first
@@ -126,6 +127,7 @@ export function createUploader(env) {
       renderActions(it, li);
     }
     env.section.hidden = false;
+    if (env.onItem) env.onItem(it, r ? { frac: r.frac, text: r.text } : null);
   }
 
   /* A sent contest entry: a rose card, its moment's icon on the thumbnail and
@@ -267,6 +269,7 @@ export function createUploader(env) {
     render(it);
     queue.push(local);
     pump();
+    return local;
   }
 
   function send(local) {
