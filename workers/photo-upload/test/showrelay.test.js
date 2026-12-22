@@ -90,6 +90,8 @@ describe('show relay', () => {
     const p = await open('r4', { name: 'Tommy' });
     p.send({ type: 'cmd', cmd: 'go', i: 20, step: 0, extra: 'x' });
     expect(await lap.next('cmd')).toEqual({ type: 'cmd', cmd: 'go', i: 20, step: 0, by: 'Tommy' });
+    p.send({ type: 'cmd', cmd: 'go', i: 21, step: 0, id: 'journey-avp' });
+    expect(await lap.next('cmd', (m) => m.id === 'journey-avp')).toEqual({ type: 'cmd', cmd: 'go', i: 21, step: 0, id: 'journey-avp', by: 'Tommy' });
     p.send({ type: 'cmd', cmd: 'video', v: 'pause' });
     expect(await lap.next('cmd', (m) => m.cmd === 'video')).toEqual({ type: 'cmd', cmd: 'video', v: 'pause', by: 'Tommy' });
     p.send({ type: 'cmd', cmd: 'music', m: 'fade' });
@@ -103,6 +105,7 @@ describe('show relay', () => {
     const p = await open('r5');
     p.send({ type: 'cmd', cmd: 'eval' });
     p.send({ type: 'cmd', cmd: 'go', i: 'x' });
+    p.send({ type: 'cmd', cmd: 'go', i: 3, step: 0, id: '<script>' });
     p.send({ type: 'cmd', cmd: 'video', v: 'explode' });
     p.send({ type: 'cmd', cmd: 'music', m: 'louder' });
     p.send('not json');

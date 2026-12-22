@@ -82,10 +82,12 @@
     const who = ({ J: 'Jeyan', T: 'Tommy', B: 'Both' })[((text.match(/^\s*([JTB]):/m) || [])[1])] || '';
     return 'Lyrics slide ' + st.step + ' of ' + n + (label ? ' · ' + label : '') + (who ? ' (' + who + ')' : '');
   }
+  // Does this phone's cue list match the laptop's? (An offline copy on the laptop can be older or newer.)
+  const same = () => !snap || !snap.cue || (CUES.length === snap.cue.n && CUES[snap.state.i] && CUES[snap.state.i].id === snap.cue.id);
   function nowCard(st) {
-    const c = CUES[st.i];
+    const c = snap.cue ? { sn: snap.cue.sn, label: snap.cue.label } : CUES[st.i];
     const flags = (st.black ? '<span class="flag">BLACK</span>' : '') + (st.mono ? '<span class="flag">MONOGRAM</span>' : '');
-    const sub = stepText(st);
+    const sub = same() ? stepText(st) : '';
     return '<div class="card live' + (ready() ? '' : ' stale') + '"><div class="label">' + (ready() ? '● On the LED now' : 'Last seen on the LED · ' + ago()) + '</div>' +
       '<div class="now">' + flags + '<span class="sn">' + esc(c.sn) + '</span>' + esc(c.label) + '</div>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div>';
   }
@@ -94,6 +96,7 @@
     return s < 60 ? 'just now' : Math.round(s / 60) + ' min ago';
   }
   function nextCard(st) {
+    if (!same()) return '<div class="warnbox" role="alert">The laptop is running a different version of the show. Reload this page. Next and Back still work; jumps still land on the right cue.</div>';
     const n = S.next(st), c = CUES[n.i];
     const txt = n.i === st.i && n.step === st.step ? 'End of show' : n.i === st.i ? 'Next lyrics slide (' + n.step + ' of ' + (S.steps(st.i) - 1) + ')' : '<span class="sn">' + esc(c.sn) + '</span>' + esc(c.label);
     return '<div class="card"><div class="label">Next</div><div class="nextc">' + txt + '</div></div>';
@@ -104,9 +107,9 @@
   // Progress moves on between the laptop's 2 s updates.
   const live = (x) => x ? Math.min(x.d || Infinity, (x.t || 0) + (!x.paused && !x.ended && !x.err ? (Date.now() - snapGot) / 1000 : 0)) : 0;
   function videoCard(st) {
-    const c = CUES[st.i];
-    if (c.kind !== 'video') return '';
-    const v = snap.video && snap.video.id === c.id ? snap.video : null;
+    const c = same() ? CUES[st.i] : null; // lists differ: trust only what the laptop reports
+    if (c ? c.kind !== 'video' : !snap.video) return '';
+    const v = snap.video && (!c || snap.video.id === c.id) ? snap.video : null;
     const state = !v ? (snap.screen === false ? 'Screen window not open on the laptop' : 'Loading…') : v.err ? 'No video file (placeholder showing)' : v.ended ? 'Ended' : v.paused ? 'Paused' : 'Playing';
     return '<div class="card"><div class="label">Video on the LED</div><div class="bar"><i id="vbar"></i></div><div class="time"><span>' + esc(state) + '</span><span id="vtime"></span></div>' +
       '<div class="row">' + btn(v && !v.paused && !v.ended ? 'Pause' : 'Play', { do: 'video', arg: v && !v.paused && !v.ended ? 'pause' : 'play' }) + btn('Restart', { do: 'video', arg: 'restart' }) + '</div>' +
@@ -114,7 +117,7 @@
       (v ? '<div class="muted" style="margin-top:6px">Video volume ' + Math.round((v.vol == null ? 1 : v.vol) * 100) + '%</div>' : '') + '</div>';
   }
   function musicCard(st) {
-    const m = snap.music, list = CUES[st.i].music;
+    const m = snap.music, list = same() ? CUES[st.i].music : null;
     if (!m && !list) return '';
     const playing = m && !m.paused && !m.err;
     const line = m ? (m.err ? 'Song file missing on the laptop: ' + m.title : m.blocked ? 'The laptop\'s browser blocked the sound. Someone at the booth must click the show control page once, then press Play again.' : (m.paused ? 'Paused: ' : 'Playing: ') + m.title) : 'Nothing playing yet';
@@ -203,7 +206,7 @@
     view: (a) => { ui.view = a; ui.pick = null; window.scrollTo(0, 0); },
     pick: (a) => { ui.pick = +a; },
     unpick: () => { ui.pick = null; },
-    jump: (a) => { cmd({ cmd: 'go', i: +a, step: 0 }); ui.pick = null; ui.view = 'main'; window.scrollTo(0, 0); },
+    jump: (a) => { cmd({ cmd: 'go', i: +a, step: 0, id: CUES[+a].id }); ui.pick = null; ui.view = 'main'; window.scrollTo(0, 0); },
     out: () => { if (!confirm('Change the name or password on this phone?')) return; name = ''; pw = ''; store.del(NAME); store.del(PW); connect(); },
   };
   document.addEventListener('click', (e) => {

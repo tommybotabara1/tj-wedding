@@ -26,7 +26,8 @@ const int = (n) => Number.isInteger(n) && n >= 0 && n < 1000;
 function command(msg) {
   switch (msg.cmd) {
     case 'next': case 'prev': case 'black': case 'mono': return { cmd: msg.cmd };
-    case 'go': return int(msg.i) && int(msg.step) ? { cmd: 'go', i: msg.i, step: msg.step } : null;
+    // The cue id travels too: the laptop finds the cue by id, so a phone with an older or newer cue list still lands on the right slide.
+    case 'go': return int(msg.i) && int(msg.step) && (msg.id === undefined || (typeof msg.id === 'string' && /^[a-z0-9-]{1,40}$/.test(msg.id))) ? { cmd: 'go', i: msg.i, step: msg.step, ...(msg.id ? { id: msg.id } : {}) } : null;
     case 'video': return VIDEO.includes(msg.v) ? { cmd: 'video', v: msg.v } : null;
     case 'music': return MUSIC.includes(msg.m) ? { cmd: 'music', m: msg.m } : null;
     default: return null;

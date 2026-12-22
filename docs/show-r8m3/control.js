@@ -249,7 +249,7 @@
     const c = CUES[state.i];
     const video = c.kind === 'video' && vs && vs.id === c.id ? { id: vs.id, t: vs.t || 0, d: vs.d || 0, paused: !!vs.paused, ended: !!vs.ended, err: !!vs.err, vol: +$('vvol').value } : null;
     const music = mList && mIdx >= 0 ? { title: mList[mIdx].t, paused: au.paused, t: au.currentTime || 0, d: au.duration || 0, err: mErr, vol: mVol, blocked: mBlocked && au.paused } : null;
-    return { type: 'state', state, at: stateAt, video, music, screen: !!((screenWin && !screenWin.closed) || Date.now() - lastHello < 4000) };
+    return { type: 'state', state, at: stateAt, cue: { id: c.id, sn: c.sn, label: c.label, n: CUES.length }, video, music, screen: !!((screenWin && !screenWin.closed) || Date.now() - lastHello < 4000) };
   }
   // Sends when something a phone shows has changed (or always, with force); progress rides the 2 s tick.
   function rsend(force) {
@@ -265,7 +265,10 @@
   function rapply(m) {
     if (m.cmd === 'next') go(S.next(state));
     else if (m.cmd === 'prev') go(S.prev(state));
-    else if (m.cmd === 'go') go({ i: m.i, step: m.step, black: false, mono: false });
+    else if (m.cmd === 'go') {
+      const i = m.id ? CUES.findIndex(c => c.id === m.id) : m.i;
+      if (i >= 0) go({ i, step: m.id ? 0 : m.step, black: false, mono: false });
+    }
     else if (m.cmd === 'black') go(Object.assign({}, state, { black: !state.black }));
     else if (m.cmd === 'mono') go(Object.assign({}, state, { mono: !state.mono }));
     else if (m.cmd === 'video') {
