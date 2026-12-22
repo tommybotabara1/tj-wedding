@@ -126,8 +126,11 @@ CUES = [
     T('forever', '17', 'A Song for Forever – title', 'A Song for Forever', sub='“Grow Old with You” · Victoria Jade Frias'),
     T('speeches', '18', 'Special Messages – title', 'Special Messages', sub='from the people who walk beside them'),
 ] + [
-    dict(id='spk-%d' % i, row='18', label='Speaker – ' + n, kind='title', title=n, kicker='Special message', variant='speaker')
-    for i, n in enumerate(['Julian Christopher Lopez', 'Paulo Luis Reyes', 'Dimples Jenna Collera', 'Jaimini Jahaziel R. Bituaran', 'Louise Litonjua'], 1)
+    dict(id='spk-%d' % i, row='18', label='Speaker – ' + n, kind='title', title=n.replace(' Climacosa', '\u00a0Climacosa').replace(' Maribao', '\u00a0Maribao'),
+         kicker='Special message', variant='speaker')  # no-break spaces: the two-name slide breaks after "&"
+    # Dec 22: Ninang Karen and Tazz & Vaunn (together, one turn) replace Jaimini and Louise
+    for i, n in enumerate(['Julian Christopher Lopez', 'Paulo Luis Reyes', 'Dimples Jenna Collera', 'Karen Balasan Austria',
+                           'Travis Climacosa & Vaunn Maribao'], 1)
 ] + [
     T('afar-title', '19', 'Messages from Afar – title (MAY NOT HAPPEN)', 'Messages from Afar', sub='Love knows no distance', kicker='For Tommy & Jeyan'),
     V('afar', '19', 'Messages from Afar – AVP (MAY NOT HAPPEN)', 'Messages from Afar', 'media/messages-from-afar.mp4', 'Compiled by Tommy', music=''),

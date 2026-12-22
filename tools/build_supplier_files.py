@@ -34,6 +34,8 @@ ITERATIONS = 600_000
 SUP = "outputs/TJ Supplier Documents 2026-12-08"
 CUE = "outputs/host-cue-cards-2026-12-09"
 PATCH = "outputs/host-cue-card-patches-2026-12-17"
+PATCH22 = "outputs/host-cue-card-patches-2026-12-22"
+INSERT = "outputs/missalette-holy-family-insert-2026-12-22"
 SEAT = "outputs/find-your-seat-24x24-2026-12-22"
 BOOKS = "outputs/TJ Coordinator Manual and Master Guide 2026-12-11/Supplier copy (no payments)"
 OUT_LAYOUT = "outputs/talisay-layouts-email-2026-12-09"
@@ -54,10 +56,12 @@ FILES = [
 
     ("Program", "Reception Program", "The full program, Parts 1 to 3",
      [f"{SUP}/10 - Reception Program A4 (guitar - Emil).pdf"]),
-    ("Program", "Missalette", "The full Mass booklet (updated Dec 18)",
+    ("Program", "Missalette", "The full Mass booklet (updated Dec 22: readings for the Feast of the Holy Family)",
      [f"{SUP}/11 - Missalette A5 reading copy (updated pairs).pdf"]),
+    ("Program", "Missalette Readings Insert", "Holy Family readings for the printed booklets: A4, 2 per sheet, both sides, cut in half",
+     [f"{INSERT}/Missalette insert - A4 sheet, 2 per page, cut in half.pdf", f"{INSERT}/Missalette insert - Holy Family readings (A5, print both sides).pdf"]),
 
-    ("Host", "Host Script", "Full reception script for the host (updated Dec 18)",
+    ("Host", "Host Script", "Full reception script for the host (updated Dec 22)",
      [f"{SUP}/1 - Host Script.pdf", f"{SUP}/1 - Host Script.docx"]),
     ("Host", "Host Cue Cards, A5 for print shop", "With 3 mm bleed",
      [f"{CUE}/Host Cue Cards - A5 with 3mm bleed (print shop).pdf"]),
@@ -69,6 +73,10 @@ FILES = [
      [f"{PATCH}/Cue card patches - A4 (print single-sided at 100%).pdf"]),
     ("Host", "New Cue Card 36A", "A5 with 3 mm bleed, for the print shop",
      [f"{PATCH}/New card 36A - A5 with 3mm bleed (print shop).pdf"]),
+    ("Host", "Cue Card Patches, Dec 22", "Cards 2 and 37 to 39: Light the Lanterns and the new item 18 speakers. A4 single-sided at 100%",
+     [f"{PATCH22}/Cue card patches Dec 22 - A4 (print single-sided at 100%).pdf"]),
+    ("Host", "New Cue Cards 2A and 39A", "Front and back, A5 with 3 mm bleed or A4 double-sided",
+     [f"{PATCH22}/New card 2A and 39A - A5 with 3mm bleed (print shop).pdf", f"{PATCH22}/New card 2A and 39A - A4 double-sided (office printer).pdf"]),
 
     ("Sound, lights & cues", "Music, Program & Cues, all in one", "Everything for the sound and LED booth in one PDF",
      ["outputs/TJ Music and Cues for Uncle Dong 2026-12-14/TJ Reception - Music, Program & Cues (all in one).pdf"]),

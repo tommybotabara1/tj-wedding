@@ -709,9 +709,9 @@ window.TJ_CUES = [
  {
   "id": "spk-4",
   "row": "18",
-  "label": "Speaker – Jaimini Jahaziel R. Bituaran",
+  "label": "Speaker – Karen Balasan Austria",
   "kind": "title",
-  "title": "Jaimini Jahaziel R. Bituaran",
+  "title": "Karen Balasan Austria",
   "kicker": "Special message",
   "variant": "speaker",
   "n": 42,
@@ -720,9 +720,9 @@ window.TJ_CUES = [
  {
   "id": "spk-5",
   "row": "18",
-  "label": "Speaker – Louise Litonjua",
+  "label": "Speaker – Travis Climacosa & Vaunn Maribao",
   "kind": "title",
-  "title": "Louise Litonjua",
+  "title": "Travis Climacosa & Vaunn Maribao",
   "kicker": "Special message",
   "variant": "speaker",
   "n": 43,
