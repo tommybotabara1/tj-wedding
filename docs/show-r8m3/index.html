@@ -84,6 +84,7 @@ main{ overflow:auto; padding:16px; display:grid; gap:14px; align-content:start; 
 input[type=file]{ display:none; }
 @media (max-width:900px){ .app{ grid-template-columns:1fr; grid-template-rows:auto auto 1fr; } .list{ max-height:38vh; border-right:0; border-bottom:1px solid var(--line); } main{ grid-template-columns:1fr; } .side{ grid-column:1; grid-row:auto; } }
 </style>
+<link rel="stylesheet" href="guide.css">
 </head>
 <body>
 <div class="app">
@@ -115,8 +116,11 @@ input[type=file]{ display:none; }
         <div class="row"><label class="label" for="vvol" style="margin:0">Volume</label><input type="range" id="vvol" min="0" max="1" step="0.05" value="1" /></div>
         <div class="row"><button class="btn" id="vload">Load file from this laptop&hellip;</button><input type="file" id="vfile" accept="video/*" /><span class="time" id="vfname"></span></div>
       </div>
-      <div class="card vid mus" id="mus" hidden>
+      <div class="card vid mus" id="mus">
         <div class="label">Music from this laptop</div>
+        <button class="btn" id="pack">Load local music folder…</button>
+        <input type="file" hidden id="packFiles" webkitdirectory multiple />
+        <div role="status" id="packStatus">Choose show-r8m3/media/music from the extracted technician ZIP. Files stay on this laptop.</div>
         <div class="row"><span class="playing" id="mnow">Nothing playing</span><span class="time" id="mtime"></span></div>
         <div class="bar"><i id="mbar"></i></div>
         <div class="row">
@@ -126,7 +130,7 @@ input[type=file]{ display:none; }
         </div>
         <div class="row"><label class="label" for="mvol" style="margin:0">Volume</label><input type="range" id="mvol" min="0" max="1" step="0.05" value="0.8" /></div>
         <div class="songs" id="msongs"></div>
-        <div class="row"><button class="btn" id="mload">Load song file for the selected song&hellip;</button><input type="file" id="mfile" accept="audio/*" /></div>
+        <details><summary style="cursor:pointer;color:var(--gold);padding:10px 0">Soaring with TJ · quick cues</summary><p>Click to play immediately and replace current music.</p><div class="songs" id="beds"></div></details><div class="row"><button class="btn" id="mload">Load song file for the selected song&hellip;</button><input type="file" id="mfile" accept="audio/*" /></div>
       </div>
       <div class="card" id="lyrc" hidden><div class="label">Lyrics slides</div><div class="lyr" id="lyr"></div></div>
     </div>
@@ -143,9 +147,10 @@ input[type=file]{ display:none; }
     </div>
   </main>
 </div>
-<script src="cues.js?v=12"></script>
+<script src="cues.js?v=13"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=3"></script>
-<script src="control.js?v=11"></script>
+<script src="control.js?v=13"></script>
+<script src="guide.js"></script>
 </body>
 </html>

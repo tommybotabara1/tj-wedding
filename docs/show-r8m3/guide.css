@@ -1,0 +1,13 @@
+#guideButton,#guide button{background:var(--panel-2);border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:9px 15px;font-weight:600}
+body>#guideButton{display:block;margin:12px max(14px,calc(50% - 246px)) 0 auto;min-height:44px}
+#guide{background:var(--panel);color:var(--moon);width:min(540px,94vw);max-width:94vw;max-height:88dvh;padding:0;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 80px #0009}
+#guide::backdrop{background:#070504c9}
+.guideTop{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--panel);padding:16px 20px;border-bottom:1px solid var(--line)}
+.guideTop h2{font:400 30px/1 var(--serif);margin:0}
+.guideBody{padding:0 20px 18px;line-height:1.55}
+.guideBody p,.guideBody dd{color:#ddd4c5}
+.guideBody details{border-top:1px solid var(--line)}
+.guideBody summary{padding:14px 0;color:var(--gold);font-weight:600;cursor:pointer;scroll-margin-top:78px}
+.guideBody dl{margin:0 0 18px}
+.guideBody dt{font-weight:600}
+.guideBody dd{margin:2px 0 12px;overflow-wrap:anywhere}

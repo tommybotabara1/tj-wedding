@@ -26,8 +26,9 @@ window.TJ_CUES = [
   "kicker": "The Celebration of Light & Love",
   "music": [
    {
-    "t": "Soft instrumental (song to choose)",
-    "f": "media/music/soft-instrumental.mp3"
+    "t": "Soaring · Acoustic loop · 15:00",
+    "f": "media/music/soft-instrumental.mp3",
+    "loop": true
    }
   ],
   "n": 3,
@@ -474,79 +475,79 @@ window.TJ_CUES = [
   "kind": "photowall",
   "music": [
    {
-    "t": "Palagi – TJ Monterde & KZ Tandingan",
+    "t": "02 · Palagi – TJ Monterde & KZ Tandingan",
     "f": "media/music/dinner-01-palagi.mp3"
    },
    {
-    "t": "Tingin – Cup of Joe",
+    "t": "03 · Tingin – Cup of Joe",
     "f": "media/music/dinner-02-tingin.mp3"
    },
    {
-    "t": "Misteryoso – Cup of Joe",
+    "t": "04 · Misteryoso – Cup of Joe",
     "f": "media/music/dinner-03-misteryoso.mp3"
    },
    {
-    "t": "Ikaw at Ako – Johnoy Danao",
+    "t": "05 · Ikaw at Ako – Johnoy Danao",
     "f": "media/music/dinner-04-ikaw-at-ako.mp3"
    },
    {
-    "t": "Tahanan – Adie",
+    "t": "06 · Tahanan – Adie",
     "f": "media/music/dinner-05-tahanan.mp3"
    },
    {
-    "t": "Marilag – Dionela",
+    "t": "07 · Marilag – Dionela",
     "f": "media/music/dinner-06-marilag.mp3"
    },
    {
-    "t": "Sundo – Imago",
+    "t": "08 · Sundo – Imago",
     "f": "media/music/dinner-07-sundo.mp3"
    },
    {
-    "t": "Bawat Piyesa – Munimuni",
+    "t": "09 · Bawat Piyesa – Munimuni",
     "f": "media/music/dinner-08-bawat-piyesa.mp3"
    },
    {
-    "t": "Your Universe – Rico Blanco",
+    "t": "10 · Your Universe – Rico Blanco",
     "f": "media/music/dinner-09-your-universe.mp3"
    },
    {
-    "t": "Risk It All – Bruno Mars",
+    "t": "11 · Risk It All – Bruno Mars",
     "f": "media/music/dinner-10-risk-it-all.mp3"
    },
    {
-    "t": "blue – yung kai",
+    "t": "12 · blue – yung kai",
     "f": "media/music/dinner-11-blue.mp3"
    },
    {
-    "t": "Man I Need – Olivia Dean",
+    "t": "13 · Man I Need – Olivia Dean",
     "f": "media/music/dinner-12-man-i-need.mp3"
    },
    {
-    "t": "Kiss Me – Sixpence None the Richer",
+    "t": "14 · Kiss Me – Sixpence None the Richer",
     "f": "media/music/dinner-13-kiss-me.mp3"
    },
    {
-    "t": "Until I Found You – Stephen Sanchez",
+    "t": "15 · Until I Found You – Stephen Sanchez",
     "f": "media/music/dinner-14-until-i-found-you.mp3"
    },
    {
-    "t": "Glue Song – beabadoobee",
+    "t": "16 · Glue Song – beabadoobee",
     "f": "media/music/dinner-15-glue-song.mp3"
    },
    {
-    "t": "Put Your Records On – Corinne Bailey Rae",
+    "t": "17 · Put Your Records On – Corinne Bailey Rae",
     "f": "media/music/dinner-16-put-your-records-on.mp3"
    },
    {
-    "t": "Here Comes the Sun – The Beatles",
+    "t": "18 · Here Comes the Sun – The Beatles",
     "f": "media/music/dinner-17-here-comes-the-sun.mp3"
    },
    {
-    "t": "In My Life – The Beatles",
+    "t": "19 · In My Life – The Beatles",
     "f": "media/music/dinner-18-in-my-life.mp3"
    },
    {
-    "t": "Fly Me to the Moon – Frank Sinatra",
+    "t": "20 · Fly Me to the Moon – Frank Sinatra",
     "f": "media/music/dinner-19-fly-me-to-the-moon.mp3"
    }
   ],
@@ -602,7 +603,7 @@ window.TJ_CUES = [
   "sub": "& the couple’s toast",
   "music": [
    {
-    "t": "Cake-slicing song (to choose)",
+    "t": "21 · Soaring with TJ — Cake slicing",
     "f": "media/music/cake-slicing.mp3"
    }
   ],
@@ -619,11 +620,11 @@ window.TJ_CUES = [
   "variant": "boarding",
   "music": [
    {
-    "t": "Single Ladies – Beyoncé",
+    "t": "22 · Single Ladies – Beyoncé",
     "f": "media/music/toss-1-single-ladies.mp3"
    },
    {
-    "t": "Come Fly with Me – Frank Sinatra",
+    "t": "23 · Come Fly with Me – Frank Sinatra",
     "f": "media/music/toss-2-come-fly-with-me.mp3"
    }
   ],
@@ -638,15 +639,15 @@ window.TJ_CUES = [
   "title": "Dance of Blessings",
   "music": [
    {
-    "t": "So Easy (To Fall In Love) – Olivia Dean",
+    "t": "24 · So Easy (To Fall In Love) – Olivia Dean",
     "f": "media/music/blessings-1-so-easy.mp3"
    },
    {
-    "t": "Every Summertime – NIKI",
+    "t": "25 · Every Summertime – NIKI",
     "f": "media/music/blessings-2-every-summertime.mp3"
    },
    {
-    "t": "How Deep Is Your Love – Bee Gees",
+    "t": "26 · How Deep Is Your Love – Bee Gees",
     "f": "media/music/blessings-3-how-deep-is-your-love.mp3"
    }
   ],
@@ -861,8 +862,9 @@ window.TJ_CUES = [
   "variant": "credits",
   "music": [
    {
-    "t": "Soft instrumental (song to choose)",
-    "f": "media/music/soft-instrumental.mp3"
+    "t": "Soaring · Acoustic loop · 15:00",
+    "f": "media/music/soft-instrumental.mp3",
+    "loop": true
    }
   ],
   "n": 55,
@@ -876,16 +878,20 @@ window.TJ_CUES = [
   "note": "Operator closes voting, then reveals each moment",
   "music": [
    {
-    "t": "Upbeat bed (to choose)",
-    "f": "media/music/winners-upbeat-bed.mp3"
+    "t": "Soaring · Celebration · 0:51",
+    "f": "media/music/winners-upbeat-bed.mp3",
+    "loop": false,
+    "manual": true
    },
    {
-    "t": "Drumroll",
-    "f": "media/music/winners-drumroll.mp3"
+    "t": "Drumroll · 0:04",
+    "f": "media/music/winners-drumroll.mp3",
+    "manual": true
    },
    {
-    "t": "Celebration sound (3–5 s)",
-    "f": "media/music/winners-celebration.mp3"
+    "t": "Soaring · Reveal · 0:05",
+    "f": "media/music/winners-celebration.mp3",
+    "manual": true
    }
   ],
   "n": 56,
@@ -900,8 +906,9 @@ window.TJ_CUES = [
   "sub": "from Tommy & Jeyan",
   "music": [
    {
-    "t": "Soft instrumental (song to choose)",
-    "f": "media/music/soft-instrumental.mp3"
+    "t": "Soaring · Acoustic closing · 0:41",
+    "f": "media/music/closing.mp3",
+    "loop": false
    }
   ],
   "n": 57,
@@ -979,3 +986,4 @@ window.TJ_CUES = [
   "sn": "S64"
  }
 ];
+window.TJ_BEDS = [{"t": "Soaring · Acoustic loop · 15:00", "f": "media/music/soft-instrumental.mp3", "loop": true}, {"t": "Soaring · Short transition · 0:30", "f": "media/music/short.mp3", "loop": false}, {"t": "Soaring · Long transition · 1:00", "f": "media/music/long.mp3", "loop": false}, {"t": "Soaring · Celebration · 0:51", "f": "media/music/winners-upbeat-bed.mp3", "loop": false, "manual": true}, {"t": "Soaring · Acoustic closing · 0:41", "f": "media/music/closing.mp3", "loop": false}];
