@@ -29,7 +29,7 @@
         ['Load file', 'Choose the video for the current cue on this laptop. Rehearse before going live. Reloading the controller clears manual selections.']
     ]],
     ['Music & fades', [
-      ['Before the show', 'On the booth laptop, click Load local music folder and choose show-r8m3/media/music from the extracted technician ZIP. Check for 32 matches. Repeat after refreshing the page.'],
+      ['Before the show', 'Click Unlock site music on the laptop and choose TJ Music Key.txt. Wait for 32 of 32. After refreshing, unlock again. For backup use Load local music folder with show-r8m3/media/music from the extracted ZIP.'],
       ['Play / Pause', 'Start or pause the song. Music continues across cue changes. Fade it before a speech or video.'],
       ['Next song', 'Skip to the next track in the active playlist. Playlists advance automatically except for the manual contest sounds.'],
       ['Fade out', 'Lower music over three seconds, then pause it. Play resumes at the usual level.'],

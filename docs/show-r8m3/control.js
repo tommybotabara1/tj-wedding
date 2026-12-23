@@ -191,6 +191,47 @@
     });
   }
   const paths = new Set([...CUES.flatMap(c => c.music || []), ...window.TJ_BEDS].map(j => j.f));
+  $('unlock').onclick = () => $('keyFile').click();
+  $('keyFile').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    e.target.value = '';
+    const status = $('packStatus');
+    const staged = new Map();
+    $('unlock').disabled = $('pack').disabled = true;
+    try {
+      if (file.size > 256) throw Error();
+      const hex = (await file.text()).trim();
+      if (!/^[0-9a-f]{64}$/i.test(hex)) throw Error();
+      const key = await crypto.subtle.importKey('raw', Uint8Array.from(hex.match(/../g), h => parseInt(h,16)), 'AES-GCM', false, ['decrypt']);
+      const queue = Array.from(paths);
+      status.textContent = 'Loading music… 0 of ' + paths.size;
+      async function load(path) {
+        const res = await fetch('sound-pack/' + path.split('/').pop().replace(/\.mp3$/, '.bin'), {signal: AbortSignal.timeout(120000)});
+        if (!res.ok) throw Error();
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        const audio = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(path)},key,bytes.subarray(12));
+        staged.set(path, URL.createObjectURL(new Blob([audio], {type:'audio/mpeg'})));
+        status.textContent = 'Loading music… ' + staged.size + ' of ' + paths.size;
+      }
+      await load(queue.shift());
+      while (queue.length) {
+        const results = await Promise.allSettled(queue.splice(0,4).map(load));
+        if (results.some(r => r.status === 'rejected')) throw Error();
+      }
+      for (const [path,url] of staged) {
+        if (songURL[path]) URL.revokeObjectURL(songURL[path]);
+        songURL[path] = url;
+      }
+      status.textContent = staged.size + ' of ' + paths.size + ' ready. Refreshing requires the key again.';
+      paintMusic();
+    } catch {
+      staged.forEach(url => URL.revokeObjectURL(url));
+      status.textContent = 'Could not unlock music. Check the key and connection or load the local folder.';
+    } finally {
+      $('unlock').disabled = $('pack').disabled = false;
+    }
+  };
   $('pack').onclick = () => $('packFiles').click();
   $('packFiles').onchange = e => {
     const files = new Map(Array.from(e.target.files, f => [f.name, f]));

@@ -118,9 +118,11 @@ input[type=file]{ display:none; }
       </div>
       <div class="card vid mus" id="mus">
         <div class="label">Music from this laptop</div>
+        <button class="btn primary" id="unlock">Unlock site music…</button>
+        <input type="file" id="keyFile" accept=".txt" />
         <button class="btn" id="pack">Load local music folder…</button>
         <input type="file" hidden id="packFiles" webkitdirectory multiple />
-        <div role="status" id="packStatus">Choose show-r8m3/media/music from the extracted technician ZIP. Files stay on this laptop.</div>
+        <div role="status" id="packStatus">Select TJ Music Key.txt before the show. Wait for 32 of 32. The local folder is a backup.</div>
         <div class="row"><span class="playing" id="mnow">Nothing playing</span><span class="time" id="mtime"></span></div>
         <div class="bar"><i id="mbar"></i></div>
         <div class="row">
@@ -150,7 +152,7 @@ input[type=file]{ display:none; }
 <script src="cues.js?v=13"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=3"></script>
-<script src="control.js?v=13"></script>
-<script src="guide.js"></script>
+<script src="control.js?v=14"></script>
+<script src="guide.js?v=2"></script>
 </body>
 </html>
