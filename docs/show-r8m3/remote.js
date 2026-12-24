@@ -101,8 +101,12 @@
     const txt = n.i === st.i && n.step === st.step ? 'End of show' : n.i === st.i ? 'Next lyrics slide (' + n.step + ' of ' + (S.steps(st.i) - 1) + ')' : '<span class="sn">' + esc(c.sn) + '</span>' + esc(c.label);
     return '<div class="card"><div class="label">Next</div><div class="nextc">' + txt + '</div></div>';
   }
+  function buttonIcon(o) {
+    if (o.do === 'music' && o.arg === 'next') return showIcon('skip');
+    return showIcon(o.do === 'music' || o.do === 'video' ? o.arg : o.do);
+  }
   const btn = (label, o) => '<button type="button" class="b ' + (o.kind || '') + '" data-do="' + o.do + '"' + (o.arg != null ? ' data-arg="' + esc(o.arg) + '"' : '') +
-    (o.pressed != null ? ' aria-pressed="' + !!o.pressed + '"' : '') + (ready() ? '' : ' disabled') + '>' + esc(label) + '</button>';
+    (o.pressed != null ? ' aria-pressed="' + !!o.pressed + '"' : '') + (ready() ? '' : ' disabled') + '>' + buttonIcon(o) + esc(label) + '</button>';
 
   // Progress moves on between the laptop's 2 s updates.
   const live = (x) => x ? Math.min(x.d || Infinity, (x.t || 0) + (!x.paused && !x.ended && !x.err ? (Date.now() - snapGot) / 1000 : 0)) : 0;
@@ -182,7 +186,7 @@
       return;
     }
     $('app').innerHTML = status() + warn() + nowCard(st) + videoCard(st) + nextCard(st) +
-      '<div class="go"><button type="button" data-do="prev"' + (ready() ? '' : ' disabled') + '>Back</button><button type="button" class="nx" data-do="next"' + (ready() ? '' : ' disabled') + '>Next ›</button></div>' +
+      '<div class="go"><button type="button" data-do="prev"' + (ready() ? '' : ' disabled') + '>' + showIcon('prev') + 'Back</button><button type="button" class="nx" data-do="next"' + (ready() ? '' : ' disabled') + '>Next' + showIcon('next') + '</button></div>' +
       '<div class="quick">' + btn('Black screen', { do: 'black', pressed: st.black }) + btn('Monogram', { do: 'mono', pressed: st.mono }) + '</div>' +
       btn('Jump to a cue…', { do: 'view', arg: 'list', kind: 'wide' }).replace(' disabled', '') + musicCard(st);
     tick();

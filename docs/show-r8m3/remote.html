@@ -71,6 +71,13 @@ button[disabled]{ opacity:.35; cursor:not-allowed; }
 .err{ color:var(--warn); font-weight:600; }
 .muted{ color:var(--dim); font-size:13px; }
 #toast{ position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:30; max-width:calc(100% - 32px); background:var(--moon); color:var(--bg); border-radius:12px; padding:12px 18px; font-weight:600; text-align:center; box-shadow:0 4px 18px rgba(0,0,0,.5); }
+
+.symbol{flex:none;pointer-events:none}
+button:has(>.symbol){display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.go .symbol{width:24px;height:24px}
+
+.row button:has(>.symbol){flex-direction:column;gap:4px;padding:6px 2px;min-width:0;font-size:13px}
+@media(max-width:380px){.nx .symbol{order:-1}.go button:has(>.symbol),.quick button:has(>.symbol){flex-direction:column;gap:3px;padding:6px 2px}}
 </style>
 <link rel="stylesheet" href="guide.css?v=3">
 </head>
@@ -78,10 +85,11 @@ button[disabled]{ opacity:.35; cursor:not-allowed; }
 <div id="app"><p class="muted">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <noscript><p>This page needs JavaScript.</p></noscript>
+<script src="icons.js?v=1"></script>
 <script src="cues.js?v=13"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=3"></script>
-<script src="remote.js?v=2"></script>
+<script src="remote.js?v=3"></script>
 <script src="guide.js?v=3"></script>
 </body>
 </html>

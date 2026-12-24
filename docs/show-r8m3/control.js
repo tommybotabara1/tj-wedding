@@ -112,10 +112,21 @@
     return (label ? label.toUpperCase() + '\n' : '') + lines.join('\n');
   }
   function fmt(t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+  for (const [id, icon] of Object.entries({
+    open:'open', prev:'prev', black:'black', mono:'mono', vrestart:'restart',
+    vback:'back', vfwd:'fwd', vload:'file'
+  })) $(id).insertAdjacentHTML('afterbegin', showIcon(icon));
+  $('next').insertAdjacentHTML('beforeend', showIcon('next'));
   const videoBar = $('vbar');
   function paintVideo() {
     const c = CUES[state.i];
     if (c.kind !== 'video') return;
+    const isPlaying = vs && vs.id === c.id && !vs.paused && !vs.ended && !vs.err;
+    const action = isPlaying ? 'pause' : 'play';
+    if ($('vplay').dataset.action !== action) {
+      $('vplay').dataset.action = action;
+      $('vplay').innerHTML = showIcon(action) + (isPlaying ? 'Pause (V)' : 'Play (V)');
+    }
     if (!vs || vs.id !== c.id) { $('vtime').textContent = '–'; $('vstate').textContent = screenWin ? 'loading…' : 'open the screen window'; videoBar.disabled = true; videoBar.value = 0; videoBar.removeAttribute('aria-valuetext'); return; }
     $('vtime').textContent = fmt(vs.t) + ' / ' + fmt(vs.d);
     $('vstate').textContent = vs.err ? 'no file yet (placeholder showing)' : vs.ended ? 'ended – press Next' : vs.paused ? 'paused' : 'playing';

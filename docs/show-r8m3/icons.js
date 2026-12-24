@@ -1,0 +1,27 @@
+// Shared laptop and remote symbols. Button text remains the accessible name.
+window.showIcon = (() => {
+  const paths = {
+    prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
+    black: 'M3 4h18v14H3z M8 21h8 M4 17L20 5',
+    mono: 'M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2Z',
+    view: 'M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12',
+    open: 'M2 3h20v14H2z M12 17v4 M7 21h10',
+    file: 'M2 6h8l2 2h10v12H2z M2 11h20',
+    restart: 'M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6',
+    back: 'M11 5l-8 7 8 7z M21 5l-8 7 8 7z',
+    fwd: 'M3 5l8 7-8 7z M13 5l8 7-8 7z',
+    voldown: 'M2 9h4l6-5v16l-6-5H2z M16 12h6',
+    volup: 'M2 9h4l6-5v16l-6-5H2z M16 12h6 M19 9v6'
+  };
+  const solid = {
+    play:'M6 3v18l15-9z', pause:'M5 3h5v18H5zM14 3h5v18h-5z',
+    skip:'M4 4v16l12-8zM17 4h3v16h-3z',
+    fade:'M2 3h3v18H2zM8 7h3v14H8zM14 11h3v10h-3zM20 16h3v5h-3z'
+  };
+  return name => {
+    const d = paths[name] || solid[name];
+    if (!d) return '';
+    const style = solid[name] ? 'fill="currentColor"' : 'stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+    return '<svg class="symbol" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" '+style+'><path d="'+d+'"/></svg>';
+  };
+})();
