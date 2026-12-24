@@ -6,6 +6,7 @@ import { Fail, clean, randomId, sha256hex } from './http.js';
 import { createEntry, attachOriginal, getEntry, setCopy, markRemoved, getSettings, getMoment, entriesByIds } from './store.js';
 import { contestOpen, acceptingEntries, opensAt } from './contest.js';
 import { runCheck } from './checks.js';
+import { squareOf, gameOpen } from './lanterns.js';
 
 const MAX_COPY = 1.5 * 1024 ** 2;
 
@@ -47,6 +48,7 @@ export async function startEntry(env, svc, body, sessionUrl) {
       token_hash: await sha256hex(key),
       practice: settings.practice ? 1 : 0,
       created_at: now,
+      square: gameOpen(settings, now, env) ? squareOf(body.square) : null,
     });
     return { entry: id, key, moment };
   } catch (e) {
@@ -72,7 +74,7 @@ export async function trashEntry(svc, entry, now) {
 // The last piece of an original has landed. Never throws.
 export async function onOriginalDone(svc, sessionUrl, fileId) {
   try {
-    const entry = await attachOriginal(svc.db, await sessionKey(sessionUrl), fileId);
+    const entry = await attachOriginal(svc.db, await sessionKey(sessionUrl), fileId, svc.now());
     if (entry && entry.removed_at) await svc.google.trash(fileId);
   } catch (e) {
     console.log('contest-store');

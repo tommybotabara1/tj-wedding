@@ -1,4 +1,5 @@
-/* The big screen: wall, a moment's shortlist, or its winner. Polls GET /screen
+/* The big screen: wall, a moment's shortlist, or its winner, and the Light the
+   Lanterns leaderboard and its winner. Polls GET /screen
    every 5 s, keeps the last good state when the network drops, and preloads
    photos before swapping them in. */
 import { apiBase, norm, call, mediaUrl } from '../lib/api.js';
@@ -163,8 +164,74 @@ function renderWinner() {
   return root;
 }
 
+/* ---------- Light the Lanterns ---------- */
+const clock = (t) => new Date(t).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' }).toUpperCase();
+
+function boardRow(no, name, value) {
+  const li = el('li', name ? '' : 'open');
+  if (no) li.appendChild(el('span', 'no', String(no)));
+  li.appendChild(el('span', 'nm', name || 'Still open'));
+  if (value) li.appendChild(el('span', 'val', value));
+  return li;
+}
+
+function renderLanterns() {
+  const L = state.lanterns;
+  const root = el('section', 'mode');
+  root.id = 'lanterns';
+  root.appendChild(el('h1', 'big', 'Light the Lanterns'));
+  const cols = el('div', 'cols');
+
+  const five = el('div', 'col');
+  five.appendChild(el('h2', '', 'First five to light a row'));
+  const ol = el('ol');
+  L.five.forEach((c, i) => ol.appendChild(boardRow(i + 1, c && c.name, c && clock(c.rowAt))));
+  five.appendChild(ol);
+
+  const most = el('div', 'col');
+  most.appendChild(el('h2', '', 'Most lanterns lit'));
+  if (L.champion || L.closed || !L.most.length) {
+    const box = el('div', 'hush');
+    if (L.champion) {
+      box.appendChild(el('p', 'nm', L.champion.name));
+      box.appendChild(el('p', 'sub', L.champion.count + ' of ' + L.total + ' lanterns'));
+    } else {
+      box.appendChild(el('p', 'nm', L.closed ? 'The lanterns are in' : 'Who will light the most?'));
+      box.appendChild(el('p', 'sub', L.closed ? 'We’ll reveal the winner soon.' : 'One more prize, after the first five.'));
+    }
+    most.appendChild(box);
+  } else {
+    const ul = el('ol');
+    L.most.forEach((c) => ul.appendChild(boardRow(0, c.name, c.count + ' of ' + L.total)));
+    most.appendChild(ul);
+  }
+  cols.append(five, most);
+  root.appendChild(cols);
+
+  const foot = el('div', 'foot');
+  foot.appendChild(qrBox('qr'));
+  const txt = el('div');
+  txt.appendChild(el('p', 'vote', L.closed ? 'Thank you for playing!' : 'Get your card at tomyjeyan.com/photos'));
+  txt.appendChild(el('p', 'count', L.closed ? 'Keep sending us your photos.' : 'Tap Light the Lanterns, then type your name.'));
+  foot.appendChild(txt);
+  root.appendChild(foot);
+  return root;
+}
+
+function renderChampion() {
+  const { champion, total } = state.lanterns;
+  const root = el('section', 'mode');
+  root.id = 'champion';
+  root.appendChild(el('p', 'what', 'Most lanterns lit'));
+  root.appendChild(el('h1', 'who', champion.name));
+  root.appendChild(el('p', 'n', champion.count + ' of ' + total + ' lanterns'));
+  return root;
+}
+
 /* Shortlist and winner need a moment; without one the screen falls back to the wall. */
 function modeOf(s) {
+  if (s.lanterns && s.mode === 'lanterns') return 'lanterns';
+  if (s.lanterns && s.mode === 'lanterns-winner' && s.lanterns.champion) return 'champion';
   return (s.mode === 'shortlist' || s.mode === 'winner') && s.moment ? s.mode : 'wall';
 }
 
@@ -173,6 +240,7 @@ function modeOf(s) {
 function keyOf(s, withVotes = true) {
   const m = s.moment;
   const mode = modeOf(s);
+  if (mode === 'lanterns' || mode === 'champion') return mode + JSON.stringify(s.lanterns);
   if (mode === 'shortlist') return ['s', m.id, withVotes ? m.votes : '', m.shortlist.map((x) => x.id).join(',')].join('|');
   if (mode === 'winner') return ['w', m.id, m.winner ? m.winner.id : 'none'].join('|');
   return ['a', (s.wall || []).map((x) => x.id).join(',')].join('|');
@@ -181,6 +249,7 @@ function keyOf(s, withVotes = true) {
 function urlsOf(s) {
   const m = s.moment;
   const mode = modeOf(s);
+  if (mode === 'lanterns' || mode === 'champion') return [];
   if (mode === 'shortlist') return m.shortlist.map((x) => x.copy);
   if (mode === 'winner') return m.winner ? [m.winner.copy] : [];
   return (s.wall || []).slice(0, FEATURED + GRID).map((x) => x.copy);
@@ -205,7 +274,9 @@ async function draw() {
   await preload(urlsOf(s).map(src));
   if (ticket !== drawing) return;
   drawingKey = '';
-  const node = mode === 'shortlist' ? renderShortlist() : mode === 'winner' ? renderWinner() : renderWall();
+  const node = mode === 'lanterns' ? renderLanterns() : mode === 'champion' ? renderChampion() : mode === 'shortlist' ? renderShortlist() : mode === 'winner' ? renderWinner() : renderWall();
+  // A changed name or count updates in place; only a new view fades in.
+  if (stage.firstChild && stage.firstChild.id === node.id && node.id === 'lanterns') node.style.animation = 'none';
   stage.replaceChildren(node);
   shownKey = key;
   startRotation(mode);

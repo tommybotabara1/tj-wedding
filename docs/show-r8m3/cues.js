@@ -86,7 +86,7 @@ window.TJ_CUES = [
    "Tap “Light the Lanterns”",
    "Type your name to get your card",
    "Snap what each square asks for",
-   "First to light a full row wins a prize"
+   "First five to light a row win, plus the most lanterns lit"
   ],
   "n": "4B",
   "sn": "S04B"

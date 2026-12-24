@@ -189,3 +189,17 @@ export function cardFileName(prompt, original) {
   const orig = String(original || 'photo').slice(-60);
   return ('Light the Lanterns - ' + label + ' - ').slice(0, 60) + orig;
 }
+
+/* What a phone that has lit a row is told. p: the Worker's answer to /lanterns
+   ({open, closed, place, given, other, left}), or null when there is none (no
+   signal): then the coordinator goes by the time on this screen. */
+export function placeMessage(p, time) {
+  if (!p) return { title: 'All lit up!', text: 'You lit a full row at ' + time + '. The first five guests to do it win a prize: show this screen to the coordinator.' };
+  if (p.place && p.other) return { title: 'All lit up!', text: 'This phone is already number ' + p.place + ' as ' + p.other + '. It\u2019s one prize per phone, but keep going: we love every photo.' };
+  if (p.place && p.given) return { title: 'You\u2019re number ' + p.place + '!', text: 'You lit a full row at ' + time + ', and your prize has been given. Congratulations!' };
+  if (p.place) return { title: 'You\u2019re number ' + p.place + '!', text: 'You lit a full row at ' + time + ', one of the first five. Show this screen to the coordinator to claim your prize.' };
+  if (!p.open) return { title: 'All lit up!', text: 'You lit a full row. The prizes start on our wedding day, December 27, with photos sent that day.' };
+  if (p.closed) return { title: 'All lit up!', text: 'You lit a full row. The game has closed, but we love every photo you send.' };
+  if (p.left > 0) return { title: 'All lit up!', text: 'You lit a full row at ' + time + ', but it isn\u2019t on the leaderboard yet. Show this screen to the coordinator.' };
+  return { title: 'All lit up!', text: 'You lit a full row. The first five prizes are taken, but one more goes to the most lanterns lit. Keep going!' };
+}

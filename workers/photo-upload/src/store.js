@@ -10,12 +10,13 @@ export const DEFAULT_SETTINGS = {
   snapshot: '',
   gemini_ok: '',
   gemini_err: '',
+  lanterns: '',
 };
 
 const ENTRY_COLUMNS = [
   'id', 'device', 'guest', 'moment', 'kind', 'mime', 'size', 'session_key', 'drive_id', 'copy_id',
   'token_hash', 'check_state', 'check_tries', 'copy_tries', 'fit', 'quality', 'note', 'operator',
-  'removed_at', 'practice', 'created_at',
+  'removed_at', 'practice', 'created_at', 'square', 'done_at',
 ];
 
 const run = (db, sql, ...args) => db.prepare(sql).bind(...args).run();
@@ -37,6 +38,14 @@ function parseScreen(raw) {
   return { mode: 'wall' };
 }
 
+// Light the Lanterns: when it closed, who has their prize, and the revealed winner.
+export function parseLanterns(raw) {
+  let v = null;
+  try { v = JSON.parse(raw); } catch { /* not set yet */ }
+  v = v && typeof v === 'object' ? v : {};
+  return { closedAt: v.closedAt || null, given: Array.isArray(v.given) ? v.given : [], champion: v.champion || null };
+}
+
 export async function getSettings(db) {
   const rows = await all(db, 'SELECT key, value FROM settings');
   const s = { ...DEFAULT_SETTINGS };
@@ -49,6 +58,7 @@ export async function getSettings(db) {
     snapshot: s.snapshot,
     geminiOk: num(s.gemini_ok),
     geminiErr: num(s.gemini_err),
+    lanterns: parseLanterns(s.lanterns),
   };
 }
 
@@ -137,8 +147,20 @@ export async function entriesByIds(db, ids) {
 }
 
 // Records the Drive id of a finished original; null when no entry has that session key.
-export async function attachOriginal(db, sessionKey, driveId) {
-  return one(db, 'UPDATE entries SET drive_id = ? WHERE session_key = ? RETURNING *', driveId, sessionKey);
+// done_at keeps the first time: a phone may ask about a finished upload again.
+export async function attachOriginal(db, sessionKey, driveId, now) {
+  return one(db, 'UPDATE entries SET drive_id = ?, done_at = COALESCE(done_at, ?) WHERE session_key = ? RETURNING *', driveId, now ?? null, sessionKey);
+}
+
+// Every photo that lights a square, oldest first (practice ones only during practice).
+export function lanternEntries(db, practice) {
+  return all(
+    db,
+    `SELECT id, device, guest, square, done_at FROM entries INDEXED BY entries_lanterns
+     WHERE practice = ? AND square IS NOT NULL AND done_at IS NOT NULL AND removed_at IS NULL
+     ORDER BY done_at, id`,
+    practice ? 1 : 0,
+  );
 }
 
 export async function setCopy(db, id, copyId) {
@@ -256,6 +278,7 @@ export async function resetContest(db) {
     set('skip_check', '0'),
     set('practice', '0'),
     set('snapshot', ''),
+    set('lanterns', ''),
   ]);
 }
 

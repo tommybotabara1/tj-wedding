@@ -6,6 +6,7 @@ import { Fail, clean } from './http.js';
 import { mediaUrl } from './media.js';
 import { contestOpen, onWall, tally, opensAt } from './contest.js';
 import { listMoments, getMoment, entriesByIds, recentEntries, voteCounts, myVotes, castVote, getSettings } from './store.js';
+import { board } from './lanterns.js';
 
 const WALL_SIZE = 40;
 const WALL_SCAN = 120; // newest rows to look through; some will be held or hidden
@@ -117,5 +118,6 @@ export async function screen(request, env, svc) {
   const rows = (await recentEntries(svc.db, WALL_SCAN)).filter((e) => onWall(e, settings)).slice(0, WALL_SIZE);
   const wall = await Promise.all(rows.map((e) => toItem(e, e.moment ? byId.get(e.moment) : null, origin, env, now)));
 
-  return { mode, moment, wall, at: now };
+  const lanterns = mode.startsWith('lanterns') ? await board(svc, settings) : null;
+  return { mode, moment, wall, lanterns, at: now };
 }

@@ -7,6 +7,7 @@ import { apiBase, call } from '../lib/api.js';
 import { esc, btn, clock } from './common.js';
 import { renderRunSheet, picksFor } from './runsheet.js';
 import { renderEverything, resetReady } from './everything.js';
+import { renderLanterns } from './lanterns.js';
 
 const PW_KEY = 'tj-photos-admin';
 const OP_KEY = 'tj-photos-operator';
@@ -32,7 +33,7 @@ let timer = 0;
 let noteTimer = 0;
 
 // View state. Everything the screen shows is state + ui, so a redraw loses nothing.
-const ui = { tab: 'run', confirm: null, review: null, addFor: null, picks: {}, open: {}, tie: {}, clearing: null, clearFail: false, resetText: '', resetting: null, resetFail: false };
+const ui = { tab: 'run', confirm: null, review: null, addFor: null, picks: {}, open: {}, tie: {}, clearing: null, clearFail: false, resetText: '', resetting: null, resetFail: false, lphotos: '', lshots: null };
 
 const api = (method, path, json) => call(BASE, method, path, { admin, json, timeout: method === 'GET' ? 8000 : 0 });
 
@@ -169,6 +170,14 @@ const resetAll = () => exclusive(async () => {
   }
 });
 
+// Light the Lanterns: one card's photos, fetched only when asked for.
+async function loadShots(card) {
+  const r = await api('POST', '/admin/lantern', { card });
+  if (ui.lphotos !== card) return;
+  if (r.ok) ui.lshots = r.body.photos; else { ui.lphotos = ''; note("Couldn't load the photos. Try again."); }
+  draw();
+}
+
 /* ---------- taps ---------- */
 
 const HANDLERS = {
@@ -191,6 +200,11 @@ const HANDLERS = {
   }),
   expand: (a) => { const m = S.moments.find((x) => x.id === a); const cur = ui.open[a] != null ? ui.open[a] : m === S.moments.find((x) => x.phase !== 'revealed'); ui.open[a] = !cur; },
   confirm: (a) => { ui.confirm = a || null; if (a !== 'reset') ui.resetText = ''; },
+  'lantern-photos': (a) => { ui.lphotos = a || ''; ui.lshots = null; ui.confirm = null; if (a) loadShots(a); },
+  'lantern-remove': async (a) => {
+    await act({ action: 'remove', entry: a });
+    if (ui.lphotos) loadShots(ui.lphotos);
+  },
   'reset-all': resetAll,
   'clear-practice': clearPractice,
   name: () => { operator = ''; drawn = ''; },
@@ -252,7 +266,7 @@ function banner(s) {
 
 function frame(s) {
   const last = s.log[0];
-  const tabs = [['run', 'Run sheet'], ['all', 'Everything']].map(([id, l]) =>
+  const tabs = [['run', 'Run sheet'], ['lan', 'Lanterns'], ['all', 'Everything']].map(([id, l]) =>
     '<button type="button" role="tab" class="tab" data-do="tab" data-arg="' + id + '" data-k="tab:' + id + '" aria-selected="' + (ui.tab === id) + '">' + l + '</button>').join('');
   const top = '<div id="top">' + banner(s) + '<div class="bar"><span class="me">Running: <b>' + esc(operator) + '</b></span>' +
     '<button type="button" class="link" data-do="name" data-k="name">Change</button></div>' +
@@ -260,7 +274,7 @@ function frame(s) {
     (offline ? '<p class="off" role="status">Can\'t reach the server. Showing the last update.</p>' : '') +
     '</div>';
   const lastLine = last ? '<p class="last">Last: ' + esc(last.by) + ' · ' + esc(last.what) + ' · ' + esc(clock(last.at)) + '</p>' : '';
-  const view = ui.tab === 'run' ? renderRunSheet(s, ui) : renderEverything(s, ui, Date.now());
+  const view = ui.tab === 'run' ? renderRunSheet(s, ui) : ui.tab === 'lan' ? renderLanterns(s, ui) : renderEverything(s, ui, Date.now());
   return top + '<main role="tabpanel">' + lastLine + view + '</main>';
 }
 

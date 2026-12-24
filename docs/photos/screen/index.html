@@ -108,6 +108,26 @@ h1.big{ font:400 84px/1.05 var(--serif); margin:0; text-align:center; color:var(
 #winner .name{ position:absolute; left:0; right:0; top:890px; text-align:center; font:400 64px/1.1 var(--serif); color:var(--lan-core); margin:0; }
 #winner .none{ position:absolute; left:0; right:0; top:420px; text-align:center; font:400 80px/1.2 var(--serif); color:var(--moon-soft); margin:0; }
 
+/* Light the Lanterns: the leaderboard, then the winner */
+#lanterns h1.big{ margin-top:4px; font-size:92px; }
+#lanterns .cols{ position:absolute; left:100px; right:100px; top:180px; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:110px; }
+#lanterns h2{ font:500 50px/1.1 var(--serif); color:var(--gold-light); margin:0 0 14px; }
+#lanterns ol{ list-style:none; margin:0; padding:0; }
+#lanterns li{ display:flex; align-items:center; gap:24px; height:104px; border-bottom:2px solid rgba(216,188,130,.26); font-size:40px; font-weight:500; }
+#lanterns .no{ flex:none; width:64px; height:64px; border-radius:50%; background:var(--lan-mid); color:#4a200e; font:600 32px/64px var(--sans); text-align:center; }
+#lanterns li .nm{ flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#lanterns .val{ flex:none; color:var(--lan-core); font-variant-numeric:tabular-nums; }
+#lanterns li.open{ color:var(--moon-soft); font-weight:400; }
+#lanterns li.open .no{ background:none; border:2px dashed var(--gold-light); color:var(--gold-light); line-height:60px; }
+#lanterns .hush{ height:520px; display:flex; flex-direction:column; justify-content:center; }
+#lanterns .hush .nm{ font:500 88px/1.05 var(--serif); color:var(--lan-core); margin:0 0 16px; overflow-wrap:anywhere; }
+#lanterns .hush .sub{ font-size:36px; margin:0; }
+#lanterns .foot .vote{ font-size:54px; }
+#champion{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:radial-gradient(60% 55% at 50% 50%, rgba(var(--lan-glow),.3), rgba(var(--lan-halo),.1) 55%, transparent 80%); }
+#champion .what{ font-size:52px; color:var(--gold-light); margin:0 0 24px; }
+#champion .who{ font:500 190px/1.02 var(--serif); color:var(--lan-core); margin:0; max-width:1700px; text-wrap:balance; overflow-wrap:anywhere; }
+#champion .n{ font-size:60px; margin:36px 0 0; }
+
 /* Overlays */
 #note{
   position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:5;

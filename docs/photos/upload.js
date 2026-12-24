@@ -258,13 +258,14 @@ export function createUploader(env) {
 
   /* ---------- sending ---------- */
 
-  function add(file, momentId) {
+  // square: the Light the Lanterns square it is for (card/), else left out.
+  function add(file, momentId, square) {
     const type = typeOf(file);
     const kind = type.indexOf('video/') === 0 ? 'video' : 'photo';
     const local = 'l' + Date.now().toString(36) + (seq++).toString(36);
     let it = { local, entry: null, key: null, moment: null, kind, thumb: null, at: Date.now(), state: 'sending', size: file.size };
     items = upsertSent(items, it);
-    runtime.set(local, { file, type, wantMoment: momentId || '', next: 0, session: null, waiting: true, frac: 0, text: 'Waiting…' });
+    runtime.set(local, { file, type, wantMoment: momentId || '', square, next: 0, session: null, waiting: true, frac: 0, text: 'Waiting…' });
     persist();
     render(it);
     queue.push(local);
@@ -309,7 +310,7 @@ export function createUploader(env) {
     function begin() {
       return call(base, 'POST', '/start', {
         password: env.getPassword(),
-        json: { name: file.name, type: r.type, size, guest: env.getGuest(), moment: r.wantMoment, device: env.device },
+        json: { name: file.name, type: r.type, size, guest: env.getGuest(), moment: r.wantMoment, device: env.device, square: r.square },
       }).then((res) => {
         if (!res.ok) return res;
         r.session = res.body.session;

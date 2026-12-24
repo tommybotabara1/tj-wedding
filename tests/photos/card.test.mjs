@@ -109,3 +109,16 @@ test('cardFileName names the square and keeps the original extension', () => {
   assert.equal(cardFileName(null, ''), 'Light the Lanterns - Square - photo');
   assert.equal(cardFileName(promptOf('entourage'), 'a.jpg'), 'Light the Lanterns - Entourage - a.jpg');
 });
+
+test('a phone with a lit row is told its place, and never promised a prize it has not won', async () => {
+  const { placeMessage } = await import('../../docs/photos/lib/card.js');
+  const p = (o) => ({ open: true, closed: false, place: null, given: false, other: null, left: 0, ...o });
+  assert.match(placeMessage(p({ place: 3 }), '7:05 PM').title, /number 3!/);
+  assert.match(placeMessage(p({ place: 3 }), '7:05 PM').text, /7:05 PM.*claim your prize/);
+  assert.match(placeMessage(p({ place: 3, given: true }), 'x').text, /has been given/);
+  assert.match(placeMessage(p({ place: 1, other: 'Ana' }), 'x').text, /number 1 as Ana/);
+  assert.match(placeMessage(p(), 'x').text, /five prizes are taken/);
+  assert.match(placeMessage(p({ closed: true }), 'x').text, /has closed/);
+  assert.match(placeMessage(p({ open: false, left: 5 }), 'x').text, /December 27/);
+  assert.match(placeMessage(null, '7:05 PM').text, /7:05 PM.*coordinator/);
+});

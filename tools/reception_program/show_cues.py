@@ -81,7 +81,7 @@ CUES = [
            'Plays when the host introduces the photo card game. When it ends, press Next for its QR.'), insert=True),
     dict(id='lanterns', row='1', label='Light the Lanterns QR (photo card game)', kind='qr', title='Light the Lanterns',
          url='tomyjeyan.com/photos', kicker='Same QR on your table',
-         steps=['Tap “Light the Lanterns”', 'Type your name to get your card', 'Snap what each square asks for', 'First to light a full row wins a prize'], insert=True),
+         steps=['Tap “Light the Lanterns”', 'Type your name to get your card', 'Snap what each square asks for', 'First five to light a row win, plus the most lanterns lit'], insert=True),
     T('entourage', '2', 'Wedding Entourage title', 'Wedding Entourage', sub='“A Sky Full of Stars” · piano by Sheryl Ann B. de Dios · guitar by Edgardo A. de Dios'),
     dict(id='ent-sponsors', row='2A', label='Names – Principal Sponsors (ninangs + couples)', kind='names', title='Principal Sponsors',
          names=[[n] for n in SPONSOR_NINANG] + SPONSOR_PAIRS, dense=True),

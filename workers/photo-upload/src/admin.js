@@ -6,9 +6,10 @@ import { Fail, clean, secretMatches } from './http.js';
 import { toItem, liveShortlist, winnerItem } from './public.js';
 import { contestOpen, opensAt, onWall, eligible, rankShortlist, tally, assertPhase } from './contest.js';
 import { trashEntry } from './entries.js';
+import { ranking, cardId, LANTERNS } from './lanterns.js';
 import {
   listMoments, getMoment, updateMoment, getSettings, putSetting, setOperator, voteCounts, addLog, recentLog,
-  practiceEntries, deletePractice, resetEntries, resetContest, momentEntryCounts, deleteEntry, updateMomentIf, recentEntries, momentEntries, entriesByIds, getEntry,
+  practiceEntries, deletePractice, resetEntries, resetContest, momentEntryCounts, deleteEntry, updateMomentIf, recentEntries, momentEntries, entriesByIds, getEntry, lanternEntries,
 } from './store.js';
 
 const SCAN = 300;            // newest entries to look through
@@ -108,9 +109,37 @@ export async function state(env, svc, origin) {
     waiting,
     wall,
     counts: { sent: rows.length, onWall: onWallRows.length, waiting: waitingRows.length },
+    lanterns: await lanternState(svc, settings),
     gemini: { lastOk: settings.geminiOk, lastError: settings.geminiErr },
     log: await recentLog(db, 10),
   };
+}
+
+/* ---------- Light the Lanterns ---------- */
+
+async function lanternState(svc, settings) {
+  const { five, most } = await ranking(svc, settings);
+  const show = (c) => c && { card: c.card, name: c.name, count: c.count, rowAt: c.rowAt, given: c.given };
+  const { closedAt, champion } = settings.lanterns;
+  return { total: LANTERNS, closedAt, champion, five: five.map(show), most: most.slice(0, 5).map((c) => ({ card: c.card, name: c.name, count: c.count })) };
+}
+
+const saveLanterns = (db, g) => putSetting(db, 'lanterns', JSON.stringify(g));
+
+// One card's photos, newest for each square last: {photos: [{square, ...Item}]}.
+export async function lanternPhotos(request, env, svc, origin) {
+  let body;
+  try { body = await request.json(); } catch { throw bad(); }
+  if (!body || typeof body.card !== 'string') throw bad();
+  const settings = await getSettings(svc.db);
+  const mine = (await lanternEntries(svc.db, settings.practice)).filter((r) => cardId(r.device, r.guest) === body.card).slice(0, 90);
+  const rows = new Map((await entriesByIds(svc.db, mine.map((r) => r.id))).map((e) => [e.id, e]));
+  const photos = [];
+  for (const r of mine) {
+    const e = rows.get(r.id);
+    if (e) photos.push({ square: r.square, ...(await toItem(e, null, origin, env, svc.now())) });
+  }
+  return { photos };
 }
 
 /* ---------- actions ---------- */
@@ -169,6 +198,11 @@ const ACTIONS = {
       await putScreen(svc.db, 'wall');
       return 'Screen: wall';
     }
+    if (mode === 'lanterns' || mode === 'lanterns-winner') {
+      if (mode === 'lanterns-winner' && !(await getSettings(svc.db)).lanterns.champion) throw new Fail(409, 'wrong-phase');
+      await putScreen(svc.db, mode);
+      return 'Screen: ' + (mode === 'lanterns' ? 'lanterns leaderboard' : 'most lanterns winner');
+    }
     if (mode !== 'shortlist' && mode !== 'winner') throw bad();
     const m = await momentOf(svc.db, body);
     await putScreen(svc.db, mode, m.id);
@@ -204,6 +238,53 @@ const ACTIONS = {
     await guarded(svc, m, ['entries', 'closed'], { phase: 'revealed', winner });
     await putScreen(svc.db, 'winner', m.id);
     return 'Reveal: ' + m.title;
+  },
+
+  // Prize handed over: that guest keeps their spot whatever happens to the photos.
+  async 'lantern-give'({ svc, body }) {
+    const s = await getSettings(svc.db);
+    const { five } = await ranking(svc, s);
+    const i = five.findIndex((c) => c && c.card === body.card);
+    if (i < 0 || five[i].given) throw new Fail(409, 'wrong-phase');
+    const { card, device, name, rowAt } = five[i];
+    s.lanterns.given.push({ card, device, name, rowAt, slot: i + 1 });
+    await saveLanterns(svc.db, s.lanterns);
+    return 'Lantern prize ' + (i + 1) + ' given: ' + name;
+  },
+
+  async 'lantern-ungive'({ svc, body }) {
+    const { lanterns: g } = await getSettings(svc.db);
+    const hit = g.given.find((x) => x.card === body.card);
+    if (!hit) throw new Fail(409, 'wrong-phase');
+    await saveLanterns(svc.db, { ...g, given: g.given.filter((x) => x !== hit) });
+    return 'Lantern prize ' + hit.slot + ' undone: ' + hit.name;
+  },
+
+  async 'lantern-close'({ svc }) {
+    const { lanterns: g } = await getSettings(svc.db);
+    if (g.closedAt) throw new Fail(409, 'wrong-phase');
+    await saveLanterns(svc.db, { ...g, closedAt: svc.now() });
+    return 'Lanterns closed';
+  },
+
+  // Also undoes a reveal, for a slip.
+  async 'lantern-reopen'({ svc }) {
+    const s = await getSettings(svc.db);
+    if (!s.lanterns.closedAt) throw new Fail(409, 'wrong-phase');
+    await saveLanterns(svc.db, { ...s.lanterns, closedAt: null, champion: null });
+    if (s.screen.mode === 'lanterns-winner') await putScreen(svc.db, 'lanterns');
+    return 'Lanterns reopened';
+  },
+
+  // The coordinator's phone says who it is about to announce: if that has changed, refuse.
+  async 'lantern-reveal'({ svc, body }) {
+    const s = await getSettings(svc.db);
+    if (!s.lanterns.closedAt || s.lanterns.champion) throw new Fail(409, 'wrong-phase');
+    const top = (await ranking(svc, s)).most[0];
+    if (!top || top.card !== body.card) throw new Fail(409, 'wrong-phase');
+    await saveLanterns(svc.db, { ...s.lanterns, champion: { name: top.name, count: top.count } });
+    await putScreen(svc.db, 'lanterns-winner');
+    return 'Most lanterns: ' + top.name;
   },
 
   async hide({ svc, body }) {
@@ -243,7 +324,8 @@ const ACTIONS = {
     // Practice on the wedding day would put practice rows among real ones.
     if (body.force !== true && weddingDayUntil(env, svc.now())) throw new Fail(409, 'wedding-day');
     const moments = (await listMoments(svc.db)).map((m) => ({ id: m.id, phase: m.phase, shortlist: m.shortlist, winner: m.winner }));
-    await putSetting(svc.db, 'snapshot', JSON.stringify({ moments, screen: s.screen, contest: s.contest, skipCheck: s.skipCheck }));
+    await putSetting(svc.db, 'snapshot', JSON.stringify({ moments, screen: s.screen, contest: s.contest, skipCheck: s.skipCheck, lanterns: s.lanterns }));
+    await putSetting(svc.db, 'lanterns', '');
     await putSetting(svc.db, 'practice', '1');
     return 'Practice started';
   },
@@ -275,6 +357,7 @@ const ACTIONS = {
     // Switches changed during practice (say, contest closed) go back as they were.
     if (snap && ['auto', 'open', 'closed'].includes(snap.contest)) await putSetting(svc.db, 'contest', snap.contest);
     if (snap && typeof snap.skipCheck === 'boolean') await putSetting(svc.db, 'skip_check', snap.skipCheck ? '1' : '0');
+    await putSetting(svc.db, 'lanterns', snap && snap.lanterns ? JSON.stringify(snap.lanterns) : '');
     await putSetting(svc.db, 'practice', '0');
     await putSetting(svc.db, 'snapshot', '');
     return 'Practice cleared';

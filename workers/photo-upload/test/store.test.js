@@ -62,6 +62,7 @@ describe('settings', () => {
     expect(await getSettings(db)).toEqual({
       contest: 'auto', screen: { mode: 'wall' }, skipCheck: false, practice: false,
       snapshot: '', geminiOk: null, geminiErr: null,
+      lanterns: { closedAt: null, given: [], champion: null },
     });
   });
   it('reads back what was put', async () => {

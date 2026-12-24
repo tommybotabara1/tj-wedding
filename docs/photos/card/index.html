@@ -11,13 +11,13 @@
      and fills a square by sending a photo for it. Every photo goes through the
      same uploader as /photos/ (upload.js → workers/photo-upload → Drive and the
      live wall), as a plain share named "Light the Lanterns - <square> - <file>".
-     The first guest to light a full row wins a prize, claimed by showing the
-     card to the coordinator. -->
+     The first five guests to light a row win a prize, and so does the guest with
+     the most lanterns lit; the Worker keeps the leaderboard. -->
 <link rel="canonical" href="https://tomyjeyan.com/photos/card/" />
 <meta name="robots" content="noindex" />
 <meta property="og:site_name" content="Tommy &amp; Jeyan · #SoaringWithTJ" />
 <meta property="og:title" content="Light the Lanterns · Tommy &amp; Jeyan" />
-<meta property="og:description" content="Your own card of Tommy &amp; Jeyan moments to catch. Light a full row to win. #SoaringWithTJ" />
+<meta property="og:description" content="Your own card of Tommy &amp; Jeyan moments to catch. Six prizes to win. #SoaringWithTJ" />
 <meta property="og:type" content="website" />
 <meta property="og:locale" content="en_PH" />
 <meta property="og:url" content="https://tomyjeyan.com/photos/card/" />
@@ -397,7 +397,7 @@ dialog.sheet::backdrop{ background:rgba(5,4,3,.72); }
 }
 .cheer-in{ text-align:center; color:var(--moon); }
 .cheer h2{
-  font-family:var(--serif); font-weight:600; font-size:clamp(46px,14.5vw,96px); line-height:1; letter-spacing:.03em; color:var(--lan-core); white-space:nowrap;
+  font-family:var(--serif); font-weight:600; font-size:clamp(38px,11.5vw,84px); line-height:1.02; letter-spacing:.02em; color:var(--lan-core); text-wrap:balance;
   text-shadow:0 0 30px rgba(var(--lan-glow),.9), 0 0 80px rgba(var(--lan-halo),.7);
   animation:pop .6s var(--ease) both;
 }
@@ -428,7 +428,7 @@ dialog.sheet::backdrop{ background:rgba(5,4,3,.72); }
   <article class="card game">
     <p class="kicker">a photo game</p>
     <h1>Light the Lanterns</h1>
-    <p class="lede" id="lede">Your own card of Tommy and Jeyan moments. Tap a square, take a photo of what it asks for, and it comes straight to us. Light up five in a row, in any direction: <b>the first guest to do it wins a prize.</b></p>
+    <p class="lede" id="lede">Your own card of Tommy and Jeyan moments. Tap a square, take a photo of what it asks for, and it comes straight to us. Light up five in a row, in any direction: <b>the first five guests to do it win a prize.</b> One more prize goes to the most lanterns lit.</p>
 
     <!-- Step 1: the password, printed on the table cards (same as /photos/) -->
     <form class="lock" id="lock" novalidate>

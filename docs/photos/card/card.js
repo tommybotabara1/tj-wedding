@@ -7,16 +7,17 @@
 
    A square's photo is a plain share as far as the Worker is concerned: it goes
    to the couple's Drive and the live wall like any other, named
-   "Light the Lanterns - <square> - <file>". The first guest to light a full
-   row wins a prize: the card shows when this phone lit its first row, to show
-   the coordinator (Drive's own file times back it up). The card and which squares are filled live on
+   "Light the Lanterns - <square> - <file>". Each upload also
+   says which square it is for, and the Worker ranks from that: the first five
+   guests to light a row win, and so does the guest with the most lanterns. Once
+   a row is lit the card asks for its place (/lanterns). The card and which squares are filled live on
    this phone, under the card's seed, so a reload brings them back. */
 
 import { apiBase, call, norm } from '../lib/api.js';
 import { deviceId } from '../lib/contest-ui.js';
 import { vaultFromHtml, openVault } from '../lib/vault.js';
 import { createUploader } from '../upload.js';
-import { SIZE, FREE, promptOf, cardFor, seedOf, cardNo, lineState, cardFileName } from '../lib/card.js';
+import { SIZE, FREE, promptOf, cardFor, seedOf, cardNo, lineState, cardFileName, placeMessage } from '../lib/card.js';
 
 const PW_KEY = 'tj-photos-pw';     // shared with /photos/: one unlock for both
 const NAME_KEY = 'tj-photos-name'; // shared with /photos/
@@ -149,7 +150,7 @@ function send(file) {
   const p = promptOf(card[idx]);
   const here = { seed, idx, thumb: null };
   pending = here;
-  const local = uploader.add(renamed(file, cardFileName(p, file.name)), '');
+  const local = uploader.add(renamed(file, cardFileName(p, file.name)), '', idx);
   pending = null;
   if (!bound.has(local)) bound.set(local, here);
   focusSquare(idx);
@@ -256,12 +257,9 @@ function updateScore(mayCheer) {
   // (a photo removed) forgets it; lighting one again sets a new time.
   if (k > 0 && !rec.rowAt) { rec.rowAt = Date.now(); saveRec(seed, rec); }
   if (k === 0 && rec.rowAt) { delete rec.rowAt; saveRec(seed, rec); }
-  const rowat = $('rowat');
-  rowat.hidden = !rec.rowAt;
-  if (rec.rowAt) {
-    rowat.innerHTML = 'First row lit at <b></b>. The first guest to light a row wins a prize: show this card to the coordinator.';
-    rowat.querySelector('b').textContent = clock(rec.rowAt);
-  }
+  if (!rec.rowAt && place && !place.given) { place = null; placeRows = -1; placeSeq++; } // the row went dark
+  renderPlace();
+  if (rec.rowAt && (mayCheer ? k !== placeRows : !place)) { placeRows = k; askPlace(); }
 
   // Celebrate a new line (or the full card) once, not again on every reload.
   const level = st.full ? 100 : k;
@@ -269,7 +267,38 @@ function updateScore(mayCheer) {
   if (level !== (rec.seen || 0)) { rec.seen = level; saveRec(seed, rec); }
 }
 
+/* ---------- your place on the leaderboard ---------- */
+
+let place = null;      // the Worker's last answer for this card, or null
+let placeRows = -1;    // the rows lit when we last asked
+let placeSeq = 0;
+
+function askPlace() {
+  const my = ++placeSeq;
+  call(base, 'POST', '/lanterns', { json: { device, guest: name }, password, timeout: 8000 }).then((r) => {
+    if (my !== placeSeq) return;
+    if (r.ok && typeof r.body.left === 'number') place = r.body;
+    renderPlace();
+  });
+}
+
+/* → {title, text}: what a phone with a lit row is told. Without an answer (no
+   signal) it falls back to showing the coordinator the time it has itself. */
+function renderPlace() {
+  const rowat = $('rowat');
+  rowat.hidden = !rec.rowAt && !(place && place.place);
+  if (rowat.hidden) return;
+  const m = placeMessage(place, clock((place && place.rowAt) || rec.rowAt));
+  rowat.innerHTML = '<b></b> <span></span>';
+  rowat.querySelector('b').textContent = m.title;
+  rowat.querySelector('span').textContent = m.text;
+  if (!cheer.hidden && cheer.dataset.kind === 'row') { $('cheer-t').textContent = m.title; $('cheer-p').textContent = m.text; }
+}
+
 function showCard(newName) {
+  place = null;
+  placeRows = -1;
+  placeSeq++;
   name = newName.trim();
   seed = seedOf(name);
   card = cardFor(name);
@@ -349,11 +378,14 @@ function clock(t) {
 
 let cheerFrom = null;
 function showCheer(full, k) {
-  $('cheer-t').textContent = full ? 'Every lantern lit!' : k === 1 ? 'All lit up!' : 'Another row lit!';
+  const row = !full && k === 1;
+  const m = row ? placeMessage(place, clock(rec.rowAt || Date.now())) : null;
+  cheer.dataset.kind = row ? 'row' : '';
+  $('cheer-t').textContent = full ? 'Every lantern lit!' : row ? m.title : 'Another row lit!';
   $('cheer-p').textContent = full
     ? 'You caught all ' + SQUARES + '. Thank you for every one of them!'
-    : k === 1 ? 'You lit a full row at ' + clock(rec.rowAt || Date.now()) + '. The first guest to do it wins a prize: show this screen to the coordinator.'
-    : k + ' rows lit. Keep going: every square is another memory for us.';
+    : row ? m.text
+    : k + ' rows lit. Keep going: one prize goes to the most lanterns lit.';
   cheerFrom = document.activeElement;
   cheer.hidden = false;
   $('cheer-ok').focus();
@@ -380,6 +412,7 @@ function checkOpen() {
 }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && pingFailed && password) checkOpen();
+  if (!document.hidden && rec && rec.rowAt && !play.hidden) askPlace();
 });
 
 /* ---------- your name ---------- */

@@ -14,7 +14,8 @@
  *   POST /remove {entry,key}            → {ok}                   take an entry back
  *   GET  /contest?device=               → moments, phases, shortlists, winners, my votes
  *   POST /vote   {device,moment,entry}  → {ok, myVote}
- *   GET  /screen                        → {mode, moment, wall}   the big screen's feed
+ *   POST /lanterns {device,guest}       → {place, left, closed}  Light the Lanterns: this card's place
+ *   GET  /screen                        → {mode, moment, wall, lanterns}  the big screen's feed
  *   GET  /m/<id>/<copy|orig>?e=&s=      signed media link (no password header)
  *   GET  /admin/state, POST /admin/act  X-Admin-Password         the control page
  *
@@ -53,6 +54,7 @@ import { serveMedia } from './media.js';
 import { makeGemini } from './gemini.js';
 import { runCron } from './checks.js';
 import * as admin from './admin.js';
+import { myPlace } from './lanterns.js';
 
 export function makeSvc(env) {
   return {
@@ -89,6 +91,7 @@ export async function handle(request, env, ctx, svc) {
       const origin2 = new URL(request.url).origin;
       if (path === '/admin/state' && request.method === 'GET') return json(await admin.state(env, svc, origin2), 200, origin);
       if (path === '/admin/act' && request.method === 'POST') return json(await admin.act(request, env, svc, origin2), 200, origin);
+      if (path === '/admin/lantern' && request.method === 'POST') return json(await admin.lanternPhotos(request, env, svc, origin2), 200, origin);
       throw new Fail(404, 'not-found');
     }
 
@@ -114,6 +117,7 @@ export async function handle(request, env, ctx, svc) {
 
     if (path === '/contest' && request.method === 'GET') return json(await pub.contest(request, env, svc), 200, origin);
     if (path === '/vote' && request.method === 'POST') return json(await pub.vote(request, env, svc), 200, origin);
+    if (path === '/lanterns' && request.method === 'POST') return json(await myPlace(request, env, svc), 200, origin);
     if (path === '/screen' && request.method === 'GET') return json(await pub.screen(request, env, svc), 200, origin);
 
     throw new Fail(404, 'not-found');
