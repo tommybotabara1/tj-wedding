@@ -216,6 +216,60 @@
         ],
         "createdAt": "2026-11-30T05:33:56.439Z",
         "reason": "Tommy confirmed Montserrat on the booth control page. Declared in docs/show-r8m3/DESIGN.md, but the Stop hook reads only the root DESIGN.md"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "docs/show-r8m3/remote.html"
+        ],
+        "createdAt": "2026-12-24T06:00:49.533Z",
+        "reason": "Tommy confirmed Dec 24: phone remote copies the LED control page styling, per the approved mockup"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "*",
+        "files": [
+          "docs/show-r8m3/remote.html"
+        ],
+        "createdAt": "2026-12-24T06:00:49.706Z",
+        "reason": "Tommy confirmed Dec 24: phone remote copies the LED control page styling, per the approved mockup"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "docs/show-r8m3/remote.html"
+        ],
+        "createdAt": "2026-12-24T06:00:49.868Z",
+        "reason": "Tommy confirmed Dec 24: phone remote copies the LED control page styling, per the approved mockup"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          "docs/show-r8m3/remote.html"
+        ],
+        "createdAt": "2026-12-24T06:00:50.026Z",
+        "reason": "Tommy confirmed Dec 24: phone remote copies the LED control page styling, per the approved mockup"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "docs/show-r8m3/remote.html"
+        ],
+        "createdAt": "2026-12-24T06:00:50.184Z",
+        "reason": "Tommy confirmed Dec 24: phone remote copies the LED control page styling, per the approved mockup"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "docs/show-r8m3/remote.html"
+        ],
+        "createdAt": "2026-12-24T06:00:50.340Z",
+        "reason": "Tommy confirmed Dec 24: phone remote copies the LED control page styling, per the approved mockup"
       }
     ]
   }
