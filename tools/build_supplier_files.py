@@ -32,9 +32,8 @@ OUT = ROOT / "docs" / "files"
 ITERATIONS = 600_000
 
 SUP = "outputs/TJ Supplier Documents 2026-12-08"
-CUE = "outputs/host-cue-cards-2026-12-09"
-PATCH = "outputs/host-cue-card-patches-2026-12-17"
-PATCH22 = "outputs/host-cue-card-patches-2026-12-22"
+CUE = "outputs/host-cue-cards-2026-12-24"
+REPRINT = "outputs/Reprint 2026-12-24"
 INSERT = "outputs/missalette-holy-family-insert-2026-12-22"
 SEAT = "outputs/find-your-seat-24x24-2026-12-22"
 BOOKS = "outputs/TJ Coordinator Manual and Master Guide 2026-12-11/Supplier copy (no payments)"
@@ -51,6 +50,8 @@ FILES = [
     # taken out by _build/strip_payments.py beside the originals.
     ("Coordinator books", "Coordinator Manual", "Mama Elaine's binder for the on-the-day coordinators",
      [f"{BOOKS}/TJ Coordinator Manual.pdf", f"{BOOKS}/TJ Coordinator Manual.docx"]),
+    ("Coordinator books", "Manual Update Sheet, Dec 24", "One page of changes for a manual printed before Dec 24, with page numbers",
+     [f"{REPRINT}/7 - Update sheet for Mama Elaine's printed manual (A4, 1 page)/Manual update sheet Dec 24 - A4.pdf"]),
     ("Coordinator books", "Master Guide", "Mama Elaine's guide to the whole wedding",
      [f"{BOOKS}/TJ Master Guide.pdf", f"{BOOKS}/TJ Master Guide.docx"]),
 
@@ -61,22 +62,14 @@ FILES = [
     ("Program", "Missalette Readings Insert", "Holy Family readings for the printed booklets: A4, 2 per sheet, both sides, cut in half",
      [f"{INSERT}/Missalette insert - A4 sheet, 2 per page, cut in half.pdf", f"{INSERT}/Missalette insert - Holy Family readings (A5, print both sides).pdf"]),
 
-    ("Host", "Host Script", "Full reception script for the host (updated Dec 22)",
+    ("Host", "Host Script", "Full reception script for the host (final, updated Dec 24)",
      [f"{SUP}/1 - Host Script.pdf", f"{SUP}/1 - Host Script.docx"]),
-    ("Host", "Host Cue Cards, A5 for print shop", "With 3 mm bleed",
+    ("Host", "Host Cue Cards, A4 fronts only", "Final set, 57 cards (Dec 24). A4 single-sided at 100%, 2 per sheet, cut in half",
+     [f"{REPRINT}/3 - Host cue cards FINAL SET Dec 24 (A4, fronts only)/JV Host Cue Cards - 57 cards - A4 fronts only, cut in half.pdf"]),
+    ("Host", "Host Cue Cards, A5 for print shop", "Final set, 57 cards (Dec 24), with 3 mm bleed",
      [f"{CUE}/Host Cue Cards - A5 with 3mm bleed (print shop).pdf"]),
-    ("Host", "Host Cue Cards, A4 2-up", "For an office printer",
-     [f"{CUE}/Host Cue Cards - A4 2-up (office printer).pdf"]),
-    ("Host", "Host Cue Cards, fronts only", "Easy reading copy",
+    ("Host", "Host Cue Cards, reading copy", "Final set, 57 cards (Dec 24), one card per page",
      [f"{CUE}/Host Cue Cards - fronts only (proofread).pdf"]),
-    ("Host", "Cue Card Patches, Dec 17", "Replacement cards, A4 single-sided at 100%",
-     [f"{PATCH}/Cue card patches - A4 (print single-sided at 100%).pdf"]),
-    ("Host", "New Cue Card 36A", "A5 with 3 mm bleed, for the print shop",
-     [f"{PATCH}/New card 36A - A5 with 3mm bleed (print shop).pdf"]),
-    ("Host", "Cue Card Patches, Dec 22", "Cards 2 and 37 to 39: Light the Lanterns and the new item 18 speakers. A4 single-sided at 100%",
-     [f"{PATCH22}/Cue card patches Dec 22 - A4 (print single-sided at 100%).pdf"]),
-    ("Host", "New Cue Cards 2A and 39A", "Front and back, A5 with 3 mm bleed or A4 double-sided",
-     [f"{PATCH22}/New card 2A and 39A - A5 with 3mm bleed (print shop).pdf", f"{PATCH22}/New card 2A and 39A - A4 double-sided (office printer).pdf"]),
 
     ("Sound, lights & cues", "Music, Program & Cues, all in one", "Everything for the sound and LED booth in one PDF",
      ["outputs/TJ Music and Cues for Uncle Dong 2026-12-14/TJ Reception - Music, Program & Cues (all in one).pdf"]),
