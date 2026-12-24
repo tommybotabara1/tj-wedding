@@ -228,7 +228,7 @@
         }
         ph.hidden = true;
         v.addEventListener('error', () => { v.dataset.err = '1'; v.hidden = true; ph.hidden = false; reportVideo(); });
-        v.addEventListener('ended', () => { reportVideo(); v.classList.add('done'); setTimeout(() => { if (video === v) { v.style.transition = 'opacity 1s'; v.style.opacity = '0'; } }, 200); });
+        v.addEventListener('ended', () => { reportVideo(); v.classList.add('done'); setTimeout(() => { if (video === v && v.ended) { v.style.transition = 'opacity 1s'; v.style.opacity = '0'; } }, 200); });
         if (document.body.classList.contains('still')) v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(8, v.duration / 3); }, { once: true }); // stills / PDF: a frame from inside the video, not its black first frame
         v.src = src;
         s.appendChild(v); s.appendChild(ph);
@@ -348,7 +348,11 @@
       if (msg.cmd === 'play') video.play().catch(() => {});
       if (msg.cmd === 'pause') video.pause();
       if (msg.cmd === 'restart') { video.style.opacity = '1'; video.currentTime = 0; video.play().catch(() => {}); }
-      if (msg.cmd === 'seek') video.currentTime = Math.max(0, msg.t);
+      if (msg.cmd === 'seek') {
+        video.classList.remove('done');
+        video.style.opacity = '1';
+        video.currentTime = Math.max(0, msg.t);
+      }
       if (msg.cmd === 'volume' && !PREVIEW) video.volume = msg.v;
       reportVideo();
     } else if (msg.type === 'file') {

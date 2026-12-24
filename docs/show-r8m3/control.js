@@ -112,13 +112,17 @@
     return (label ? label.toUpperCase() + '\n' : '') + lines.join('\n');
   }
   function fmt(t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+  const videoBar = $('vbar');
   function paintVideo() {
     const c = CUES[state.i];
     if (c.kind !== 'video') return;
-    if (!vs || vs.id !== c.id) { $('vtime').textContent = '–'; $('vstate').textContent = screenWin ? 'loading…' : 'open the screen window'; $('vbar').style.width = '0'; return; }
+    if (!vs || vs.id !== c.id) { $('vtime').textContent = '–'; $('vstate').textContent = screenWin ? 'loading…' : 'open the screen window'; videoBar.disabled = true; videoBar.value = 0; videoBar.removeAttribute('aria-valuetext'); return; }
     $('vtime').textContent = fmt(vs.t) + ' / ' + fmt(vs.d);
     $('vstate').textContent = vs.err ? 'no file yet (placeholder showing)' : vs.ended ? 'ended – press Next' : vs.paused ? 'paused' : 'playing';
-    $('vbar').style.width = vs.d ? (100 * vs.t / vs.d) + '%' : '0';
+    videoBar.disabled = !vs.d || vs.err;
+    videoBar.max = vs.d || 1;
+    if (!videoBar.matches(':active')) videoBar.value = vs.t;
+    videoBar.setAttribute('aria-valuetext', $('vtime').textContent);
   }
 
   // ---- controls ---------------------------------------------------------------
@@ -127,6 +131,12 @@
   $('black').addEventListener('click', () => go(Object.assign({}, state, { black: !state.black })));
   $('mono').addEventListener('click', () => go(Object.assign({}, state, { mono: !state.mono })));
   function vcmd(cmd, extra) { send(Object.assign({ type: 'video', cmd }, extra || {})); }
+  videoBar.addEventListener('input', () => {
+    if (videoBar.disabled || !vs || vs.id !== CUES[state.i].id) return;
+    const t = videoBar.valueAsNumber;
+    $('vtime').textContent = fmt(t) + ' / ' + fmt(vs.d);
+    vcmd('seek', { t });
+  });
   $('vplay').addEventListener('click', () => vcmd(vs && !vs.paused ? 'pause' : 'play'));
   $('vrestart').addEventListener('click', () => vcmd('restart'));
   $('vback').addEventListener('click', () => vcmd('seek', { t: (vs ? vs.t : 0) - 10 }));
