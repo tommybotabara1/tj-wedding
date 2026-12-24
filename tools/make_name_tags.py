@@ -1,6 +1,6 @@
 """Make a print-and-cut PDF of small swallowtail name tags (2 x 0.5 in).
 
-    python tools/make_name_tags.py names.txt Montserrat_600SemiBold.ttf out.pdf
+    python tools/make_name_tags.py names.txt Montserrat_600SemiBold.ttf out.pdf [--paper a4]
 
 names.txt has one name per line. Keep it out of git (use .tmp/): the repo is
 public. Font: `npm pack @expo-google-fonts/montserrat`. Print at 100% scale.
@@ -10,7 +10,7 @@ import argparse
 from pathlib import Path
 
 from reportlab.lib.colors import HexColor
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import A4, letter
 from reportlab.lib.units import inch
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -54,6 +54,7 @@ def main():
     ap.add_argument("names", type=Path)
     ap.add_argument("font", type=Path)
     ap.add_argument("out", type=Path)
+    ap.add_argument("--paper", choices=["letter", "a4"], default="letter")
     a = ap.parse_args()
     names = [n.strip() for n in a.names.read_text(encoding="utf-8").splitlines() if n.strip()]
     if not names:
@@ -62,11 +63,13 @@ def main():
     widest = max(pdfmetrics.stringWidth(n, "Tag", 1) for n in names)
     size = min(MAX_SIZE, (TEXT_R - TEXT_L) / widest)  # one size for the whole set
 
-    pw, ph = A4
+    paper = {"letter": letter, "a4": A4}[a.paper]
+    label = {"letter": "Letter (8.5 x 11 in)", "a4": "A4"}[a.paper]
+    pw, ph = paper
     left = (pw - COLS * W - (COLS - 1) * GAP_X) / 2
     top = ph - (ph - ROWS * H - (ROWS - 1) * GAP_Y) / 2
     per = COLS * ROWS
-    c = canvas.Canvas(str(a.out), pagesize=A4)
+    c = canvas.Canvas(str(a.out), pagesize=paper)
     c.setTitle("Name tags, 2 x 0.5 in")
     for start in range(0, len(names), per):
         page = names[start:start + per]
@@ -77,7 +80,7 @@ def main():
         c.setFillColor(CUT)
         c.setFont("Tag", 7)
         c.drawCentredString(pw / 2, 0.55 * inch,
-                            "Print at 100% / Actual size on A4. Each tag should measure 2 in x 0.5 in.")
+                            f"Print at 100% / Actual size on {label}. Each tag should measure 2 in x 0.5 in.")
         c.showPage()
     c.save()
     print(f"{len(names)} names, {size:.1f} pt, {a.out}")
