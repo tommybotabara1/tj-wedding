@@ -64,11 +64,11 @@ FILES = [
 
     ("Host", "Host Script", "Full reception script for the host (final, updated Dec 24)",
      [f"{SUP}/1 - Host Script.pdf", f"{SUP}/1 - Host Script.docx"]),
-    ("Host", "Host Cue Cards, A4 fronts only", "Final set, 57 cards (Dec 24). A4 single-sided at 100%, 2 per sheet, cut in half",
-     [f"{REPRINT}/3 - Host cue cards FINAL SET Dec 24 (A4, fronts only)/JV Host Cue Cards - 57 cards - A4 fronts only, cut in half.pdf"]),
-    ("Host", "Host Cue Cards, A5 for print shop", "Final set, 57 cards (Dec 24), with 3 mm bleed",
+    ("Host", "Host Cue Cards, A4 fronts only", "Final set, 55 cards (Dec 24). A4 single-sided at 100%, 2 per sheet, cut in half",
+     [f"{REPRINT}/3 - Host cue cards FINAL SET Dec 24 (A4, fronts only)/JV Host Cue Cards - 55 cards - A4 fronts only, cut in half.pdf"]),
+    ("Host", "Host Cue Cards, A5 for print shop", "Final set, 55 cards (Dec 24), with 3 mm bleed",
      [f"{CUE}/Host Cue Cards - A5 with 3mm bleed (print shop).pdf"]),
-    ("Host", "Host Cue Cards, reading copy", "Final set, 57 cards (Dec 24), one card per page",
+    ("Host", "Host Cue Cards, reading copy", "Final set, 55 cards (Dec 24), one card per page",
      [f"{CUE}/Host Cue Cards - fronts only (proofread).pdf"]),
 
     ("Sound, lights & cues", "Music, Program & Cues, all in one", "Everything for the sound and LED booth in one PDF",
