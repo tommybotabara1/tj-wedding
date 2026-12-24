@@ -138,6 +138,61 @@
     send({ type: 'vstatus', id: videoCue, t: v ? v.currentTime : 0, d: v && isFinite(v.duration) ? v.duration : 0, paused: v ? v.paused : true, ended: v ? v.ended : false, err: v ? !!v.dataset.err : false });
   }
 
+  // ---- boarding pass (16B bouquet & paper airplane toss) ---------------------
+  // Laid out like a real airline pass: carrier band, route codes, field strip,
+  // tear-off stub with the "barcode" (the Snap & Share QR, same file as the QR slides).
+  const PLANE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>';
+  // Static TJ monogram (letters, dove, leaf, heart trail, plane) taken from logo.js's markup.
+  let markN = 0, markD = null;
+  function tjMark(cls, flat) {
+    if (!markD) {
+      markD = {}; const t = el('div'); t.innerHTML = window.TJLogo ? window.TJLogo() : '';
+      ['swoosh', 'tj', 'dove', 'w1', 'w2', 'leaf', 'trail', 'plane'].forEach(k => { const p = t.querySelector('.logo-anim path.lg-' + k); markD[k] = p ? p.getAttribute('d') : ''; });
+    }
+    const id = 'tjm' + (++markN), P = k => '<path fill-rule="evenodd" d="' + markD[k] + '"' ;
+    const gold = flat ? '' : ' fill="url(#' + id + ')"';
+    return '<svg class="' + cls + '" viewBox="0 0 60 54.5" aria-hidden="true">' +
+      (flat ? '' : '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="18" y2="56"><stop offset="0" stop-color="#f6e2b4"/><stop offset=".45" stop-color="#e0b97e"/><stop offset="1" stop-color="#b98549"/></linearGradient></defs>') +
+      '<g' + gold + '>' + ['swoosh', 'tj', 'dove', 'w1', 'w2', 'plane'].map(k => P(k) + '/>').join('') +
+      P('leaf') + (flat ? '' : ' fill="#b4b98a"') + '/>' + P('trail') + (flat ? '' : ' fill="#eab3a0"') + '/></g></svg>';
+  }
+  function boardingPass(c) {
+    const b = Object.assign({ flight: 'TJ 143', from: 'MNL', fromCity: 'Manila', to: 'FOREVER', toCity: 'Happily ever after',
+      date: '27 DEC 2026', passenger: 'Lucky Catcher', gate: 'Dance Floor', boarding: 'Now', seat: 'Yours', cls: 'First',
+      zone: '1', terminal: 'Gallio Events Hall', departs: 'Right after the catch', baggage: 'Love only', pnr: 'TJ1227', etkt: '143 1227 2026', seq: '001', url: 'tomyjeyan.com/photos' }, c.pass || {});
+    const f = (k, v, cls) => '<div class="f' + (cls ? ' ' + cls : '') + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
+    const w = el('div', 'pass-wrap');
+    w.innerHTML =
+      '<div class="pass">' +
+        '<div class="main">' +
+          '<div class="band"><div class="carrier">' + tjMark('mark') + '<span class="air">TJ Air<small>Tommy &amp; Jeyan Airways</small></span></div>' +
+            '<div class="doc">Boarding pass<span class="cls">' + b.cls + ' class</span></div></div>' +
+          '<div class="body">' +
+            tjMark('wm', true) +
+            '<div class="top"><div><span class="k">Now boarding · Zone ' + b.zone + '</span><div class="big">' + (c.title || 'Next to Board') + '</div></div>' +
+              '<div class="meta">' + f('Flight', b.flight) + f('Date', b.date) + '</div></div>' +
+            '<div class="route"><div class="pt"><div class="code">' + b.from + '</div><div class="city">' + b.fromCity + '</div></div>' +
+              '<div class="path"><span class="line"></span><span class="pl">' + PLANE + '</span><span class="line"></span><div class="via">' + b.flight + ' · Non-stop</div></div>' +
+              '<div class="pt to"><div class="code">' + b.to + '</div><div class="city">' + b.toCity + '</div></div></div>' +
+            '<div class="strip info">' + f('Terminal', b.terminal) + f('Departs', b.departs) + f('Baggage', b.baggage) + f('Booking ref', b.pnr) + f('Seq', b.seq) + '</div>' +
+            '<div class="strip">' + f('Passenger', b.passenger) + f('Gate', b.gate) + f('Boarding', b.boarding, 'hot') + f('Seat', b.seat) + f('Class', b.cls) + '</div>' +
+            '<div class="fine">ETKT ' + b.etkt + ' · Gate closes when the music stops · Non-transferable, except by catch</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="stub">' +
+          '<div class="band"><span class="air">TJ Air</span><span class="doc">Boarding pass</span></div>' +
+          '<div class="sbody">' +
+            '<div class="srow">' + f('Flight', b.flight) + f('Seat', b.seat) + '</div>' +
+            '<div class="sroute">' + b.from + '<span class="pl">' + PLANE + '</span>' + b.to + '</div>' +
+            '<div class="qr"><img src="../photos/screen/qr.svg" alt="QR code for ' + b.url + '"></div>' +
+            '<div class="scan">Scan to snap &amp; share<b>' + b.url + '</b></div>' +
+            '<div class="sfoot">Zone ' + b.zone + ' · Seq ' + b.seq + ' · ' + b.pnr + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    return w;
+  }
+
   // ---- slide builders ---------------------------------------------------------
   function build(c, step) {
     let s;
@@ -151,19 +206,7 @@
         targetEnergy = c.variant === 'party' || c.variant === 'surprise' ? 1 : 0.6;
         if (c.variant === 'party' || c.variant === 'surprise') release(PREVIEW ? 10 : 30);
         if (c.variant === 'final') s.appendChild(logo());
-        if (c.variant === 'boarding') {
-          const p = el('div', 'pass'), m = el('div', 'main'), st = el('div', 'stub');
-          m.appendChild(el('div', 'lbl', 'Boarding pass · Flight TJ 1227'));
-          m.appendChild(el('div', 'big', c.title));
-          const r = el('div', 'row');
-          [['From', 'Single'], ['To', 'Forever'], ['Gate', 'Dance floor'], ['Seat', 'Yours']].forEach(([a, b]) => { const d = el('div'); d.appendChild(el('div', 'lbl', a)); d.appendChild(el('div', 'val', b)); r.appendChild(d); });
-          m.appendChild(r); m.appendChild(el('div', 'plane', '✈'));
-          st.appendChild(el('div', 'lbl', 'Tonight')); st.appendChild(el('div', 'val', c.sub || ''));
-          st.appendChild(el('div', 'lbl', 'Boarding')); st.lastChild.style.marginTop = '40px';
-          st.appendChild(el('div', 'val', 'Now'));
-          p.appendChild(m); p.appendChild(st); s.appendChild(p);
-          return s;
-        }
+        if (c.variant === 'boarding') { s.appendChild(boardingPass(c)); return s; }
         if (c.kicker) s.appendChild(el('p', 'kicker', c.kicker));
         s.appendChild(titleEl(c.title));
         if (c.sub) s.appendChild(el('p', 'sub' + (c.variant === 'final' ? ' script' : ''), c.sub));
