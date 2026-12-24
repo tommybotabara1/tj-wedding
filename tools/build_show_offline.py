@@ -3,12 +3,14 @@
 The offline copy runs by double-clicking "START HERE.html" on the booth laptop:
 no internet and no web server needed (only the live photo wall and phone remote need internet).
 
-usage: py -I tools/build_show_offline.py [out_dir] [--name NAME] [--carry OLD_PACK]
+usage: py -I tools/build_show_offline.py [out_dir] [--name NAME] [--carry OLD_PACK] [--photo-password PW]
   out_dir  defaults to ~/Downloads.
   --name   folder/zip name, default "TJ Reception Show (offline)".
   --carry  an earlier pack to take the files the public repo can't hold: the songs in
            show-r8m3/media/music/, big videos such as tj-love-story.mp4, and TECHNICIAN.txt.
            It may be the pack being rebuilt: the new copy is built beside it first.
+  --photo-password  the guests' photo password, so the live photo game inside the show opens
+           without anyone typing it (never put it in the public pages).
 
 The online site's encrypted songs (sound-pack/) and its "Unlock playlist" key button
 are left out: offline, the songs sit in media/music/ and play directly.
@@ -22,6 +24,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('out_dir', nargs='?', default=str(Path.home() / 'Downloads'))
 ap.add_argument('--name', default='TJ Reception Show (offline)')
 ap.add_argument('--carry')
+ap.add_argument('--photo-password')
 args = ap.parse_args()
 out_dir = Path(args.out_dir)
 pkg = out_dir / args.name
@@ -57,6 +60,9 @@ edit('index.html', 'Only the remaining playlist needs TJ Music Key.txt. The loca
      'The songs are already in this copy. Use Load local music folder only if a song says File missing.')
 edit('control.js', "  $('unlock').onclick = ", "  if ($('unlock')) $('unlock').onclick = ")
 edit('control.js', "  $('keyFile').onchange = ", "  if ($('keyFile')) $('keyFile').onchange = ")
+if args.photo_password:
+    import json
+    edit('index.html', '<script src="icons.js', '<script>window.TJ_PHOTO_KEY = ' + json.dumps(args.photo_password) + ';</script>\n<script src="icons.js')
 
 carried = 0
 if carry:

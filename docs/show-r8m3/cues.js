@@ -829,6 +829,7 @@ window.TJ_CUES = [
   "label": "Photo contest screen – voting 1–3",
   "kind": "photowall",
   "note": "Operator opens voting for moments 1–3 on the control phone",
+  "vote": "1-3",
   "n": 54,
   "sn": "S54"
  },
@@ -838,6 +839,7 @@ window.TJ_CUES = [
   "label": "Photo contest screen – voting 4–6 (host opens it first)",
   "kind": "photowall",
   "note": "Operator opens voting for moments 4–6 on the control phone",
+  "vote": "4-6",
   "n": "54A",
   "sn": "S54A"
  },

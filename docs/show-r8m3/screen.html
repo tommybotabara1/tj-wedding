@@ -188,8 +188,10 @@ body.cursor{ cursor:default; }
 
 /* photo wall iframe */
 .wall-slide{ padding:0; }
-.wall-slide iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; background:var(--night-deep); }
-.wall-off{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.wall-slide iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; background:var(--night-deep); opacity:0; transition:opacity .8s var(--ease); pointer-events:none; }
+.wall-slide iframe.on{ opacity:1; }
+.wall-off{ opacity:0; transition:opacity .8s var(--ease); position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.wall-off.on{ opacity:1; }
 
 /* boarding pass: laid out like a real airline pass (carrier band, route codes, field strip, tear-off stub with the QR "barcode") */
 .slide.boarding{ padding:0; }
@@ -277,10 +279,10 @@ body.cursor{ cursor:default; }
 <body>
 <div id="stage"><canvas id="sky" width="1920" height="1080"></canvas><div id="layer"></div><div id="black"></div></div>
 <div id="gate" hidden><div>Click to start the show<small>Turns on sound and full screen. Then the operator runs everything from the control page.</small></div></div>
-<script src="cues.js?v=14"></script>
+<script src="cues.js?v=15"></script>
 <script src="logo.js?v=5"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=2"></script>
-<script src="screen.js?v=16"></script>
+<script src="screen.js?v=17"></script>
 </body>
 </html>

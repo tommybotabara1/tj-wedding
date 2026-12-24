@@ -10,6 +10,15 @@ const FEATURED = 12;
 const GRID = 12;
 const BASE = apiBase(location);
 
+/* Inside the LED show (docs/show-r8m3) this page runs in a frame. The show hands it
+   the guests' password and is told how it is doing, so nobody has to touch the wall.
+   ?vote=1-3 makes it show the photos up for voting in moments 1 to 3, in turn, while
+   voting is open. A shortlist or winner the operator puts up for those moments wins. */
+const EMBED = window.parent !== window;
+const VOTE = (/^(\d)-(\d)$/.exec(new URLSearchParams(location.search).get('vote') || '') || []).slice(1).map(Number);
+const VOTE_MS = 12000;
+const tell = (status) => { if (EMBED) window.parent.postMessage({ tjPhotos: status }, '*'); };
+
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
 const store = {
@@ -26,6 +35,8 @@ let rotateIdx = 0;
 let rotateTimer = 0;
 let pollTimer = 0;
 let polling = false;
+let feed = null;        // last good /screen body, before the voting turn is worked out
+let contest = null;     // last good /contest body (voting cues only)
 
 /* ---------- scale the 1920x1080 stage to the window ---------- */
 function fit() {
@@ -130,7 +141,7 @@ function renderShortlist() {
   foot.appendChild(qrBox('qr'));
   const txt = el('div');
   txt.appendChild(el('p', 'vote', 'Vote now at tomyjeyan.com/photos'));
-  txt.appendChild(el('p', 'count', m.votes === 1 ? '1 vote so far' : m.votes + ' votes so far'));
+  if (m.votes != null) txt.appendChild(el('p', 'count', m.votes === 1 ? '1 vote so far' : m.votes + ' votes so far'));
   foot.appendChild(txt);
   root.appendChild(foot);
   return root;
@@ -198,6 +209,7 @@ async function draw() {
   stage.replaceChildren(node);
   shownKey = key;
   startRotation(mode);
+  tell('ready');
 }
 
 function startRotation(mode) {
@@ -211,9 +223,22 @@ function startRotation(mode) {
   }, ROTATE_MS);
 }
 
+/* ---------- voting cues: take turns through the moments being voted on ---------- */
+function withVoting(s) {
+  if (!VOTE.length || !contest) return s;
+  const mine = contest.moments.slice(VOTE[0] - 1, VOTE[1]);
+  if (s.mode !== 'wall' && s.moment && mine.some((m) => m.id === s.moment.id)) return s;
+  const open = mine.filter((m) => m.phase === 'voting' && (m.shortlist || []).length);
+  if (!open.length) return { ...s, mode: 'wall', moment: null };
+  const m = open[Math.floor(Date.now() / VOTE_MS) % open.length];
+  return { ...s, mode: 'shortlist', moment: { id: m.id, title: m.title, shortlist: m.shortlist, votes: null } };
+}
+if (VOTE.length) setInterval(() => { if (feed) { state = withVoting(feed); draw(); } }, 1000);
+
 /* ---------- polling ---------- */
 function showGate(msg) {
   clearTimeout(pollTimer);
+  if (EMBED) { tell('password'); return; } // the show's control page asks for it
   $('gate').hidden = false;
   $('gateMsg').textContent = msg || '';
   $('pw').focus();
@@ -222,8 +247,12 @@ function showGate(msg) {
 async function poll() {
   if (polling) return;
   polling = true;
-  const r = await call(BASE, 'GET', '/screen', { password, timeout: 8000 });
+  const [r, c] = await Promise.all([
+    call(BASE, 'GET', '/screen', { password, timeout: 8000 }),
+    VOTE.length ? call(BASE, 'GET', '/contest', { password, timeout: 8000 }) : null,
+  ]);
   polling = false;
+  if (c && c.ok && c.body && Array.isArray(c.body.moments)) contest = c.body;
   if (r.status === 403) {
     store.del();
     password = '';
@@ -235,7 +264,8 @@ async function poll() {
   if (r.ok && r.body && r.body.mode) {
     failures = 0;
     $('note').hidden = true;
-    state = r.body;
+    feed = r.body;
+    state = withVoting(feed);
     draw();
   } else if (++failures >= 3) {
     $('note').hidden = false;
@@ -266,7 +296,7 @@ async function keepAwake() {
   } catch (e) { lock = null; }
 }
 function syncFs() {
-  $('fs').hidden = !!document.fullscreenElement || !document.documentElement.requestFullscreen;
+  $('fs').hidden = EMBED || !!document.fullscreenElement || !document.documentElement.requestFullscreen;
 }
 $('fs').addEventListener('click', async () => {
   try { await document.documentElement.requestFullscreen(); } catch (e) { /* refused */ }
@@ -277,4 +307,15 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 syncFs();
 keepAwake();
 
-if (password) poll(); else showGate('');
+if (EMBED) {
+  addEventListener('message', (e) => {
+    const v = e.source === window.parent && e.data && norm(e.data.tjPhotosPassword);
+    if (!v || (v === password && !polling && state)) return;
+    if (v === password && polling) return;
+    password = v;
+    store.set(v);
+    clearTimeout(pollTimer);
+    poll();
+  });
+}
+if (password) { tell('connecting'); poll(); } else showGate('');

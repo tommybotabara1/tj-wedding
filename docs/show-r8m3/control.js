@@ -37,6 +37,29 @@
     return b;
   });
 
+  // ---- live photo game (Dec 25, 2026) ---------------------------------------------
+  // Photo cues run tomyjeyan.com/photos/screen inside the wall. It needs the guests' photo
+  // password once per laptop; the offline copy carries it (window.TJ_PHOTO_KEY).
+  let photoStatus = '';
+  function photoPw() {
+    try { return localStorage.getItem('tj-show-photo-pw') || window.TJ_PHOTO_KEY || localStorage.getItem('tj-photos-pw') || ''; } catch (e) { return window.TJ_PHOTO_KEY || ''; }
+  }
+  function sendPhotoPw() { const pw = photoPw(); if (pw) send({ type: 'photopw', pw }); }
+  function paintPhotos() {
+    const c = CUES[state.i];
+    $('phc').hidden = c.kind !== 'photowall';
+    $('phstate').textContent = photoStatus === 'ready' ? 'Live. The photo game is showing.' :
+      photoStatus === 'password' ? 'Needs the guests\u2019 photo password (printed on the table cards).' : 'Connecting to the photo game\u2026 It needs internet.';
+    $('phnote').textContent = c.note || '';
+    $('phpw').hidden = photoStatus !== 'password';
+  }
+  $('phpw').addEventListener('click', () => {
+    const p = prompt('Guests\u2019 photo password (printed on the table cards):', '');
+    if (!p || !p.trim()) return;
+    try { localStorage.setItem('tj-show-photo-pw', p.trim()); } catch (e) { window.TJ_PHOTO_KEY = p.trim(); }
+    sendPhotoPw();
+  });
+
   // ---- send / receive ----------------------------------------------------------
   function send(msg, opts) { S.post([screenWin, pv.contentWindow], msg, opts); }
   function go(st) {
@@ -56,9 +79,13 @@
     } else if (msg.type === 'hello' && !msg.preview) {
       lastHello = Date.now();
       send({ type: 'state', state, at: stateAt, videoMuted, videoVolume: +$('vvol').value });
+      sendPhotoPw();
       Object.keys(files).forEach(id => S.post([screenWin], { type: 'file', id, file: files[id] }, { noBC: !screenWin }));
       conn();
+    } else if (msg.type === 'photos') {
+      photoStatus = msg.status; paintPhotos();
     } else if (msg.type === 'hello' && msg.preview) {
+      sendPhotoPw();
       S.post([pv.contentWindow], { type: 'state', state, at: stateAt }, { noBC: true });
       Object.keys(files).forEach(id => S.post([pv.contentWindow], { type: 'file', id, file: files[id] }, { noBC: true }));
     } else if (msg.type === 'vstatus') {
@@ -97,7 +124,7 @@
     $('vid').hidden = c.kind !== 'video';
     $('vfname').textContent = files[c.id] ? files[c.id].name : '';
     if (c.kind !== 'video') vs = null;
-    paintVideo();
+    paintVideo(); paintPhotos();
     const lc = $('lyrc'); lc.hidden = c.kind !== 'lyrics';
     if (c.kind === 'lyrics') {
       const box = $('lyr'); box.innerHTML = '';

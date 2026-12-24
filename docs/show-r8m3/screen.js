@@ -193,6 +193,38 @@
     return w;
   }
 
+  // ---- the live photo game (photo wall, voting, winners) ------------------------
+  // The real tomyjeyan.com/photos/screen page runs inside the show, also from the offline copy,
+  // so nobody switches windows. It stays invisible until its first photos are up. With no
+  // internet the wall shows where to go instead, and the page is tried again every 15 s.
+  let photoPw = '';
+  const PHOTOS = location.protocol === 'file:' ? 'https://tomyjeyan.com/photos/screen/' : '../photos/screen/';
+  function photoGame(s, c) {
+    const w = el('div', 'wall-off'); w.appendChild(el('p', 'kicker', c.vote ? 'Vote for your favourite' : 'Share your photos'));
+    w.appendChild(titleEl('tomyjeyan.com/photos')); s.appendChild(w);
+    const f = el('iframe'); f.allow = 'autoplay; screen-wake-lock'; f.title = 'Live photo game'; f.tabIndex = -1;
+    const url = PHOTOS + (c.vote ? '?vote=' + c.vote : '');
+    f.src = url; s.appendChild(f);
+    let status = 'loading';
+    const report = () => send({ type: 'photos', status, preview: PREVIEW });
+    const late = setTimeout(() => w.classList.add('on'), 6000);
+    const onMsg = (e) => {
+      if (e.source !== f.contentWindow || !e.data || !e.data.tjPhotos) return;
+      status = e.data.tjPhotos;
+      if (status === 'ready') { clearTimeout(late); f.classList.add('on'); w.classList.remove('on'); }
+      if (status === 'password') s._sendPw();
+      report();
+    };
+    let tried = ''; // each password goes over once, so a wrong one can't loop
+    s._sendPw = () => { if (photoPw && photoPw !== tried && status !== 'ready' && status !== 'loading') { tried = photoPw; f.contentWindow.postMessage({ tjPhotosPassword: photoPw }, '*'); } };
+    addEventListener('message', onMsg);
+    const retry = setInterval(() => {
+      if (!s.isConnected) { clearInterval(retry); clearTimeout(late); removeEventListener('message', onMsg); return; }
+      if (status === 'loading') { f.src = url; report(); }
+    }, 15000);
+    report();
+  }
+
   // ---- slide builders ---------------------------------------------------------
   function build(c, step) {
     let s;
@@ -294,13 +326,7 @@
         return s;
       case 'photowall': {
         s = el('div', 'slide wall-slide'); targetEnergy = 0.4;
-        if (PREVIEW) { const w = el('div', 'wall-off'); w.appendChild(el('p', 'kicker', 'Live photo wall')); w.appendChild(titleEl('tomyjeyan.com/photos/screen')); if (c.note) w.appendChild(el('p', 'sub', c.note)); s.appendChild(w); return s; }
-        if (location.protocol === 'file:' || !navigator.onLine) {
-          const w = el('div', 'wall-off'); w.appendChild(el('p', 'kicker', 'Share your photos'));
-          w.appendChild(titleEl('tomyjeyan.com/photos')); w.appendChild(el('p', 'sub', 'The live photo wall needs internet.'));
-          s.appendChild(w); return s;
-        }
-        const f = el('iframe'); f.src = '../photos/screen/'; f.allow = 'autoplay; fullscreen'; f.title = 'Live photo wall'; s.appendChild(f); return s;
+        photoGame(s, c); return s;
       }
     }
     return mono();
@@ -409,6 +435,8 @@
       if (fileURL[msg.id]) URL.revokeObjectURL(fileURL[msg.id]);
       fileURL[msg.id] = URL.createObjectURL(msg.file);
       if (shownKey === msg.id) { shownKey = null; render(state); }
+    } else if (msg.type === 'photopw') {
+      if (msg.pw !== photoPw) { photoPw = msg.pw; if (current && current._sendPw) current._sendPw(); }
     } else if (msg.type === 'ping' && !PREVIEW) {
       send({ type: 'hello', state });
     }
