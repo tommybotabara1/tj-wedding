@@ -299,7 +299,9 @@ function withVoting(s) {
   if (!VOTE.length || !contest) return s;
   const mine = contest.moments.slice(VOTE[0] - 1, VOTE[1]);
   if (s.mode !== 'wall' && s.moment && mine.some((m) => m.id === s.moment.id)) return s;
+  if (s.mode === 'lanterns-winner') return s; // the reveal beats a voting turn
   const open = mine.filter((m) => m.phase === 'voting' && (m.shortlist || []).length);
+  if (!open.length && s.mode === 'lanterns') return s;
   if (!open.length) return { ...s, mode: 'wall', moment: null };
   const m = open[Math.floor(Date.now() / VOTE_MS) % open.length];
   return { ...s, mode: 'shortlist', moment: { id: m.id, title: m.title, shortlist: m.shortlist, votes: null } };
