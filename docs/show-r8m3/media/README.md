@@ -13,6 +13,7 @@ automatically. Until a file is here, the show displays a placeholder card.
 | `mother-son.mp4` | 10. Mother & Son Dance (with the song mixed in) |
 | `messages-from-afar.mp4` | 19. Messages from Afar |
 | `sde.mp4` | 22. Same-Day Edit (made on the day: use "Load file" on the control page) |
+| `guest-film.mp4` | 24A. Guests' film, cue S56A (made on the day, only on GO: use "Load file"). With no file the wall shows the monogram |
 
 Use MP4 (H.264 video, AAC audio) in the LED wall's resolution (1920x1080 unless
 Ibarra says otherwise).

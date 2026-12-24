@@ -158,7 +158,7 @@
     }
     if (!vs || vs.id !== c.id) { $('vtime').textContent = '–'; $('vstate').textContent = screenWin ? 'loading…' : 'open the screen window'; videoBar.disabled = true; videoBar.value = 0; videoBar.removeAttribute('aria-valuetext'); return; }
     $('vtime').textContent = fmt(vs.t) + ' / ' + fmt(vs.d);
-    $('vstate').textContent = vs.err ? 'no file yet (placeholder showing)' : vs.ended ? 'ended – press Next' : vs.paused ? 'paused' : 'playing';
+    $('vstate').textContent = vs.err ? (CUES[state.i].monogramIfMissing ? 'no film loaded (monogram showing)' : 'no file yet (placeholder showing)') : vs.ended ? 'ended – press Next' : vs.paused ? 'paused' : 'playing';
     videoBar.disabled = !vs.d || vs.err;
     videoBar.max = vs.d || 1;
     if (!videoBar.matches(':active')) videoBar.value = vs.t;

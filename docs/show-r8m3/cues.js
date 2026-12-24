@@ -889,6 +889,18 @@ window.TJ_CUES = [
   "sn": "S56"
  },
  {
+  "id": "guest-film",
+  "row": "24A",
+  "label": "Guests’ film – ONLY ON GO (load on the day)",
+  "kind": "video",
+  "title": "Through Your Eyes",
+  "src": "media/guest-film.mp4",
+  "note": "Load guest-film.mp4, only if the runner says GO. If NO, skip this cue: the wall shows the monogram",
+  "monogramIfMissing": true,
+  "n": "56A",
+  "sn": "S56A"
+ },
+ {
   "id": "thanks-tj",
   "row": "25",
   "label": "A Heartfelt Thank You",

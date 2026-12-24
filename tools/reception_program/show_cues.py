@@ -150,6 +150,9 @@ CUES = [
     dict(id='gratitude', row='24', label='With Gratitude', kind='title', title='With Gratitude', sub='Thank you to our families, sponsors & suppliers', variant='credits', music=SOFT),
     dict(id='winners', row='24A', label='Photo contest screen – winners', kind='photowall', note='Operator closes voting, then reveals each moment',
          music=M(('Upbeat bed (to choose)', 'winners-upbeat-bed.mp3'), ('Drumroll', 'winners-drumroll.mp3'), ('Celebration sound (3–5 s)', 'winners-celebration.mp3'))),
+    # Dec 25: the film made from guests' uploads (tools/guest_film). With no file, the wall shows the monogram.
+    dict(id='guest-film', row='24A', label='Guests’ film – ONLY ON GO (load on the day)', kind='video', title='Through Your Eyes', src='media/guest-film.mp4',
+         note='Load guest-film.mp4, only if the runner says GO. If NO, skip this cue: the wall shows the monogram', monogramIfMissing=True, insert=True),
     T('thanks-tj', '25', 'A Heartfelt Thank You', 'A Heartfelt Thank You', sub='from Tommy & Jeyan', music=SOFT),
     T('thanks', '25', 'Thank You', 'Thank You'),
     T('closing-prayer', '25A', 'Closing Prayer', 'Closing Prayer', sub='Joval C. Santioque'),

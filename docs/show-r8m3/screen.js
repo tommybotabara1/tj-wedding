@@ -303,7 +303,11 @@
           ph.appendChild(m);
         }
         ph.hidden = true;
-        v.addEventListener('error', () => { v.dataset.err = '1'; v.hidden = true; ph.hidden = false; reportVideo(); });
+        v.addEventListener('error', () => {
+          v.dataset.err = '1'; v.hidden = true; reportVideo();
+          if (c.monogramIfMissing) { const m = mono(); s.className = m.className + (s.classList.contains('on') ? ' on' : ''); s.replaceChildren(...m.childNodes); } // guests never see that a film was planned
+          else ph.hidden = false;
+        });
         v.addEventListener('ended', () => { reportVideo(); v.classList.add('done'); setTimeout(() => { if (video === v && v.ended) { v.style.transition = 'opacity 1s'; v.style.opacity = '0'; } }, 200); });
         if (document.body.classList.contains('still')) v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(8, v.duration / 3); }, { once: true }); // stills / PDF: a frame from inside the video, not its black first frame
         v.src = src;
