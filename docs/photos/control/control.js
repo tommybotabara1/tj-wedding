@@ -7,7 +7,7 @@ import { apiBase, call } from '../lib/api.js';
 import { esc, btn, clock } from './common.js';
 import { renderRunSheet, picksFor } from './runsheet.js';
 import { renderEverything, resetReady } from './everything.js';
-import { renderLanterns } from './lanterns.js';
+import { renderLanterns, rowAlert, rowCheck, rowKey, waitingRows } from './lanterns.js';
 
 const PW_KEY = 'tj-photos-admin';
 const OP_KEY = 'tj-photos-operator';
@@ -31,9 +31,10 @@ let gateMsg = '';
 let drawn = '';        // signature of what is on screen, to skip identical redraws
 let timer = 0;
 let noteTimer = 0;
+let shownAt = 0;       // when this phone put a row on the big screen
 
 // View state. Everything the screen shows is state + ui, so a redraw loses nothing.
-const ui = { tab: 'run', confirm: null, review: null, addFor: null, picks: {}, open: {}, tie: {}, clearing: null, clearFail: false, resetText: '', resetting: null, resetFail: false, lphotos: '', lshots: null };
+const ui = { tab: 'run', confirm: null, review: null, addFor: null, picks: {}, open: {}, tie: {}, clearing: null, clearFail: false, resetText: '', resetting: null, resetFail: false, lphotos: '', lshots: null, check: '', cshots: null, bad: false, later: {} };
 
 const api = (method, path, json) => call(BASE, method, path, { admin, json, timeout: method === 'GET' ? 8000 : 0 });
 
@@ -178,6 +179,45 @@ async function loadShots(card) {
   draw();
 }
 
+/* A guest lit a row: a sound and a buzz the first time this phone hears of it.
+   Phones only allow sound after a tap on the page, so the first tap readies it. */
+let audio = null;
+const heard = new Set();
+function chime() {
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { /* not allowed yet */ }
+  if (!audio || audio.state !== 'running') return;
+  [660, 880].forEach((hz, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.22;
+    o.frequency.value = hz;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.35, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    o.connect(g).connect(audio.destination);
+    o.start(t);
+    o.stop(t + 0.45);
+  });
+}
+document.addEventListener('pointerup', () => {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== 'running') audio.resume();
+  } catch (e) { /* no sound on this phone */ }
+});
+function hearRows() {
+  const fresh = waitingRows(S).filter((c) => !heard.has(rowKey(c)));
+  fresh.forEach((c) => heard.add(rowKey(c)));
+  if (fresh.length) chime();
+  // The row being checked went dark or has its prize: nothing left to check.
+  if (ui.check && !waitingRows(S).some((c) => c.card === ui.check)) { ui.check = ''; ui.cshots = null; ui.bad = false; }
+}
+
+async function loadRow(card) {
+  const r = await api('POST', '/admin/lantern', { card });
+  if (ui.check !== card) return;
+  if (r.ok) ui.cshots = r.body.photos; else { ui.check = ''; note("Couldn't load the photos. Try again."); }
+  draw();
+}
+
 /* ---------- taps ---------- */
 
 const HANDLERS = {
@@ -204,7 +244,14 @@ const HANDLERS = {
   'lantern-remove': async (a) => {
     await act({ action: 'remove', entry: a });
     if (ui.lphotos) loadShots(ui.lphotos);
+    if (ui.check) loadRow(ui.check);
   },
+  'row-check': (a) => { ui.check = a; ui.cshots = null; ui.bad = false; ui.confirm = null; loadRow(a); scrollTo(0, 0); },
+  'row-bad': (a) => { ui.bad = !!a; ui.confirm = null; },
+  'row-later': (a) => { ui.later[a] = true; ui.check = ''; ui.cshots = null; ui.bad = false; },
+  'row-show': async (a) => { await act({ action: 'lantern-check', card: a }); shownAt = Date.now(); },
+  // Confirm appears right where Show was: a double tap must not give the prize.
+  'row-give': (a) => (Date.now() - shownAt < 2500 ? undefined : act({ action: 'lantern-give', card: a })),
   'reset-all': resetAll,
   'clear-practice': clearPractice,
   name: () => { operator = ''; drawn = ''; },
@@ -272,10 +319,10 @@ function frame(s) {
     '<button type="button" class="link" data-do="name" data-k="name">Change</button></div>' +
     '<div class="tabs" role="tablist">' + tabs + '</div>' +
     (offline ? '<p class="off" role="status">Can\'t reach the server. Showing the last update.</p>' : '') +
-    '</div>';
+    rowAlert(s, ui) + '</div>';
   const lastLine = last ? '<p class="last">Last: ' + esc(last.by) + ' · ' + esc(last.what) + ' · ' + esc(clock(last.at)) + '</p>' : '';
   const view = ui.tab === 'run' ? renderRunSheet(s, ui) : ui.tab === 'lan' ? renderLanterns(s, ui) : renderEverything(s, ui, Date.now());
-  return top + '<main role="tabpanel">' + lastLine + view + '</main>';
+  return top + '<main role="tabpanel">' + rowCheck(s, ui) + lastLine + view + '</main>';
 }
 
 function draw() {
@@ -284,6 +331,7 @@ function draw() {
   // Typing RESET: a redraw would replace the box and close the phone's keyboard. Catch up after.
   if (document.activeElement && document.activeElement.id === 'reset-in') return;
   // Signed photo links change on every poll; leave them out so an unchanged screen isn't redrawn.
+  hearRows();
   const sig = JSON.stringify([S, ui, offline, operator, Math.floor(Date.now() / 60000)], (k, v) => (k === 'copy' || k === 'orig') ? undefined : v);
   if (sig === drawn) return;
   drawn = sig;

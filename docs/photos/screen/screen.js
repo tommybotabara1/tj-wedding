@@ -228,10 +228,48 @@ function renderChampion() {
   return root;
 }
 
+/* A guest lit a row: their photos, each with what it should show, for the whole
+   room to check. Whole photos, never cropped: the proof may be at the edge. */
+function renderRowCheck() {
+  const { place, name, photos } = state.lanterns.row;
+  const root = el('section', 'mode');
+  root.id = 'rowcheck';
+  root.dataset.who = name + place;
+  root.appendChild(el('div', 'bloom'));
+  root.appendChild(el('p', 'what', 'A row is lit!'));
+  root.appendChild(el('h1', 'who', name));
+  const row = el('div', 'row');
+  photos.forEach((p, i) => {
+    const f = el('figure', 'shot');
+    f.style.setProperty('--i', i);
+    const pic = el('div', 'pic');
+    const img = (cls) => { const n = el('img', cls); n.alt = ''; n.src = src(p.copy); return n; };
+    if (p.ready) pic.append(img('back'), img('front')); else pic.appendChild(el('p', '', 'See the guest’s phone'));
+    if (p.ready && p.kind === 'video') pic.appendChild(el('span', 'play'));
+    f.append(pic, el('figcaption', '', p.label));
+    row.appendChild(f);
+  });
+  root.appendChild(row);
+  root.appendChild(el('p', 'askall', 'Do the photos match?'));
+  return root;
+}
+
+function renderRowWinner() {
+  const { place, name } = state.lanterns.row;
+  const root = el('section', 'mode');
+  root.id = 'rowwinner';
+  root.appendChild(el('p', 'what', 'Winner number ' + place + ' of 5'));
+  root.appendChild(el('h1', 'who', name));
+  root.appendChild(el('p', 'n', 'One of the first five to light a row'));
+  return root;
+}
+
 /* Shortlist and winner need a moment; without one the screen falls back to the wall. */
 function modeOf(s) {
   if (s.lanterns && s.mode === 'lanterns') return 'lanterns';
   if (s.lanterns && s.mode === 'lanterns-winner' && s.lanterns.champion) return 'champion';
+  if (s.lanterns && s.lanterns.row && s.mode === 'lanterns-check') return 'rowcheck';
+  if (s.lanterns && s.lanterns.row && s.mode === 'lanterns-row') return 'rowwinner';
   return (s.mode === 'shortlist' || s.mode === 'winner') && s.moment ? s.mode : 'wall';
 }
 
@@ -241,6 +279,8 @@ function keyOf(s, withVotes = true) {
   const m = s.moment;
   const mode = modeOf(s);
   if (mode === 'lanterns' || mode === 'champion') return mode + JSON.stringify(s.lanterns);
+  if (mode === 'rowcheck') return ['r', s.lanterns.row.name, s.lanterns.row.place, s.lanterns.row.photos.map((x) => x.id + x.ready).join(',')].join('|');
+  if (mode === 'rowwinner') return ['rw', s.lanterns.row.name, s.lanterns.row.place].join('|');
   if (mode === 'shortlist') return ['s', m.id, withVotes ? m.votes : '', m.shortlist.map((x) => x.id).join(',')].join('|');
   if (mode === 'winner') return ['w', m.id, m.winner ? m.winner.id : 'none'].join('|');
   return ['a', (s.wall || []).map((x) => x.id).join(',')].join('|');
@@ -249,7 +289,8 @@ function keyOf(s, withVotes = true) {
 function urlsOf(s) {
   const m = s.moment;
   const mode = modeOf(s);
-  if (mode === 'lanterns' || mode === 'champion') return [];
+  if (mode === 'rowcheck') return s.lanterns.row.photos.filter((x) => x.ready).map((x) => x.copy);
+  if (mode === 'lanterns' || mode === 'champion' || mode === 'rowwinner') return [];
   if (mode === 'shortlist') return m.shortlist.map((x) => x.copy);
   if (mode === 'winner') return m.winner ? [m.winner.copy] : [];
   return (s.wall || []).slice(0, FEATURED + GRID).map((x) => x.copy);
@@ -274,9 +315,11 @@ async function draw() {
   await preload(urlsOf(s).map(src));
   if (ticket !== drawing) return;
   drawingKey = '';
-  const node = mode === 'lanterns' ? renderLanterns() : mode === 'champion' ? renderChampion() : mode === 'shortlist' ? renderShortlist() : mode === 'winner' ? renderWinner() : renderWall();
+  const node = mode === 'lanterns' ? renderLanterns() : mode === 'champion' ? renderChampion() : mode === 'rowcheck' ? renderRowCheck() : mode === 'rowwinner' ? renderRowWinner() : mode === 'shortlist' ? renderShortlist() : mode === 'winner' ? renderWinner() : renderWall();
   // A changed name or count updates in place; only a new view fades in.
   if (stage.firstChild && stage.firstChild.id === node.id && node.id === 'lanterns') node.style.animation = 'none';
+  // Same guest, one photo changed: no second flash.
+  if (node.id === 'rowcheck' && stage.firstChild && stage.firstChild.id === node.id && stage.firstChild.dataset.who === node.dataset.who) node.classList.add('still');
   stage.replaceChildren(node);
   shownKey = key;
   startRotation(mode);
@@ -299,7 +342,8 @@ function withVoting(s) {
   if (!VOTE.length || !contest) return s;
   const mine = contest.moments.slice(VOTE[0] - 1, VOTE[1]);
   if (s.mode !== 'wall' && s.moment && mine.some((m) => m.id === s.moment.id)) return s;
-  if (s.mode === 'lanterns-winner') return s; // the reveal beats a voting turn
+  // The reveal and a row check beat a voting turn: someone just tapped for them.
+  if (['lanterns-winner', 'lanterns-check', 'lanterns-row'].includes(s.mode)) return s;
   const open = mine.filter((m) => m.phase === 'voting' && (m.shortlist || []).length);
   if (!open.length && s.mode === 'lanterns') return s;
   if (!open.length) return { ...s, mode: 'wall', moment: null };

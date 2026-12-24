@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { env } from 'cloudflare:workers';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { handle } from '../src/index.js';
-import { rank, squareOf } from '../src/lanterns.js';
+import { rank, squareOf, WINNER_MS } from '../src/lanterns.js';
+import { cardFor, promptOf } from '../../../docs/photos/lib/card.js';
 import { createEntry, getEntry, getSettings, putSetting } from '../src/store.js';
 import { fakeGoogle, svcFor, req, resetDb } from './helpers.js';
 
@@ -164,6 +165,56 @@ describe('the game through the API', () => {
     s = await screen();
     expect(s.mode).toBe('lanterns');
     expect(s.lanterns).toMatchObject({ closed: false, champion: null, most: [{ name: 'Ben', count: 4 }] });
+  });
+
+  it('a row is checked on the big screen, then its winner shows, then the screen goes back', async () => {
+    await row('p1', 'Ana');
+    await act({ action: 'screen', mode: 'lanterns' });
+    expect((await act({ action: 'lantern-check', card: 'p9|x' })).status).toBe(409);
+    const st = (await act({ action: 'lantern-check', card: 'p1|ana' })).body;
+    expect(st.lanterns.five[0].line).toEqual([10, 11, 13, 14]);
+    expect(st.screen).toMatchObject({ mode: 'lanterns-check', card: 'p1|ana' });
+    let s = await screen();
+    expect(s.mode).toBe('lanterns-check');
+    expect(s.lanterns.row).toMatchObject({ place: 1, name: 'Ana' });
+    const ids = cardFor('Ana');
+    expect(s.lanterns.row.photos.map((p) => p.label)).toEqual([10, 11, 13, 14].map((q) => promptOf(ids[q]).label.replace(/\u00AD/g, '')));
+    expect(JSON.stringify(s)).not.toContain('p1'); // no phone ids on the wall
+
+    await act({ action: 'lantern-check', card: 'p1|ana' }); // a second tap must not lose the way back
+    await act({ action: 'lantern-give', card: 'p1|ana' });
+    s = await screen();
+    expect(s.mode).toBe('lanterns-row');
+    expect(s.lanterns.row).toEqual({ place: 1, name: 'Ana' });
+    expect((await act({ action: 'lantern-check', card: 'p1|ana' })).status).toBe(409);
+    now += WINNER_MS;
+    expect((await screen()).mode).toBe('lanterns');
+  });
+
+  it('a row check ends when its row goes dark, or when it is taken off; the newest photo is shown', async () => {
+    const first = await row('p1', 'Ana');
+    const second = await send('p1', 'Ana', 14);
+    await act({ action: 'lantern-check', card: 'p1|ana' });
+    const last = async () => (await screen()).lanterns.row.photos.at(-1).id;
+    expect(await last()).toBe(second.entry);
+    await act({ action: 'remove', entry: second.entry });
+    expect(await last()).toBe(first.entry);
+    expect((await act({ action: 'remove', entry: first.entry })).body.screen.mode).toBe('wall');
+    expect((await screen()).mode).toBe('wall');
+    await send('p1', 'Ana', 14);
+    await act({ action: 'lantern-check', card: 'p1|ana' });
+    await act({ action: 'lantern-check-off' });
+    expect((await screen()).mode).toBe('wall');
+  });
+
+  it('giving a prize without a check leaves the big screen alone; a hidden photo is not shown', async () => {
+    const e = await row('p1', 'Ana');
+    await act({ action: 'hide', entry: e.entry });
+    await act({ action: 'lantern-check', card: 'p1|ana' });
+    expect((await screen()).lanterns.row.photos.at(-1).ready).toBe(false);
+    await act({ action: 'lantern-check-off' });
+    await act({ action: 'lantern-give', card: 'p1|ana' });
+    expect((await screen()).mode).toBe('wall');
   });
 
   it('practice is its own game, and clearing puts the real one back', async () => {

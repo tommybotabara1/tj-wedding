@@ -123,10 +123,30 @@ h1.big{ font:400 84px/1.05 var(--serif); margin:0; text-align:center; color:var(
 #lanterns .hush .nm{ font:500 88px/1.05 var(--serif); color:var(--lan-core); margin:0 0 16px; overflow-wrap:anywhere; }
 #lanterns .hush .sub{ font-size:36px; margin:0; }
 #lanterns .foot .vote{ font-size:54px; }
-#champion{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:radial-gradient(60% 55% at 50% 50%, rgba(var(--lan-glow),.3), rgba(var(--lan-halo),.1) 55%, transparent 80%); }
-#champion .what{ font-size:52px; color:var(--gold-light); margin:0 0 24px; }
-#champion .who{ font:500 190px/1.02 var(--serif); color:var(--lan-core); margin:0; max-width:1700px; text-wrap:balance; overflow-wrap:anywhere; }
-#champion .n{ font-size:60px; margin:36px 0 0; }
+#champion,#rowwinner{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:radial-gradient(60% 55% at 50% 50%, rgba(var(--lan-glow),.3), rgba(var(--lan-halo),.1) 55%, transparent 80%); }
+#champion .what,#rowwinner .what{ font-size:52px; color:var(--gold-light); margin:0 0 24px; }
+#champion .who,#rowwinner .who{ font:500 190px/1.02 var(--serif); color:var(--lan-core); margin:0; max-width:1700px; text-wrap:balance; overflow-wrap:anywhere; }
+#champion .n,#rowwinner .n{ font-size:60px; margin:36px 0 0; }
+
+/* A row is lit: a warm flash and the name, then the photos one by one */
+#rowcheck{ text-align:center; }
+#rowcheck .bloom{ position:absolute; inset:0; background:radial-gradient(60% 70% at 50% 45%, rgba(255,241,168,.95), rgba(var(--lan-glow),.6) 45%, rgba(var(--lan-halo),.15) 80%, transparent); opacity:0; animation:bloom 2.2s ease-out .1s both; }
+#rowcheck .what{ position:relative; font-size:46px; color:var(--gold-light); margin:0 0 4px; }
+#rowcheck .who{ position:relative; font:500 116px/1.05 var(--serif); color:var(--lan-core); margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; animation:rise 1s var(--ease) .3s both; }
+#rowcheck .row{ position:absolute; left:40px; right:40px; top:240px; display:flex; justify-content:center; gap:24px; }
+#rowcheck .shot{ flex:0 0 348px; margin:0; animation:rise .8s var(--ease) calc(2s + var(--i) * .7s) both; }
+#rowcheck .pic{ position:relative; height:580px; border-radius:14px; overflow:hidden; background:#1a1311; border:3px solid var(--lan-mid); display:grid; place-items:center; }
+#rowcheck .pic img{ position:absolute; inset:0; width:100%; height:100%; }
+#rowcheck .back{ object-fit:cover; filter:blur(24px) brightness(.4); transform:scale(1.15); }
+#rowcheck .front{ object-fit:contain; }
+#rowcheck .pic p{ font-size:32px; padding:0 24px; }
+#rowcheck .play{ position:absolute; right:14px; top:14px; width:56px; height:56px; border-radius:50%; background:rgba(5,4,3,.72); border:2px solid #fff; }
+#rowcheck .play::after{ content:''; position:absolute; left:19px; top:14px; border-left:19px solid #fff; border-top:12px solid transparent; border-bottom:12px solid transparent; }
+#rowcheck figcaption{ font-size:38px; line-height:1.15; font-weight:500; margin-top:18px; }
+#rowcheck .askall{ position:absolute; left:0; right:0; bottom:32px; font:500 72px/1.1 var(--serif); color:var(--lan-core); margin:0; animation:rise .8s var(--ease) 5.6s both; }
+#rowcheck.still,#rowcheck.still *{ animation:none; }
+@keyframes bloom{ 0%{ opacity:0; } 18%{ opacity:1; } 100%{ opacity:0; } }
+@keyframes rise{ from{ opacity:0; transform:translateY(40px); } to{ opacity:1; transform:none; } }
 
 /* Overlays */
 #note{
@@ -168,6 +188,6 @@ h1.big{ font:400 84px/1.05 var(--serif); margin:0; text-align:center; color:var(
     <p id="gateMsg" role="alert"></p>
   </form>
 </div>
-<script type="module" src="screen.js?v=3"></script>
+<script type="module" src="screen.js?v=4"></script>
 </body>
 </html>

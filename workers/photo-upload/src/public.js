@@ -4,9 +4,10 @@
 
 import { Fail, clean } from './http.js';
 import { mediaUrl } from './media.js';
+import { cardFor, promptOf } from '../../../docs/photos/lib/card.js';
 import { contestOpen, onWall, tally, opensAt } from './contest.js';
-import { listMoments, getMoment, entriesByIds, recentEntries, voteCounts, myVotes, castVote, getSettings } from './store.js';
-import { board } from './lanterns.js';
+import { listMoments, getMoment, entriesByIds, recentEntries, voteCounts, myVotes, castVote, getSettings, lanternEntries } from './store.js';
+import { board, ranking, screenNow, cardId } from './lanterns.js';
 
 const WALL_SIZE = 40;
 const WALL_SCAN = 120; // newest rows to look through; some will be held or hidden
@@ -54,6 +55,22 @@ export async function winnerItem(env, svc, moment, live, origin, now) {
   return isLive(e) ? toItem(e, moment, origin, env, now) : null;
 }
 
+/* One lantern card's photos, oldest first: [{square, ready, ...Item}]. Given a
+   row, only its squares, each with the newest photo sent for it. `ready` is
+   false when there is no small copy to show, or the operator hid the photo. */
+export async function cardPhotos(env, svc, settings, card, origin, line) {
+  let mine = (await lanternEntries(svc.db, settings.practice)).filter((r) => cardId(r.device, r.guest) === card);
+  if (line) mine = line.map((q) => mine.filter((r) => r.square === q).pop()).filter(Boolean);
+  mine = mine.slice(0, 90);
+  const rows = new Map((await entriesByIds(svc.db, mine.map((r) => r.id))).map((e) => [e.id, e]));
+  const photos = [];
+  for (const r of mine) {
+    const e = rows.get(r.id);
+    if (e) photos.push({ square: r.square, ready: !!e.copy_id && isLive(e), ...(await toItem(e, null, origin, env, svc.now())) });
+  }
+  return photos;
+}
+
 export async function contest(request, env, svc) {
   const url = new URL(request.url);
   const origin = url.origin;
@@ -98,10 +115,12 @@ export async function screen(request, env, svc) {
   const origin = new URL(request.url).origin;
   const now = svc.now();
   const settings = await getSettings(svc.db);
-  const mode = settings.screen.mode;
+  const ranked = settings.screen.mode.startsWith('lanterns') ? await ranking(svc, settings) : null;
+  const up = ranked ? screenNow(settings.screen, ranked.five, now) : settings.screen;
+  const mode = up.mode;
 
   let moment = null;
-  const m = mode !== 'wall' && settings.screen.moment ? await getMoment(svc.db, settings.screen.moment) : null;
+  const m = mode !== 'wall' && up.moment ? await getMoment(svc.db, up.moment) : null;
   if (m) {
     const { live, gone } = await liveShortlist(svc, m);
     const { total } = tally(m.shortlist, await voteCounts(svc.db, m.id), gone);
@@ -118,6 +137,16 @@ export async function screen(request, env, svc) {
   const rows = (await recentEntries(svc.db, WALL_SCAN)).filter((e) => onWall(e, settings)).slice(0, WALL_SIZE);
   const wall = await Promise.all(rows.map((e) => toItem(e, e.moment ? byId.get(e.moment) : null, origin, env, now)));
 
-  const lanterns = mode.startsWith('lanterns') ? await board(svc, settings) : null;
+  const lanterns = mode.startsWith('lanterns') ? board(settings, ranked) : null;
+  if (mode === 'lanterns-check' || mode === 'lanterns-row') {
+    // The row everyone is checking, or its winner. Never the card id: it holds the phone's.
+    const i = ranked.five.findIndex((c) => c && c.card === up.card);
+    const c = ranked.five[i];
+    lanterns.row = { place: i + 1, name: c.name };
+    if (mode === 'lanterns-check') {
+      const ids = cardFor(c.name);
+      lanterns.row.photos = (await cardPhotos(env, svc, settings, c.card, origin, c.line)).map(({ square, ...p }) => ({ ...p, label: promptOf(ids[square]).label.replace(/\u00AD/g, '') }));
+    }
+  }
   return { mode, moment, wall, lanterns, at: now };
 }
