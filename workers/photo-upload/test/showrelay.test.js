@@ -92,6 +92,15 @@ describe('show relay', () => {
     expect(await lap.next('cmd')).toEqual({ type: 'cmd', cmd: 'go', i: 20, step: 0, by: 'Tommy' });
     p.send({ type: 'cmd', cmd: 'go', i: 21, step: 0, id: 'journey-avp' });
     expect(await lap.next('cmd', (m) => m.id === 'journey-avp')).toEqual({ type: 'cmd', cmd: 'go', i: 21, step: 0, id: 'journey-avp', by: 'Tommy' });
+    p.send({ type: 'cmd', cmd: 'quick', index: 5 });
+    p.send({ type: 'cmd', cmd: 'seek', media: 'music', track: 'X', t: -1 });
+    p.send({ type: 'cmd', cmd: 'quick', index: 4, extra: true });
+    expect(await lap.next('cmd', m => m.cmd === 'quick')).toEqual({ type: 'cmd', cmd: 'quick', index: 4, by: 'Tommy' });
+    for (const media of ['music','video']) {
+      const seek = { type: 'cmd', cmd: 'seek', media, t: 14.2, track: 'X' };
+      p.send({ ...seek, extra: true });
+      expect(await lap.next('cmd', m => m.cmd === 'seek' && m.media === media)).toEqual({ ...seek, by: 'Tommy' });
+    }
     p.send({ type: 'cmd', cmd: 'video', v: 'pause' });
     expect(await lap.next('cmd', (m) => m.cmd === 'video')).toEqual({ type: 'cmd', cmd: 'video', v: 'pause', by: 'Tommy' });
     p.send({ type: 'cmd', cmd: 'music', m: 'fade' });

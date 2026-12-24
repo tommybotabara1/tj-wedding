@@ -28,6 +28,12 @@ function command(msg) {
     case 'next': case 'prev': case 'black': case 'mono': return { cmd: msg.cmd };
     // The cue id travels too: the laptop finds the cue by id, so a phone with an older or newer cue list still lands on the right slide.
     case 'go': return int(msg.i) && int(msg.step) && (msg.id === undefined || (typeof msg.id === 'string' && /^[a-z0-9-]{1,40}$/.test(msg.id))) ? { cmd: 'go', i: msg.i, step: msg.step, ...(msg.id ? { id: msg.id } : {}) } : null;
+    case 'quick':
+      return int(msg.index) && msg.index < 5 ? { cmd: 'quick', index: msg.index } : null;
+    case 'seek':
+      if (!['video','music'].includes(msg.media) || !Number.isFinite(msg.t) || msg.t < 0 ||
+          typeof msg.track !== 'string' || !msg.track || msg.track.length > 256) return null;
+      return { cmd: 'seek', media: msg.media, t: msg.t, track: msg.track };
     case 'video': return VIDEO.includes(msg.v) ? { cmd: 'video', v: msg.v } : null;
     case 'music': return MUSIC.includes(msg.m) ? { cmd: 'music', m: msg.m } : null;
     default: return null;

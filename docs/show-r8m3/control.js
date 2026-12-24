@@ -12,6 +12,7 @@
   try { const s = JSON.parse(localStorage.getItem('tj-show-state') || 'null'); if (s) state = S.clamp(s); stateAt = +localStorage.getItem('tj-show-at') || 0; } catch (e) {}
   function save() { try { localStorage.setItem('tj-show-state', JSON.stringify(state)); localStorage.setItem('tj-show-at', String(stateAt)); } catch (e) {} }
   const files = {}; // cue id -> File
+  let pendingVideoSeek = null;
   let vs = null;    // last video status from the screen
 
   // ---- cue list -------------------------------------------------------------
@@ -183,11 +184,21 @@
   function srcOf(song) {
     return songURL[song.f] || (quickPaths.has(song.f) ? song.f.replace('media/music/', 'media/soaring/') : song.f);
   }
+  function startAudio() {
+    mBlocked = false;
+    const source = au.src;
+    au.play().catch(error => {
+      if (error.name === 'NotAllowedError' && au.src === source && au.paused) {
+        mBlocked = true;
+        rsend(true);
+      }
+    });
+  }
   function playSong(list, k) {
     clearInterval(fadeT); fadeT = null;
     mList = list; mIdx = k; mErr = false; au.volume = mVol;
     au.loop = !!list[k].loop; au.src = srcOf(list[k]); au.currentTime = 0;
-    au.play().catch(() => {}); paintMusic();
+    startAudio(); paintMusic();
   }
   au.addEventListener('ended', () => { if (mList && !mList[mIdx].manual && mIdx + 1 < mList.length) playSong(mList, mIdx + 1); else paintMusic(); });
   au.addEventListener('error', () => { mErr = true; au.pause(); paintMusic(); });
@@ -302,7 +313,7 @@
   }
   $('mplay').addEventListener('click', () => {
     const list = CUES[state.i].music;
-    if (au.paused && mList && au.src && (!list || mList === list || window.TJ_BEDS.includes(mList[mIdx]))) { clearInterval(fadeT); fadeT = null; au.volume = mVol; au.play().catch(() => {}); }
+    if (au.paused && mList && au.src && (!list || mList === list || window.TJ_BEDS.includes(mList[mIdx]))) { clearInterval(fadeT); fadeT = null; au.volume = mVol; startAudio(); }
     else if (au.paused && list) playSong(list, Math.min(mSel, list.length - 1));
     else au.pause();
   });
@@ -385,14 +396,28 @@
     }
     else if (m.cmd === 'black') go(Object.assign({}, state, { black: !state.black }));
     else if (m.cmd === 'mono') go(Object.assign({}, state, { mono: !state.mono }));
-    else if (m.cmd === 'video') {
+    else if (m.cmd === 'quick') {
+      const song = window.TJ_BEDS[m.index];
+      if (!song) return;
+      playSong([song], 0);
+    } else if (m.cmd === 'seek') {
+      if (!Number.isFinite(m.t) || m.t < 0) return;
+      if (m.media === 'video' && vs && vs.id === CUES[state.i].id && vs.id === m.track && vs.d && !vs.err) {
+        pendingVideoSeek = vs.id;
+        vcmd('seek', { t: Math.min(m.t, vs.d) });
+        return; // Wait for the screen's updated position.
+      }
+      if (m.media === 'music' && mList?.[mIdx]?.t === m.track && Number.isFinite(au.duration) && !mErr) {
+        au.currentTime = Math.min(m.t, au.duration);
+        syncMusicTime();
+      }
+    } else if (m.cmd === 'video') {
       if (m.v === 'play' || m.v === 'pause' || m.v === 'restart') vcmd(m.v);
       else if (m.v === 'back' || m.v === 'fwd') vcmd('seek', { t: (vs ? vs.t : 0) + (m.v === 'fwd' ? 10 : -10) });
       else { const el = $('vvol'), v = Math.max(0, Math.min(1, Math.round((+el.value + (m.v === 'volup' ? 0.1 : -0.1)) * 20) / 20)); el.value = v; vcmd('volume', { v }); }
     } else if (m.cmd === 'music') {
       if (m.m === 'play') {
         if (au.paused || fadeT) $('mplay').click();
-        setTimeout(() => { if (au.paused && mList && !mErr) { mBlocked = true; rsend(true); } }, 800);
       }
       else if (m.m === 'pause') { if (!au.paused) { clearInterval(fadeT); fadeT = null; au.pause(); au.volume = mVol; } }
       else if (m.m === 'next') $('mnext').click();
@@ -408,9 +433,14 @@
     rBad = false; rTry = 0; rconnect();
   });
   const paint2 = paint; paint = function () { paint2(); rsend(); };
-  const paintVideo0 = paintVideo; paintVideo = function () { paintVideo0(); rsend(); };
+  const paintVideo0 = paintVideo; paintVideo = function () {
+    paintVideo0();
+    const sought = pendingVideoSeek && vs && pendingVideoSeek === vs.id;
+    pendingVideoSeek = null;
+    rsend(!!sought);
+  };
   au.addEventListener('playing', () => { mBlocked = false; rsend(); });
-  ['play', 'pause', 'error'].forEach(ev => au.addEventListener(ev, () => rsend()));
+  ['play', 'pause', 'error', 'durationchange', 'seeked'].forEach(ev => au.addEventListener(ev, () => rsend()));
   $('mvol').addEventListener('input', () => rsend());
   $('vvol').addEventListener('input', () => rsend());
   setInterval(() => { if ((vs && !vs.paused && !vs.ended) || !au.paused) rsend(true); }, 2000);

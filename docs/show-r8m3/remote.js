@@ -110,23 +110,32 @@
 
   // Progress moves on between the laptop's 2 s updates.
   const live = (x) => x ? Math.min(x.d || Infinity, (x.t || 0) + (!x.paused && !x.ended && !x.err ? (Date.now() - snapGot) / 1000 : 0)) : 0;
+  function timeline(media, track) {
+    return '<input type="range" class="timeline" disabled min="0" max="1" step="0.1" value="0" id="' + media[0] + 'bar" aria-label="Seek in ' + media + '" data-media="' + media + '" data-track="' + esc(track) + '">';
+  }
   function videoCard(st) {
     const c = same() ? CUES[st.i] : null; // lists differ: trust only what the laptop reports
     if (c ? c.kind !== 'video' : !snap.video) return '';
     const v = snap.video && (!c || snap.video.id === c.id) ? snap.video : null;
     const state = !v ? (snap.screen === false ? 'Screen window not open on the laptop' : 'Loading…') : v.err ? 'No video file (placeholder showing)' : v.ended ? 'Ended' : v.paused ? 'Paused' : 'Playing';
-    return '<div class="card"><div class="label">Video on the LED</div><div class="bar"><i id="vbar"></i></div><div class="time"><span>' + esc(state) + '</span><span id="vtime"></span></div>' +
+    return '<div class="card"><div class="label">Video on the LED</div>' + timeline('video', v?.id || '') + '<div class="time"><span>' + esc(state) + '</span><span id="vtime"></span></div>' +
       '<div class="row">' + btn(v && !v.paused && !v.ended ? 'Pause' : 'Play', { do: 'video', arg: v && !v.paused && !v.ended ? 'pause' : 'play' }) + btn('Restart', { do: 'video', arg: 'restart' }) + '</div>' +
       '<div class="row">' + btn('− 10 s', { do: 'video', arg: 'back' }) + btn('+ 10 s', { do: 'video', arg: 'fwd' }) + btn('Vol −', { do: 'video', arg: 'voldown' }) + btn('Vol +', { do: 'video', arg: 'volup' }) + '</div>' +
       (v ? '<div class="muted" style="margin-top:6px">Video volume ' + Math.round((v.vol == null ? 1 : v.vol) * 100) + '%</div>' : '') + '</div>';
   }
   function musicCard(st) {
     const m = snap.music, list = same() ? CUES[st.i].music : null;
-    if (!m && !list) return '';
+    const beds = '<div class="card"><div class="label">Soaring with TJ · Quick cues</div><div class="beds">' +
+      window.TJ_BEDS.map((song, i) => {
+        const [,title,duration] = song.t.split(' · ');
+        return btn(title, {do:'quick',arg:i,pressed: m && !m.paused && !m.err && m.title === song.t})
+          .replace('</button>', '<small>' + esc(duration) + '</small></button>');
+      }).join('') + '</div>';
+    if (!m && !list) return beds + '<div class="muted">Tap a cue to play it on the laptop.</div></div>';
     const playing = m && !m.paused && !m.err;
     const line = m ? (m.err ? 'Song file missing on the laptop: ' + m.title : m.blocked ? 'The laptop\'s browser blocked the sound. Someone at the booth must click the show control page once, then press Play again.' : (m.paused ? 'Paused: ' : 'Playing: ') + m.title) : 'Nothing playing yet';
-    return '<div class="card"><div class="label">Music (from the laptop)</div><div>' + esc(line) + '</div>' +
-      (m ? '<div class="bar"><i id="mbar"></i></div><div class="time"><span>Volume ' + Math.round(m.vol * 100) + '%</span><span id="mtime"></span></div>' : '') +
+    return beds + '<div class="label">Music (from the laptop)</div><div>' + esc(line) + '</div>' +
+      (m ? timeline('music', m.title) + '<div class="time"><span>Volume ' + Math.round(m.vol * 100) + '%</span><span id="mtime"></span></div>' : '') +
       '<div class="row">' + btn(playing ? 'Pause' : 'Play', { do: 'music', arg: playing ? 'pause' : 'play' }) + btn('Next song', { do: 'music', arg: 'next' }) + btn('Fade out', { do: 'music', arg: 'fade' }) + '</div>' +
       '<div class="row">' + btn('Vol −', { do: 'music', arg: 'voldown' }) + btn('Vol +', { do: 'music', arg: 'volup' }) + '</div></div>';
   }
@@ -191,12 +200,38 @@
       btn('Jump to a cue…', { do: 'view', arg: 'list', kind: 'wide' }).replace(' disabled', '') + musicCard(st);
     tick();
   }
+  function displayTime(bar, duration) {
+    const text = duration ? fmt(bar.valueAsNumber) + ' / ' + fmt(duration) : '';
+    $(bar.id[0] + 'time').textContent = text;
+    bar.setAttribute('aria-valuetext', text || 'Waiting for media');
+  }
   function tick() {
     if (!snap) return;
-    const v = snap.video, m = snap.music;
-    if ($('vbar') && v) { const t = live(v); $('vbar').style.width = v.d ? (100 * t / v.d) + '%' : '0'; $('vtime').textContent = v.d ? fmt(t) + ' / ' + fmt(v.d) : ''; }
-    if ($('mbar') && m) { const t = live(m); $('mbar').style.width = m.d ? (100 * t / m.d) + '%' : '0'; $('mtime').textContent = m.d ? fmt(t) + ' / ' + fmt(m.d) : ''; }
+    for (const media of ['music','video']) {
+      const bar = $(media[0] + 'bar'), track = snap[media];
+      if (!bar || !track) continue;
+      bar.disabled = !ready() || !track.d || !!track.err;
+      if (bar.matches(':active') || bar.dataset.dragging) continue;
+      bar.max = track.d || 1;
+      bar.value = live(track);
+      displayTime(bar, track.d);
+    }
   }
+  // Preview locally during a drag and send one command on release.
+  document.addEventListener('input', ({target: bar}) => {
+    if (!bar.matches('.timeline')) return;
+    bar.dataset.dragging = '1';
+    displayTime(bar, bar.max);
+  });
+  document.addEventListener('pointercancel', ({target: bar}) => {
+    if (bar.matches('.timeline')) { delete bar.dataset.dragging; tick(); }
+  });
+  document.addEventListener('change', ({target: bar}) => {
+    if (!bar.matches('.timeline')) return;
+    delete bar.dataset.dragging;
+    const {media, track} = bar.dataset;
+    if (!bar.disabled && ready()) cmd({cmd:'seek', media, track, t:bar.valueAsNumber});
+  });
   setInterval(draw, 1000);
 
   /* ---------- taps ---------- */
@@ -206,6 +241,7 @@
     black: () => cmd({ cmd: 'black' }),
     mono: () => cmd({ cmd: 'mono' }),
     video: (a) => cmd({ cmd: 'video', v: a }),
+    quick: (a) => cmd({cmd:'quick', index:Number(a)}),
     music: (a) => cmd({ cmd: 'music', m: a }),
     view: (a) => { ui.view = a; ui.pick = null; window.scrollTo(0, 0); },
     pick: (a) => { ui.pick = +a; },
