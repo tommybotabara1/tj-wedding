@@ -141,7 +141,7 @@
   });
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || document.querySelector('#guide[open]')) return;
-    if (e.target.id === 'guideButton' && [' ', 'Enter'].includes(e.key)) return;
+    if (['guideButton', 'runButton'].includes(e.target.id) && [' ', 'Enter'].includes(e.key)) return;
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(S.next(state)); }
     else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(S.prev(state)); }
     else if (e.key === 'b' || e.key === 'B' || e.key === '.') go(Object.assign({}, state, { black: !state.black }));
@@ -167,9 +167,22 @@
   }
   au.addEventListener('ended', () => { if (mList && !mList[mIdx].manual && mIdx + 1 < mList.length) playSong(mList, mIdx + 1); else paintMusic(); });
   au.addEventListener('error', () => { mErr = true; au.pause(); paintMusic(); });
-  au.addEventListener('timeupdate', () => {
-    $('mtime').textContent = au.duration ? fmt(au.currentTime) + ' / ' + fmt(au.duration) : '';
-    $('mbar').style.width = au.duration ? (100 * au.currentTime / au.duration) + '%' : '0';
+  $('runButton').onclick = () => $('runGuide').showModal();
+  $('runGuide').addEventListener('keydown', e => e.stopPropagation());
+  const seekMusic = $('mbar');
+  function syncMusicTime() {
+    const duration = Number.isFinite(au.duration) && !au.error ? au.duration : 0;
+    seekMusic.disabled = !duration;
+    seekMusic.max = duration || 1;
+    seekMusic.value = duration ? au.currentTime : 0;
+    const time = duration ? fmt(au.currentTime) + ' / ' + fmt(duration) : '';
+    $('mtime').textContent = time;
+    seekMusic.setAttribute('aria-valuetext', time || 'No song loaded');
+  }
+  ['timeupdate','durationchange','emptied','error'].forEach(ev => au.addEventListener(ev, syncMusicTime));
+  seekMusic.addEventListener('input', () => {
+    if (!seekMusic.disabled) au.currentTime = seekMusic.valueAsNumber;
+    syncMusicTime();
   });
   ['play', 'pause'].forEach(ev => au.addEventListener(ev, paintMusic));
   function paintMusic() {

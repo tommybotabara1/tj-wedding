@@ -83,6 +83,15 @@ main{ overflow:auto; padding:16px; display:grid; gap:14px; align-content:start; 
 .help ul{ margin:6px 0 0; padding-left:18px; }
 input[type=file]{ display:none; }
 @media (max-width:900px){ .app{ grid-template-columns:1fr; grid-template-rows:auto auto 1fr; } .list{ max-height:38vh; border-right:0; border-bottom:1px solid var(--line); } main{ grid-template-columns:1fr; } .side{ grid-column:1; grid-row:auto; } }
+.monitor{min-width:0}
+#mus{margin-top:12px;min-width:0;grid-template-columns:minmax(0,1fr);gap:7px}
+#mus .row{flex-wrap:wrap}
+#mbar{width:100%;height:26px;accent-color:var(--gold);cursor:pointer;margin:0}
+#mbar:disabled{cursor:default}
+#runGuide{margin:auto;width:min(540px,92vw);max-height:85vh;padding:24px;line-height:1.6;font-size:15px}
+#runGuide li{margin:12px 0}
+#runGuide::backdrop{background:#070911c9}
+@media(min-width:901px) and (max-width:1200px){.app{grid-template-columns:30% 1fr}main{grid-template-columns:minmax(0,1fr) 270px}}
 </style>
 <link rel="stylesheet" href="guide.css?v=3">
 </head>
@@ -94,11 +103,30 @@ input[type=file]{ display:none; }
     <button type="button" class="pill" id="rconn" title="Let phones drive this show (tomyjeyan.com/show-r8m3/remote.html)"><span class="dot"></span><span id="rconnText">Phone remote off</span></button>
     <span class="sp"></span>
     <span id="clock"></span>
+    <button class="btn" id="runButton" aria-haspopup="dialog">How to run it</button>
     <button class="btn primary" id="open">Open screen window</button>
   </header>
   <nav class="list" id="list" aria-label="Cues"></nav>
   <main>
-    <div class="preview"><span class="tag">ON SCREEN</span><iframe id="pv" src="screen.html?preview=1" title="Preview of the LED wall" tabindex="-1"></iframe></div>
+    <section class="monitor"><div class="preview"><span class="tag">ON SCREEN</span><iframe id="pv" src="screen.html?preview=1" title="Preview of the LED wall" tabindex="-1"></iframe></div>
+    <div class="card vid mus" id="mus">
+        <div class="label">Music from this laptop</div>
+        <button class="btn primary" id="unlock">Unlock site music…</button>
+        <input type="file" id="keyFile" accept=".txt" />
+        <div class="row"><span class="playing" id="mnow">Nothing playing</span><span class="time" id="mtime"></span></div>
+        <input type="range" id="mbar" aria-label="Seek in music" title="Click or drag to jump in the song" min="0" max="1" value="0" step="0.1" disabled>
+        <div class="row">
+          <button class="btn" id="mplay">Play / Pause</button>
+          <button class="btn" id="mnext">Next song</button>
+          <button class="btn" id="mfade">Fade out (3 s)</button>
+        </div>
+        <div class="row"><label class="label" for="mvol" style="margin:0">Volume</label><input type="range" id="mvol" min="0" max="1" step="0.05" value="0.8" /></div>
+        <div class="songs" id="msongs"></div>
+        <details><summary style="cursor:pointer;color:var(--gold);padding:10px 0">Soaring with TJ · quick cues</summary><p>Click to play immediately and replace current music.</p><div class="songs" id="beds"></div></details><div class="row"><button class="btn" id="mload">Load song file for the selected song&hellip;</button><input type="file" id="mfile" accept="audio/*" /></div>
+      <button class="btn" id="pack">Load local music folder…</button>
+        <input type="file" hidden id="packFiles" webkitdirectory multiple />
+        <div role="status" id="packStatus">Select TJ Music Key.txt before the show. Wait for 32 of 32. The local folder is a backup.</div>
+        </div></section>
     <div class="side">
       <div class="card"><div class="label">Now</div><div class="now" id="now"></div><div class="label" style="margin-top:12px">Next</div><div class="nextc" id="nxt"></div></div>
       <div class="go"><button id="prev">&larr; Back</button><button id="next">Next &rarr;</button></div>
@@ -116,43 +144,25 @@ input[type=file]{ display:none; }
         <div class="row"><label class="label" for="vvol" style="margin:0">Volume</label><input type="range" id="vvol" min="0" max="1" step="0.05" value="1" /></div>
         <div class="row"><button class="btn" id="vload">Load file from this laptop&hellip;</button><input type="file" id="vfile" accept="video/*" /><span class="time" id="vfname"></span></div>
       </div>
-      <div class="card vid mus" id="mus">
-        <div class="label">Music from this laptop</div>
-        <button class="btn primary" id="unlock">Unlock site music…</button>
-        <input type="file" id="keyFile" accept=".txt" />
-        <button class="btn" id="pack">Load local music folder…</button>
-        <input type="file" hidden id="packFiles" webkitdirectory multiple />
-        <div role="status" id="packStatus">Select TJ Music Key.txt before the show. Wait for 32 of 32. The local folder is a backup.</div>
-        <div class="row"><span class="playing" id="mnow">Nothing playing</span><span class="time" id="mtime"></span></div>
-        <div class="bar"><i id="mbar"></i></div>
-        <div class="row">
-          <button class="btn" id="mplay">Play / Pause</button>
-          <button class="btn" id="mnext">Next song</button>
-          <button class="btn" id="mfade">Fade out (3 s)</button>
-        </div>
-        <div class="row"><label class="label" for="mvol" style="margin:0">Volume</label><input type="range" id="mvol" min="0" max="1" step="0.05" value="0.8" /></div>
-        <div class="songs" id="msongs"></div>
-        <details><summary style="cursor:pointer;color:var(--gold);padding:10px 0">Soaring with TJ · quick cues</summary><p>Click to play immediately and replace current music.</p><div class="songs" id="beds"></div></details><div class="row"><button class="btn" id="mload">Load song file for the selected song&hellip;</button><input type="file" id="mfile" accept="audio/*" /></div>
-      </div>
       <div class="card" id="lyrc" hidden><div class="label">Lyrics slides</div><div class="lyr" id="lyr"></div></div>
     </div>
-    <div class="card help">
+    <dialog class="card help" id="runGuide" aria-label="How to run it"><form method="dialog" style="float:right"><button class="btn">Close</button></form>
       <div class="label">How to run it</div>
       <ul>
         <li>Click <b>Open screen window</b>, drag it onto the LED wall display, then click it once (turns on sound and full screen).</li>
         <li><kbd>Space</kbd> or <kbd>&rarr;</kbd> next &middot; <kbd>&larr;</kbd> back &middot; <kbd>B</kbd> black &middot; <kbd>M</kbd> monogram &middot; <kbd>V</kbd> play/pause video. Click any cue to jump to it.</li>
         <li>A presentation clicker works on either window. The preview above shows what is on the wall (muted).</li>
-        <li><b>Music</b>: cues with songs show a Music card. Press Play on the GO; music keeps playing across cues until you press Pause or Fade out. A song with no file says so: click it, then <b>Load song file</b>.</li>
+        <li><b>Music</b>: cues with songs show a Music card. Press Play on the GO; click or drag the music bar to jump forward or back. Music keeps playing across cues until you press Pause or Fade out. A song with no file says so: click it, then <b>Load song file</b>.</li>
         <li><b>Phone remote</b>: click the <b>Phone remote</b> badge and enter the photo control password. Then phones can open <b>tomyjeyan.com/show-r8m3/remote.html</b> and drive the show too; the newest press wins.</li>
         <li>Videos without a file show a placeholder card. Use <b>Load file</b> for a video on this laptop (the SDE on the day).</li>
       </ul>
-    </div>
+    </dialog>
   </main>
 </div>
 <script src="cues.js?v=13"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=3"></script>
-<script src="control.js?v=14"></script>
+<script src="control.js?v=20261224"></script>
 <script src="guide.js?v=3"></script>
 </body>
 </html>
