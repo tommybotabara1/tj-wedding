@@ -56,10 +56,34 @@ input{ width:100%; min-height:56px; padding:12px 18px; font:500 18px var(--sans)
 #plan text{ text-anchor:middle; fill:var(--moon); font:500 23px var(--sans); }
 #plan .t text{ font-weight:600; font-size:32px; transition:fill .5s var(--ease); } #plan .t text.v{ font-size:26px; }
 .t .top{ fill:#0d0907; stroke:var(--gold-light); stroke-width:2; } .t .ch{ fill:#6b5238; stroke:none; transition:fill .7s var(--ease); }
-#glow{ opacity:0; transition:opacity .9s var(--ease); } .picked #glow{ opacity:1; }
+#glow{ opacity:0; transition:opacity .9s var(--ease); } .picked #glow{ opacity:1; } .picked #plan.walking #glow{ opacity:0; }
 .t.me .top{ fill:url(#lan); stroke:#fff1a8; } .t.me .ch{ fill:#c9843c; } .t.me .ch.you{ fill:#fff; stroke:#ff9726; stroke-width:4; }
 #near .top{ fill:url(#lan); } #near .ch{ fill:#7a5b39; } #near .ch.you{ fill:#fff; stroke:#ff9726; stroke-width:2.5; } #near text{ text-anchor:middle; font:600 13px var(--sans); fill:#3a1709; } #plan .t.me text{ fill:#3a1709; }
 @media (prefers-reduced-motion:reduce){ *{ transition:none !important; } }
+
+#trail{ pointer-events:none; }
+#plan.walking .t.me .top{ fill:#0d0907; stroke:var(--gold-light); } #plan.walking .t.me text{ fill:var(--moon); } #plan.walking .t.me .ch:not(.you){ fill:#6b5238; } /* the table lights when the lanterns reach it */ #trail .way{ animation:way var(--walk) linear forwards; fill:none; stroke:#ff9726; stroke-width:15; stroke-opacity:.24; stroke-linecap:round; stroke-linejoin:round; }
+#trail .lamp{ fill:#ffe39a; stroke:#ff9726; stroke-width:2; animation:lamp .45s var(--ease) both; }
+@keyframes lamp{ from{ opacity:0; } }
+@keyframes way{ to{ stroke-dashoffset:0; } }
+#more h2{ font:500 29px/1.15 var(--serif); margin:44px 0 6px; padding:0 6px; text-wrap:balance; }
+#more .sub{ margin:0 0 12px; padding:0 6px; color:var(--moon-soft); font-size:15px; }
+#more ul{ list-style:none; margin:0; padding:0; }
+.links{ background:var(--paper); color:var(--ink); border-radius:14px; overflow:hidden; margin-top:14px !important; }
+.links a{ display:grid; grid-template-columns:1fr 18px; align-items:center; gap:2px 14px; min-height:72px; padding:13px 18px; color:inherit; text-decoration:none; }
+.links li + li a{ border-top:1px solid rgba(46,43,39,.12); }
+.links b{ font:600 23px/1.15 var(--serif); color:var(--rose-deep); } .links span{ grid-column:1; font-size:14px; line-height:1.4; color:var(--soft); }
+.links svg{ grid-column:2; grid-row:1 / span 2; width:18px; height:18px; stroke:var(--rose-deep); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.todo button{ display:grid; grid-template-columns:30px 1fr; gap:0 14px; width:100%; min-height:62px; align-items:center; padding:9px 6px; background:none; border:0; color:var(--moon); text-align:left; font:400 14px/1.4 var(--sans); cursor:pointer; }
+.todo svg{ width:28px; height:36px; } .todo svg path{ fill:#2a1c15; stroke:#8f7650; stroke-width:1.4; transition:fill .5s var(--ease),stroke .5s var(--ease); }
+.todo b{ display:block; font-weight:500; font-size:16px; } .todo span{ color:var(--moon-soft); }
+.todo [aria-pressed=true] svg{ filter:drop-shadow(0 0 7px rgba(var(--lan-glow),.75)); } .todo [aria-pressed=true] path{ fill:url(#lan); stroke:#fff1a8; }
+#sheet{ width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#0b0807; color:var(--moon); } #sheet[open]{ display:flex; flex-direction:column; }
+#sheet .bar{ flex:none; display:flex; justify-content:space-between; align-items:center; padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px 20px; } #sheet .bar p{ margin:0; font-size:14px; color:var(--moon-soft); }
+#sheet button{ margin-left:auto; min-height:44px; padding:0 20px; background:var(--paper); color:var(--ink); border:0; border-radius:12px; font:500 15px var(--sans); cursor:pointer; }
+#sheet .roll{ flex:1; overflow:auto; overscroll-behavior:contain; padding:0 8px 20px; } #sheet img{ display:block; width:100%; max-width:700px; height:auto; margin:0 auto; border-radius:4px; cursor:zoom-in; } #sheet .big img{ width:225%; max-width:none; cursor:zoom-out; }
+#mates{ margin:0; padding:0 6px; line-height:1.75; } #mates b{ font-weight:600; color:#ffd58a; }
+@media (prefers-reduced-motion:reduce){ #trail .lamp{ animation:none; } #trail .way{ animation-duration:1ms; } }
 </style>
 </head>
 <body>
@@ -76,7 +100,29 @@ input{ width:100%; min-height:56px; padding:12px 18px; font:500 18px var(--sans)
     <svg id="plan" viewBox="-8 -10 403 1276" role="img" aria-label="Map of Talisay Hall"></svg>
     <div id="found" tabindex="-1" hidden><h1 id="name"></h1><p id="table"></p><p id="seat"></p><p id="up">Stage</p><svg id="near" aria-hidden="true"></svg><button id="again">Search again</button></div>
   </div>
+<section id="more" hidden>
+<ul class="links">
+<li><a href="program.webp?v=1" data-sheet><b>Reception program</b><span>What happens tonight, part by part</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5"/></svg></a></li>
+<li><a href="el-you.webp?v=1" data-sheet="long"><b>EL YOU lyrics</b><span>The song we wrote. Sing along with us</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5"/></svg></a></li>
+<li><a href="/photos/"><b>Share your photos</b><span>Photos and videos, straight to us</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5"/></svg></a></li>
+<li><a href="/photos/card/"><b>Light the Lanterns</b><span>A photo game with a prize</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5"/></svg></a></li>
+</ul>
+<h2>Before the hall opens at 4:40</h2>
+<p class="sub">Tap each lantern to light it when you're done.</p>
+<ul class="todo">
+<li><button aria-pressed="false"><svg viewBox="0 0 28 36" aria-hidden="true"><path d="M7 5h14q4 11 0 22H7Q3 16 7 5ZM10 2h8v3h-8ZM10 27h8v4h-8Z"/></svg><span><b>Sign in</b>At the registration table</span></button></li>
+<li><button aria-pressed="false"><svg viewBox="0 0 28 36" aria-hidden="true"><path d="M7 5h14q4 11 0 22H7Q3 16 7 5ZM10 2h8v3h-8ZM10 27h8v4h-8Z"/></svg><span><b>Leave us a message</b>Write a note and drop it in the jar</span></button></li>
+<li><button aria-pressed="false"><svg viewBox="0 0 28 36" aria-hidden="true"><path d="M7 5h14q4 11 0 22H7Q3 16 7 5ZM10 2h8v3h-8ZM10 27h8v4h-8Z"/></svg><span><b>Enjoy the grazing table</b>On the covered walkway</span></button></li>
+<li><button aria-pressed="false"><svg viewBox="0 0 28 36" aria-hidden="true"><path d="M7 5h14q4 11 0 22H7Q3 16 7 5ZM10 2h8v3h-8ZM10 27h8v4h-8Z"/></svg><span><b>Get a coffee</b>Give your drink stub at the Brewery Station</span></button></li>
+<li><button aria-pressed="false"><svg viewBox="0 0 28 36" aria-hidden="true"><path d="M7 5h14q4 11 0 22H7Q3 16 7 5ZM10 2h8v3h-8ZM10 27h8v4h-8Z"/></svg><span><b>Take a photobooth photo</b>Trade your other stub for a keychain</span></button></li>
+<li><button aria-pressed="false"><svg viewBox="0 0 28 36" aria-hidden="true"><path d="M7 5h14q4 11 0 22H7Q3 16 7 5ZM10 2h8v3h-8ZM10 27h8v4h-8Z"/></svg><span><b>Take a mirror selfie</b>Tag it #ToMyJeyan</span></button></li>
+</ul>
+<h2>Who's at your table</h2>
+<p id="mates"></p>
+</section>
 </main>
+<!-- The actual program and the EL YOU sheet, made by tools/build_seat_sheets.py -->
+<dialog id="sheet" aria-label="Reception program"><div class="bar"><p>Tap the page to zoom</p><button>Close</button></div><div class="roll"><img alt=""></div></dialog>
 <script>
 // [name, table, seat]. Seats run clockwise: rounds from the stage side; VIP 1-8 down the right, 9-16 back up the left.
 const SEATS = /*seats:start*/[["Abigail Cayabyab-Fereras", "Table 3", 6], ["Ace Samson", "Table 6", 8], ["Adrian Florentino", "Table 5", 10], ["Adrianne Micaela Z. Manalaotao", "Table 5", 1], ["Agustina Francisco", "VIP 2", 14], ["Aimiel Reyes", "Table 2", 7], ["Aldrine R. Andres", "Table 6", 5], ["Alexis Fereras", "Table 3", 7], ["Alvin P. Botabara", "Table 1", 3], ["Analiza C. Chiapoco", "VIP 1", 4], ["Analiza Mae B. Aspra", "VIP 3", 9], ["Andrew Paul I. Montinola", "VIP 1", 3], ["Ann Jaymee Esparagoza", "Table 4", 2], ["Anthony Mark P. Botabara", "VIP 3", 7], ["Apple Castro-Samson", "Table 6", 9], ["Asuncion R. Mirabueno", "VIP 2", 4], ["Axl John R. Mirabueno", "VIP 2", 7], ["Ayk Diaz", "Table 3", 3], ["Bea Bianca B. Botabara", "Table 1", 2], ["Bea Patron Dimayuga", "Table 4", 4], ["Beatrice Andre Guerrero", "Table 2", 10], ["Benedicto L. Avila", "VIP 1", 11], ["Bernadette Yriarte Guijo", "Table 10", 2], ["Beth Mammuad", "Table 9", 4], ["Betlee T. Barraquias", "Table 2", 6], ["Bryle Raviz", "Table 8", 8], ["Carl Marlo Alexie Pagaran", "Table 6", 2], ["Carl Tristan A. Sarmiento", "Table 6", 6], ["Ceijas-Lyn Y. Tagana", "Table 3", 4], ["Cheryl Imelda V. Capinpin", "VIP 1", 6], ["Christian Dino V. Diñoso", "VIP 1", 8], ["Denise M. Beltran", "Table 9", 10], ["Denise Nicole Dela Cruz", "Table 7", 9], ["Denley Cyder A. Mirabueno", "VIP 3", 3], ["Dennis R. Mirabueno", "VIP 2", 6], ["Didi Rico", "Table 8", 3], ["Dimples Jenna S. Collera", "Table 3", 2], ["Donnabelle F. Aliwalas", "Table 5", 6], ["Ed Paul Santos", "Table 8", 2], ["Edgardo A. de Dios", "VIP 3", 6], ["Elaine M. Botabara", "VIP 2", 1], ["Ellwin Serge Panaglima", "Table 4", 8], ["Emalyn E. Lira", "VIP 1", 5], ["Ernesto Luis B. de Dios", "Table 1", 1], ["Eslyn Gonzales", "Table 10", 8], ["Estela San Jose", "Table 9", 1], ["Ethel S. Santillan", "VIP 1", 2], ["Eva A. Castronuevo", "Table 10", 10], ["Fr. Carlo Del Rosario", "VIP 2", 3], ["Francis Valencia", "Table 8", 1], ["Franco Emil B. de Dios", "VIP 3", 11], ["Gabriel Ventura", "Table 4", 6], ["Gemela Marian A. David", "Table 5", 3], ["Gene Marc Esparagoza", "Table 4", 3], ["George Suarez", "Table 8", 10], ["Godofredo P. Baja Jr.", "VIP 1", 9], ["Grace Chua-Mirabueno", "VIP 3", 4], ["Grace Frias", "Table 10", 9], ["Grace Rodriguez", "Table 9", 2], ["Haidee Melaine P. Manlapaz", "Table 5", 7], ["Hannah C. Santioque", "VIP 2", 10], ["Hazel Salinas", "Table 6", 10], ["Hershey Gonzales", "Table 7", 1], ["Jackie B. Botabara", "VIP 3", 8], ["Jade Calera", "Table 4", 1], ["Jade Frias", "Table 1", 4], ["Jaimini Jahaziel R. Bituaran", "Table 5", 8], ["Jan Bituaran", "Table 5", 9], ["Janelle E. Bantuan", "VIP 3", 12], ["Jason S. Deichmann", "Table 2", 8], ["Jasper Tan", "Table 1", 9], ["Jefferson Chan", "VIP 1", 16], ["Jephonie G. Lumansoy", "VIP 3", 13], ["Jerelene Joy DC. Halog", "Table 5", 5], ["Jo Sumalde", "Table 10", 7], ["Joana M. Diñoso", "VIP 1", 7], ["Joel M. Santioque", "VIP 2", 16], ["John Del Dimayuga", "Table 4", 5], ["Josett A. Romano", "Table 5", 4], ["Joshua De Jesus Austria", "VIP 1", 14], ["Joval C. Santioque", "VIP 2", 13], ["Joy Santiago", "Table 9", 3], ["Joymie Wong", "Table 2", 3], ["Juan Ambrocio Britanico (JA)", "Table 8", 6], ["Juan Gabriel Cuenco (Jiggy)", "Table 8", 4], ["Julia Cecilia A. Santos", "Table 5", 2], ["Julian Christopher A. Lopez", "Table 6", 3], ["Kamille Anne Panaglima", "Table 4", 9], ["Karen Balasan Austria", "VIP 1", 13], ["Kervy Aspra", "VIP 3", 10], ["Kiara Reyes", "Table 7", 6], ["Kista B. Flora", "Table 9", 9], ["Kristian Edison C. Flora", "Table 9", 8], ["Kyle Hyden Manalo", "Table 7", 2], ["Louie Avendaño", "Table 10", 3], ["Louis Montenegro", "Table 7", 8], ["Louise C. Litonjua", "Table 7", 10], ["Luz S. Avila", "VIP 1", 12], ["Ma. Dani Vi P. Edrad", "Table 6", 7], ["Mamerto I. Calma", "VIP 2", 9], ["Maria Alecsandra \"Alecs\" C. Tungol", "VIP 2", 12], ["Maria Ashley M. Perez", "Table 1", 7], ["Marielle Joy K. Serania", "Table 7", 4], ["Mark Jayson De Jesus", "Table 1", 10], ["Micca Ricka Raphaella T. Cantos", "Table 6", 4], ["Michael Ryan F. Somosot", "Table 2", 4], ["Michaela Sta. Rosa", "Table 3", 5], ["Michelle A. Alaras", "Table 6", 1], ["Mimi Pelle", "Table 10", 5], ["Nane Sunico", "Table 10", 4], ["Nelson Butch Perez Jr.", "Table 1", 8], ["Nina Ysabelle B. Botabara", "Table 1", 5], ["Nuki Tan", "Table 8", 5], ["Olivia C. Santioque", "VIP 2", 15], ["Paolo A. Macasaet", "Table 3", 8], ["Patrick M. Santillan", "VIP 1", 1], ["Patrick Soriano", "Table 4", 7], ["Paulo Luis B. Reyes", "Table 3", 1], ["Perry P. Camba", "Table 10", 1], ["Pierre Calma", "VIP 3", 16], ["Piolo G. Barletta", "Table 2", 9], ["Placida Romero", "Table 9", 5], ["Poleen Calma", "VIP 3", 15], ["Precious Loucille Cruz", "Table 7", 5], ["Raquel Reyes Mueller", "VIP 3", 1], ["Renato Sumalde", "Table 10", 6], ["René Ernst Tiefenauer Mueller", "VIP 3", 2], ["Rom D. Fronda Jr.", "VIP 2", 11], ["Romuel D. Balingbing", "Table 8", 9], ["Rona Ramos", "Table 9", 6], ["Ronulfo I. Calma", "VIP 2", 8], ["Rosa Maria Q. Gonzales", "VIP 1", 10], ["Seansean B. Aspra", "Table 1", 6], ["Shandler Ann Mary Ramos", "Table 9", 7], ["Sharm Lee", "Table 8", 7], ["Sheila Mae Chan", "VIP 1", 15], ["Shekinah De Guzman", "Table 7", 7], ["Sherwin Bernardino", "Table 4", 10], ["Sherwin Tommy P. Botabara", "VIP 2", 2], ["Sheryl Ann B. de Dios", "VIP 3", 5], ["Teddy M. Botabara", "VIP 2", 5], ["Travis Keinn T. Climacosa", "Table 2", 1], ["Troy Ablaza", "Table 3", 10], ["Vanessa Laureen A. Trinidad", "Table 7", 3], ["Vaunn C. Maribao", "Table 2", 2], ["Voltaire Joseph Villareal", "VIP 3", 14], ["Xandra Lingat", "Table 2", 5], ["Zynel Torrigue", "Table 3", 9]]/*seats:end*/;
@@ -107,7 +153,7 @@ for (const [t,[x,y]] of Object.entries(VIP)) h += `<g class="t" data-t="${t}">`
   + `<rect class="top" x="${x-16}" y="${y-86}" width="32" height="172"/>${tx(x+9.5,y,t,1,'v')}</g>`;
 for (const [t,[x,y]] of Object.entries(RND)) h += `<g class="t" data-t="Table ${t}">`
   + chairs(0,x,y) + `<circle class="top" cx="${x}" cy="${y}" r="31"/>${tx(x,y+11.5,t)}</g>`;
-$('plan').innerHTML = h;
+$('plan').innerHTML = h + '<g id="trail"></g>';
 
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function search(){
@@ -123,9 +169,12 @@ function search(){
   }
   if (!hits.length) $('msg').textContent = 'No match. Try only your first name or only your last name, or ask our coordinators.';
 }
+let arrive;
 function show(s){
+  $('more').hidden = !s; $('trail').textContent = '';
   $('find').hidden = !!s; $('found').hidden = !s;
-  $('card').classList.toggle('picked', !!s);
+  clearTimeout(arrive); $('card').classList.toggle('picked', !!s); $('plan').classList.toggle('walking', !!s);
+  try { s ? sessionStorage.setItem('tj-seat', s[0]) : sessionStorage.removeItem('tj-seat'); } catch (e) {}
   document.querySelectorAll('.t').forEach(e => e.classList.toggle('me', !!s && e.dataset.t === s[1]));
   if (s) { $('name').textContent = s[0]; const [k,n] = s[1].split(' '), b = document.createElement('b'); b.textContent = n; $('table').replaceChildren(k + ' ', b); $('card').hidden = false;
     const v = VIP[s[1]], [x,y] = v || RND[n]; for (const [a,z] of Object.entries({cx:x, cy:y, rx:v ? 92 : 106, ry:v ? 152 : 106})) $('glow').setAttribute(a,z);
@@ -137,10 +186,79 @@ function show(s){
     $('near').innerHTML = chairs(v,0,0) + (v ? `<rect class="top" x="-16" y="-86" width="32" height="172"/>` : `<circle class="top" r="30"/>`);
     const c = $('near').querySelectorAll('.ch')[i]; c.classList.add('you'); c.setAttribute('r', v ? 10.5 : 11.5); $('near').append(c);
     $('near').insertAdjacentHTML('beforeend', `<text x="${c.getAttribute('cx')}" y="${+c.getAttribute('cy')+4}" style="font-size:${v ? 12 : 13}px">${s[2]}</text>`);
-    $('plan').setAttribute('aria-label', `Map of Talisay Hall with ${s[1]} lit`); $('found').focus({preventScroll:true}); scrollTo(0,0); }
+    $('plan').setAttribute('aria-label', `Map of Talisay Hall with ${s[1]} lit`); mates(s);
+    const ms = light(walk([+you.getAttribute('cx'), +you.getAttribute('cy')])); arrive = setTimeout(() => $('plan').classList.remove('walking'), matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : ms);
+    document.querySelectorAll('[data-sheet]').forEach(a => { new Image().src = a.href; }); // ready before the hall's signal gets busy
+    $('found').focus({preventScroll:true}); scrollTo(0,0); }
   else { $('q').value = ''; search(); $('q').focus(); }
 }
+
+/* The walk from the entrance to the chair: cheapest way over a 5-unit grid that goes around tables, chairs and walls */
+const G = 5, GW = 70, GH = 252;
+const RECTS = [[88,36,174,131],[160,1086,90,60],[2,654,28,140],[2,1010,28,84],[311,184,40,68],[327,363,24,33],[311,781,40,66],[291,45,30,30],[266,122,70,36]];
+const STAIRS = [[251,1035],[270,1066],[281,1100],[279,1125],[250,1160],[216,1157],[186,1200],[290,1228],[330,1190],[330,1035]];
+const inPoly = (x,y,p) => { let c = false; for (let i=0,j=p.length-1; i<p.length; j=i++) if ((p[i][1]>y) !== (p[j][1]>y) && x < (p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0]) c = !c; return c; };
+const COST = Array.from({length:GW*GH}, (_,k) => { const x = (k%GW)*G+2.5, y = Math.floor(k/GW)*G+2.5; let c = 1;
+  if (y > 1168+x*.253 && !(x > 34 && x < 82)) return 0;
+  if (inPoly(x,y,STAIRS)) return 0;
+  for (const [a,b,w,h] of RECTS) { if (x>a && x<a+w && y>b && y<b+h) return 0; if (x>a-9 && x<a+w+9 && y>b-9 && y<b+h+9) c = Math.max(c,3); }
+  if (x < 9 || x > 341) c = 3;
+  if (x > 236 && y > 1010 && y < 1036) c = 14; // too tight between Table 10 and the stairs
+  if (x>88 && x<262 && y>193 && y<367) c = Math.max(c,1.3);
+  for (const [a,b] of Object.values(RND)) { const d = Math.hypot(x-a,y-b); if (d < 33) return 0; if (d < 51) c = Math.max(c,14); else if (d < 60) c = Math.max(c,2); }
+  for (const [a,b] of Object.values(VIP)) { const u = Math.abs(x-a), v = Math.abs(y-b); if (u < 17 && v < 88) return 0; if (u < 33 && v < 85) c = Math.max(c,14); else if (u < 40 && v < 96) c = Math.max(c,2); }
+  return c; });
+const costAt = (x,y) => COST[Math.floor(y/G)*GW+Math.floor(x/G)] || 0;
+function lineCost(a,b){ const d = Math.hypot(b[0]-a[0],b[1]-a[1]), n = Math.ceil(d/2.5); let s = 0; for (let i=0;i<=n;i++){ const c = costAt(a[0]+(b[0]-a[0])*i/n, a[1]+(b[1]-a[1])*i/n); if (!c) return Infinity; s += c; } return s*d/(n+1); }
+function walk(to){
+  const cell = (x,y) => Math.floor(y/G)*GW+Math.floor(x/G), pt = k => [(k%GW)*G+2.5, Math.floor(k/GW)*G+2.5];
+  const s = cell(58,1178), e = cell(...to), dist = new Float64Array(GW*GH).fill(Infinity), prev = new Int32Array(GW*GH).fill(-1), done = new Uint8Array(GW*GH);
+  const buckets = [[s]]; dist[s] = 0;
+  for (let q=0; q<buckets.length; q++) for (const k of buckets[q] || []) { if (done[k]) continue; done[k] = 1; if (k === e) { q = 1e9; break; }
+    const x = k%GW, y = Math.floor(k/GW);
+    for (let dy=-1;dy<2;dy++) for (let dx=-1;dx<2;dx++) { const X=x+dx, Y=y+dy; if ((!dx&&!dy)||X<0||Y<0||X>=GW||Y>=GH) continue; const n = Y*GW+X; if (!COST[n]||done[n]) continue;
+      const d = dist[k]+(dx&&dy?1.414:1)*(COST[n]+COST[k])/2; if (d < dist[n]-1e-9) { dist[n] = d; prev[n] = k; const b = Math.floor(d*4)+(Math.floor(d*4)<=q?1:0); (buckets[b] = buckets[b] || []).push(n); } } }
+  const pts = [to]; for (let k = prev[e]; k > -1; k = prev[k]) pts.unshift(pt(k));
+  const out = [pts[0]]; let i = 0; // pull the string tight where it stays as clear
+  while (i < pts.length-1) { let j = pts.length-1; for (; j > i+1; j--) { let c = 0; for (let m=i;m<j;m++) c += lineCost(pts[m],pts[m+1]); if (lineCost(pts[i],pts[j]) <= c*1.03) break; } out.push(pts[j]); i = j; }
+  return [[66,1216],...out];
+}
+function light(p){
+  let d = `M${p[0]}`; // round the corners
+  for (let i=1;i<p.length-1;i++) { const [a,b,c] = [p[i-1],p[i],p[i+1]], t = (u,v) => { const L = Math.hypot(v[0]-u[0],v[1]-u[1]), r = Math.min(26,L/2)/L; return [u[0]+(v[0]-u[0])*r,u[1]+(v[1]-u[1])*r]; }; d += `L${t(b,a)}Q${b} ${t(b,c)}`; }
+  d += `L${p[p.length-1]}`;
+  $('trail').innerHTML = `<path class="way" d="${d}"/>`;
+  const w = $('trail').firstChild, len = w.getTotalLength(), n = Math.round((len-20)/19);
+  w.style.strokeDasharray = w.style.strokeDashoffset = len; w.style.setProperty('--walk', `${n*45}ms`);
+  let o = ''; for (let i=0;i<=n;i++) { const q = w.getPointAtLength((len-20)*i/n); o += `<circle class="lamp" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="4.6" style="animation-delay:${i*45}ms"/>`; }
+  $('trail').insertAdjacentHTML('beforeend', o);
+  return n*45;
+}
+function mates(s){
+  const all = SEATS.filter(x => x[1] === s[1]), v = s[1].startsWith('VIP'), n = s[2], N = all.length;
+  const by = v ? [n-1,n+1].filter(k => k > 0 && k <= 16 && (k > 8) === (n > 8)) : [(n+8)%10+1, n%10+1];
+  const near = all.filter(x => by.includes(x[2])), rest = all.filter(x => x[2] !== n && !by.includes(x[2])).sort((a,b) => a[2]-b[2]);
+  const m = $('mates'), b = document.createElement('b'); b.textContent = near.map(x => x[0]).join(' and ');
+  m.replaceChildren('Beside you: ', b, document.createElement('br'), 'Also here: ' + rest.map(x => x[0]).join(', '));
+}
+// The program and the lyrics open over the page. The phone's Back button closes them too.
+const dlg = $('sheet'), roll = dlg.querySelector('.roll'), pic = dlg.querySelector('img');
+document.querySelectorAll('[data-sheet]').forEach(a => a.onclick = e => {
+  if (!dlg.showModal) return; // older phones just open the picture
+  e.preventDefault(); const name = a.querySelector('b').textContent;
+  roll.classList.remove('big'); pic.src = a.href; pic.alt = name; dlg.setAttribute('aria-label', name); dlg.querySelector('p').hidden = a.dataset.sheet === 'long';
+  dlg.showModal(); roll.scrollTo(0,0); document.documentElement.style.overflow = 'hidden'; history.pushState({sheet:1}, '');
+});
+dlg.onclose = () => { document.documentElement.style.overflow = ''; if (history.state && history.state.sheet) history.back(); };
+dlg.querySelector('button').onclick = () => dlg.close();
+addEventListener('popstate', () => { if (dlg.open) dlg.close(); });
+pic.onclick = e => { const b = pic.getBoundingClientRect(), fx = (e.clientX-b.left)/b.width, fy = (e.clientY-b.top)/b.height; roll.classList.toggle('big'); roll.scrollTo(pic.offsetWidth*fx-roll.clientWidth/2, pic.offsetHeight*fy-roll.clientHeight/2); };
+// The lanterns stay lit on this phone
+let lit = []; try { lit = JSON.parse(localStorage.getItem('tj-lit')) || []; } catch (e) {}
+document.querySelectorAll('.todo button').forEach((b,i) => { b.setAttribute('aria-pressed', lit.includes(i)); b.onclick = () => { lit = lit.includes(i) ? lit.filter(x => x !== i) : [...lit,i]; b.setAttribute('aria-pressed', lit.includes(i)); try { localStorage.setItem('tj-lit', JSON.stringify(lit)); } catch (e) {} }; });
 $('q').oninput = search; $('again').onclick = () => show(null);
+// Coming back from the photo page: same seat, no need to search again
+try { const n = sessionStorage.getItem('tj-seat'), was = n && SEATS.find(x => x[0] === n); if (was) show(was); } catch (e) {}
 </script>
 </body>
 </html>
