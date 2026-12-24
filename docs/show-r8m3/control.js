@@ -42,7 +42,7 @@
     state = S.clamp(st);
     stateAt = Math.max(Date.now(), stateAt + 1);
     save();
-    send({ type: 'state', state, at: stateAt });
+    send({ type: 'state', state, at: stateAt, videoVolume: +$('vvol').value });
     paint();
   }
   S.on((msg, source) => {
@@ -54,7 +54,7 @@
       paint();
     } else if (msg.type === 'hello' && !msg.preview) {
       lastHello = Date.now();
-      send({ type: 'state', state, at: stateAt });
+      send({ type: 'state', state, at: stateAt, videoVolume: +$('vvol').value });
       Object.keys(files).forEach(id => S.post([screenWin], { type: 'file', id, file: files[id] }, { noBC: !screenWin }));
       conn();
     } else if (msg.type === 'hello' && msg.preview) {
@@ -374,7 +374,7 @@
     const c = CUES[state.i];
     const video = c.kind === 'video' && vs && vs.id === c.id ? { id: vs.id, t: vs.t || 0, d: vs.d || 0, paused: !!vs.paused, ended: !!vs.ended, err: !!vs.err, vol: +$('vvol').value } : null;
     const music = mList && mIdx >= 0 ? { title: mList[mIdx].t, paused: au.paused, t: au.currentTime || 0, d: au.duration || 0, err: mErr, vol: mVol, blocked: mBlocked && au.paused } : null;
-    return { type: 'state', state, at: stateAt, cue: { id: c.id, sn: c.sn, label: c.label, n: CUES.length }, video, music, screen: !!((screenWin && !screenWin.closed) || Date.now() - lastHello < 4000) };
+    return { type: 'state', state, at: stateAt, cue: { id: c.id, sn: c.sn, label: c.label, n: CUES.length }, video, music, levels: { music: mVol, video: +$('vvol').value }, screen: !!((screenWin && !screenWin.closed) || Date.now() - lastHello < 4000) };
   }
   // Sends when something a phone shows has changed (or always, with force); progress rides the 2 s tick.
   function rsend(force) {
@@ -382,7 +382,7 @@
     const m = rsnap();
     // While something plays, its progress rides the 2 s tick; while paused, a seek must still reach the phones.
     const still = (x) => x.paused || x.ended ? Math.round(x.t) : -1;
-    const key = JSON.stringify([m.state, m.video && [m.video.id, m.video.paused, m.video.ended, m.video.err, m.video.vol, !!m.video.d, still(m.video)], m.music && [m.music.title, m.music.paused, m.music.err, m.music.vol, m.music.blocked, !!m.music.d, still(m.music)], m.screen]);
+    const key = JSON.stringify([m.state, m.levels, m.video && [m.video.id, m.video.paused, m.video.ended, m.video.err, m.video.vol, !!m.video.d, still(m.video)], m.music && [m.music.title, m.music.paused, m.music.err, m.music.vol, m.music.blocked, !!m.music.d, still(m.music)], m.screen]);
     if (!force && key === rLast) return;
     rLast = key;
     try { rws.send(JSON.stringify(m)); } catch (e) {}
@@ -396,7 +396,13 @@
     }
     else if (m.cmd === 'black') go(Object.assign({}, state, { black: !state.black }));
     else if (m.cmd === 'mono') go(Object.assign({}, state, { mono: !state.mono }));
-    else if (m.cmd === 'quick') {
+    else if (m.cmd === 'volume') {
+      if (!['video','music'].includes(m.media) || !Number.isFinite(m.level) || m.level < 0 || m.level > 1) return;
+      const slider = $(m.media[0] + 'vol');
+      slider.value = m.level;
+      slider.dispatchEvent(new Event('input'));
+      return;
+    } else if (m.cmd === 'quick') {
       const song = window.TJ_BEDS[m.index];
       if (!song) return;
       playSong([song], 0);

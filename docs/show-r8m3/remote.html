@@ -84,6 +84,9 @@ button:has(>.symbol){display:inline-flex;align-items:center;justify-content:cent
 .beds .b:first-child{grid-column:1/-1;flex-direction:row;gap:10px}
 .beds small{color:var(--gold);font-variant-numeric:tabular-nums}
 .beds [aria-pressed=true] small{color:inherit}
+.level{display:grid;grid-template-columns:auto minmax(0,1fr) 42px;align-items:center;gap:10px;margin-top:9px;font-size:13px;color:var(--soft)}
+.level input{width:100%;height:40px;margin:0;accent-color:var(--gold);touch-action:pan-y;cursor:pointer}
+.level output{font-variant-numeric:tabular-nums;text-align:right;color:var(--moon)}
 </style>
 <link rel="stylesheet" href="guide.css?v=3">
 </head>
@@ -95,7 +98,7 @@ button:has(>.symbol){display:inline-flex;align-items:center;justify-content:cent
 <script src="cues.js?v=13"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=3"></script>
-<script src="remote.js?v=4"></script>
+<script src="remote.js?v=5"></script>
 <script src="guide.js?v=5"></script>
 </body>
 </html>

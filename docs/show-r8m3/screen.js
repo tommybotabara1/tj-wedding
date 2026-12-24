@@ -130,7 +130,8 @@
 
   // ---- video files loaded from the control page ----------------------------
   const fileURL = {};
-  let video = null, videoCue = null, statusTimer = null;
+  let videoVolume = 1;
+  let video = null; videoCue = null, statusTimer = null;
   function reportVideo() {
     if (PREVIEW) return;
     const v = video;
@@ -212,7 +213,7 @@
       }
       case 'video': {
         s = el('div', 'slide video-slide'); targetEnergy = 0.2;
-        const v = el('video'); v.playsInline = true; v.preload = 'auto'; v.muted = PREVIEW;
+        const v = el('video'); v.playsInline = true; v.preload = 'auto'; v.muted = PREVIEW; v.volume = videoVolume;
         const src = fileURL[c.id] || c.src;
         const ph = el('div', 'ph');
         ph.appendChild(el('p', 'kicker', 'AVP placeholder'));
@@ -342,6 +343,7 @@
       const at = msg.at || 0;
       if (at < stateAt) return;
       stateAt = at;
+      if (Number.isFinite(msg.videoVolume)) videoVolume = msg.videoVolume;
       render(msg.state);
     } else if (msg.type === 'video' && video) {
       if (PREVIEW && msg.cmd !== 'pause' && msg.cmd !== 'seek' && msg.cmd !== 'restart' && msg.cmd !== 'play') return;
@@ -353,7 +355,7 @@
         video.style.opacity = '1';
         video.currentTime = Math.max(0, msg.t);
       }
-      if (msg.cmd === 'volume' && !PREVIEW) video.volume = msg.v;
+      if (msg.cmd === 'volume' && !PREVIEW) video.volume = videoVolume = msg.v;
       reportVideo();
     } else if (msg.type === 'file') {
       if (fileURL[msg.id]) URL.revokeObjectURL(fileURL[msg.id]);

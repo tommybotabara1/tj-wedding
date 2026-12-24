@@ -30,6 +30,9 @@ function command(msg) {
     case 'go': return int(msg.i) && int(msg.step) && (msg.id === undefined || (typeof msg.id === 'string' && /^[a-z0-9-]{1,40}$/.test(msg.id))) ? { cmd: 'go', i: msg.i, step: msg.step, ...(msg.id ? { id: msg.id } : {}) } : null;
     case 'quick':
       return int(msg.index) && msg.index < 5 ? { cmd: 'quick', index: msg.index } : null;
+    case 'volume':
+      if (!['music','video'].includes(msg.media) || !Number.isFinite(msg.level) || msg.level < 0 || msg.level > 1) return null;
+      return { cmd: 'volume', media: msg.media, level: Math.round(msg.level * 20) / 20 };
     case 'seek':
       if (!['video','music'].includes(msg.media) || !Number.isFinite(msg.t) || msg.t < 0 ||
           typeof msg.track !== 'string' || !msg.track || msg.track.length > 256) return null;
@@ -84,7 +87,7 @@ export class ShowRelay extends DurableObject {
     if (msg.type === 'ping') { send(ws, { type: 'pong' }); return; }
 
     if (me.role === 'laptop' && msg.type === 'state' && msg.state && typeof msg.state === 'object') {
-      const snap = { state: msg.state, at: Number(msg.at) || 0, video: msg.video || null, music: msg.music || null, seenAt: Date.now() };
+      const snap = { state: msg.state, at: Number(msg.at) || 0, video: msg.video || null, music: msg.music || null, levels: msg.levels || null, seenAt: Date.now() };
       await this.ctx.storage.put('snap', snap);
       for (const p of this.sockets('remote')) send(p, { type: 'state', ...snap });
       return;

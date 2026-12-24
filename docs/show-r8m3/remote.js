@@ -110,6 +110,35 @@
 
   // Progress moves on between the laptop's 2 s updates.
   const live = (x) => x ? Math.min(x.d || Infinity, (x.t || 0) + (!x.paused && !x.ended && !x.err ? (Date.now() - snapGot) / 1000 : 0)) : 0;
+  function volumeControl(media) {
+    const id = media[0] + 'vol';
+    return '<div class="level"><label for="' + id + '">Volume</label>' +
+      '<input class="volume" type="range" min="0" max="1" step="0.05" disabled id="' + id +
+      '" data-media="' + media + '" aria-label="' + media + ' volume"><output for="' + id + '"></output></div>';
+  }
+  function showLevel(slider) {
+    const text = Math.round(slider.valueAsNumber * 100) + '%';
+    slider.nextElementSibling.textContent = text;
+    slider.setAttribute('aria-valuetext', text);
+  }
+  // Send live changes at most ten times per second, plus the final position.
+  const lastLevel = new Map();
+  function adjustLevel(slider, final) {
+    const media = slider.dataset.media;
+    showLevel(slider);
+    if (slider.disabled || !ready()) return;
+    const previous = lastLevel.get(media);
+    if (!final && previous && performance.now() - previous.at < 100) return;
+    if (final && previous?.slider === slider && previous.level === slider.valueAsNumber) return;
+    lastLevel.set(media, {at:performance.now(), slider, level:slider.valueAsNumber});
+    cmd({cmd:'volume', media, level:slider.valueAsNumber});
+  }
+  document.addEventListener('input', ({target}) => {
+    if (target.matches('.volume')) adjustLevel(target, false);
+  });
+  document.addEventListener('change', ({target}) => {
+    if (target.matches('.volume')) adjustLevel(target, true);
+  });
   function timeline(media, track) {
     return '<input type="range" class="timeline" disabled min="0" max="1" step="0.1" value="0" id="' + media[0] + 'bar" aria-label="Seek in ' + media + '" data-media="' + media + '" data-track="' + esc(track) + '">';
   }
@@ -120,8 +149,8 @@
     const state = !v ? (snap.screen === false ? 'Screen window not open on the laptop' : 'Loading…') : v.err ? 'No video file (placeholder showing)' : v.ended ? 'Ended' : v.paused ? 'Paused' : 'Playing';
     return '<div class="card"><div class="label">Video on the LED</div>' + timeline('video', v?.id || '') + '<div class="time"><span>' + esc(state) + '</span><span id="vtime"></span></div>' +
       '<div class="row">' + btn(v && !v.paused && !v.ended ? 'Pause' : 'Play', { do: 'video', arg: v && !v.paused && !v.ended ? 'pause' : 'play' }) + btn('Restart', { do: 'video', arg: 'restart' }) + '</div>' +
-      '<div class="row">' + btn('− 10 s', { do: 'video', arg: 'back' }) + btn('+ 10 s', { do: 'video', arg: 'fwd' }) + btn('Vol −', { do: 'video', arg: 'voldown' }) + btn('Vol +', { do: 'video', arg: 'volup' }) + '</div>' +
-      (v ? '<div class="muted" style="margin-top:6px">Video volume ' + Math.round((v.vol == null ? 1 : v.vol) * 100) + '%</div>' : '') + '</div>';
+      '<div class="row">' + btn('− 10 s', { do: 'video', arg: 'back' }) + btn('+ 10 s', { do: 'video', arg: 'fwd' }) + '</div>' +
+      volumeControl('video') + '</div>';
   }
   function musicCard(st) {
     const m = snap.music, list = same() ? CUES[st.i].music : null;
@@ -131,13 +160,13 @@
         return btn(title, {do:'quick',arg:i,pressed: m && !m.paused && !m.err && m.title === song.t})
           .replace('</button>', '<small>' + esc(duration) + '</small></button>');
       }).join('') + '</div>';
-    if (!m && !list) return beds + '<div class="muted">Tap a cue to play it on the laptop.</div></div>';
+    if (!m && !list) return beds + '<div class="muted">Tap a cue to play it on the laptop.</div>' + volumeControl('music') + '</div>';
     const playing = m && !m.paused && !m.err;
     const line = m ? (m.err ? 'Song file missing on the laptop: ' + m.title : m.blocked ? 'The laptop\'s browser blocked the sound. Someone at the booth must click the show control page once, then press Play again.' : (m.paused ? 'Paused: ' : 'Playing: ') + m.title) : 'Nothing playing yet';
     return beds + '<div class="label">Music (from the laptop)</div><div>' + esc(line) + '</div>' +
-      (m ? timeline('music', m.title) + '<div class="time"><span>Volume ' + Math.round(m.vol * 100) + '%</span><span id="mtime"></span></div>' : '') +
+      (m ? timeline('music', m.title) + '<div class="time"><span>Playback</span><span id="mtime"></span></div>' : '') +
       '<div class="row">' + btn(playing ? 'Pause' : 'Play', { do: 'music', arg: playing ? 'pause' : 'play' }) + btn('Next song', { do: 'music', arg: 'next' }) + btn('Fade out', { do: 'music', arg: 'fade' }) + '</div>' +
-      '<div class="row">' + btn('Vol −', { do: 'music', arg: 'voldown' }) + btn('Vol +', { do: 'music', arg: 'volup' }) + '</div></div>';
+      volumeControl('music') + '</div>';
   }
   function status() {
     const ok = ready();
@@ -180,7 +209,7 @@
   function draw() {
     if (!pw || !name) { if (drawn !== 'gate:' + gateMsg) { drawn = 'gate:' + gateMsg; gate(); } return; }
     const st = snap && snap.state ? S.clamp(snap.state) : null;
-    const sig = JSON.stringify([ui, open, laptops, snap && [snap.state, snap.video && [snap.video.id, snap.video.paused, snap.video.ended, snap.video.err, snap.video.vol], snap.music && [snap.music.title, snap.music.paused, snap.music.err, snap.music.vol, snap.music.blocked], snap.screen], name, ready() ? 0 : Math.floor((Date.now() - snapGot) / 60000)]);
+    const sig = JSON.stringify([ui, open, laptops, snap && [snap.state, snap.video && [snap.video.id, snap.video.paused, snap.video.ended, snap.video.err], snap.music && [snap.music.title, snap.music.paused, snap.music.err, snap.music.blocked], snap.screen], name, ready() ? 0 : Math.floor((Date.now() - snapGot) / 60000)]);
     if (sig === drawn) return tick();
     drawn = sig;
     const scroll = $('cuelist') ? window.scrollY : null;
@@ -209,6 +238,15 @@
     if (!snap) return;
     for (const media of ['music','video']) {
       const bar = $(media[0] + 'bar'), track = snap[media];
+      const slider = $(media[0] + 'vol');
+      if (slider) {
+        const level = snap.levels?.[media] ?? track?.vol;
+        slider.disabled = !ready() || !Number.isFinite(level);
+        if (!slider.matches(':active') && Number.isFinite(level)) {
+          slider.value = level;
+          showLevel(slider);
+        }
+      }
       if (!bar || !track) continue;
       bar.disabled = !ready() || !track.d || !!track.err;
       if (bar.matches(':active') || bar.dataset.dragging) continue;
