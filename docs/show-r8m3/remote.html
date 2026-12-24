@@ -84,9 +84,12 @@ button:has(>.symbol){display:inline-flex;align-items:center;justify-content:cent
 .beds .b:first-child{grid-column:1/-1;flex-direction:row;gap:10px}
 .beds small{color:var(--gold);font-variant-numeric:tabular-nums}
 .beds [aria-pressed=true] small{color:inherit}
-.level{display:grid;grid-template-columns:auto minmax(0,1fr) 42px;align-items:center;gap:10px;margin-top:9px;font-size:13px;color:var(--soft)}
+.level{display:grid;grid-template-columns:auto minmax(0,1fr) 35px auto;align-items:center;gap:6px;margin-top:9px;font-size:13px;color:var(--soft)}
 .level input{width:100%;height:40px;margin:0;accent-color:var(--gold);touch-action:pan-y;cursor:pointer}
 .level output{font-variant-numeric:tabular-nums;text-align:right;color:var(--moon)}
+
+button.soundSwitch{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:42px;min-width:83px;padding:4px 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);color:var(--moon);font-size:12px;letter-spacing:normal;text-transform:none}
+button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-color:#efb0a6}
 </style>
 <link rel="stylesheet" href="guide.css?v=3">
 </head>
@@ -94,11 +97,11 @@ button:has(>.symbol){display:inline-flex;align-items:center;justify-content:cent
 <div id="app"><p class="muted">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <noscript><p>This page needs JavaScript.</p></noscript>
-<script src="icons.js?v=1"></script>
+<script src="icons.js?v=2"></script>
 <script src="cues.js?v=13"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=3"></script>
-<script src="remote.js?v=5"></script>
+<script src="remote.js?v=6"></script>
 <script src="guide.js?v=5"></script>
 </body>
 </html>

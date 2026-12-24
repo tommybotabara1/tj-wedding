@@ -54,7 +54,7 @@ async function open(relay, { role = 'remote', password = ADMIN, name = 'P' + (++
   return c;
 }
 
-const STATE = { levels: { music: 0.8, video: 1 }, state: { i: 14, step: 0, black: false, mono: false }, at: 1000, video: null, music: { title: 'Palagi', paused: false, t: 12, d: 200, err: false, vol: 0.8 } };
+const STATE = { levels: { music: 0.8, video: 1, musicMuted: true, videoMuted: false }, state: { i: 14, step: 0, black: false, mono: false }, at: 1000, video: null, music: { title: 'Palagi', paused: false, t: 12, d: 200, err: false, vol: 0.8 } };
 
 describe('show relay', () => {
   it('a wrong password closes the socket with 4003', async () => {
@@ -83,6 +83,19 @@ describe('show relay', () => {
     expect(typeof got.seenAt).toBe('number');
     const p2 = await open('r3');
     expect(await p2.next('state', (m) => m.state)).toMatchObject(STATE);
+  });
+
+  it('relays explicit mute states for music and video only', async () => {
+    const lap = await open('mute', { role: 'laptop' });
+    const phone = await open('mute', { name: 'Test' });
+    phone.send({ type:'cmd', cmd:'mute', media:'other', muted:true });
+    phone.send({ type:'cmd', cmd:'mute', media:'music', muted:'false' });
+    for (const media of ['music','video']) for (const muted of [true,false]) {
+      const start = lap.msgs.length;
+      const message = { type:'cmd', cmd:'mute', media, muted };
+      phone.send({ ...message, extra:true });
+      expect(await lap.next('cmd', () => true, start)).toEqual({ ...message, by:'Test' });
+    }
   });
 
   it('relays only bounded numeric volume commands for music and video', async () => {

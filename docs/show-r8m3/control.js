@@ -12,6 +12,7 @@
   try { const s = JSON.parse(localStorage.getItem('tj-show-state') || 'null'); if (s) state = S.clamp(s); stateAt = +localStorage.getItem('tj-show-at') || 0; } catch (e) {}
   function save() { try { localStorage.setItem('tj-show-state', JSON.stringify(state)); localStorage.setItem('tj-show-at', String(stateAt)); } catch (e) {} }
   const files = {}; // cue id -> File
+  let videoMuted = false;
   let pendingVideoSeek = null;
   let vs = null;    // last video status from the screen
 
@@ -42,7 +43,7 @@
     state = S.clamp(st);
     stateAt = Math.max(Date.now(), stateAt + 1);
     save();
-    send({ type: 'state', state, at: stateAt, videoVolume: +$('vvol').value });
+    send({ type: 'state', state, at: stateAt, videoMuted, videoVolume: +$('vvol').value });
     paint();
   }
   S.on((msg, source) => {
@@ -54,7 +55,7 @@
       paint();
     } else if (msg.type === 'hello' && !msg.preview) {
       lastHello = Date.now();
-      send({ type: 'state', state, at: stateAt, videoVolume: +$('vvol').value });
+      send({ type: 'state', state, at: stateAt, videoMuted, videoVolume: +$('vvol').value });
       Object.keys(files).forEach(id => S.post([screenWin], { type: 'file', id, file: files[id] }, { noBC: !screenWin }));
       conn();
     } else if (msg.type === 'hello' && msg.preview) {
@@ -163,7 +164,7 @@
   });
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || document.querySelector('#guide[open]')) return;
-    if (['guideButton', 'runButton'].includes(e.target.id) && [' ', 'Enter'].includes(e.key)) return;
+    if (['guideButton', 'runButton', 'mmute', 'vmute'].includes(e.target.id) && [' ', 'Enter'].includes(e.key)) return;
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(S.next(state)); }
     else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(S.prev(state)); }
     else if (e.key === 'b' || e.key === 'B' || e.key === '.') go(Object.assign({}, state, { black: !state.black }));
@@ -178,6 +179,20 @@
   // operator pauses or fades it, so the dinner playlist can run under the photo wall and the
   // next cue. Song files live in media/music/ (offline pack only) or are loaded by hand.
   const au = new Audio(); au.preload = 'auto';
+  function setMute(media, muted) {
+    if (media === 'music') au.muted = muted;
+    else {
+      videoMuted = muted;
+      vcmd('mute', { muted });
+    }
+    paintMute($(media[0] + 'mute'), media, muted);
+    rsend(true);
+  }
+  for (const media of ['music', 'video']) {
+    const button = $(media[0] + 'mute');
+    paintMute(button, media, false);
+    button.onclick = () => setMute(media, media === 'music' ? !au.muted : !videoMuted);
+  }
   let mList = null, mIdx = -1, mSel = 0, mVol = 0.8, fadeT = null, mErr = false;
   const songURL = {}; // file path -> object URL of a song loaded by hand
   const quickPaths = new Set(window.TJ_BEDS.map(song => song.f));
@@ -374,7 +389,7 @@
     const c = CUES[state.i];
     const video = c.kind === 'video' && vs && vs.id === c.id ? { id: vs.id, t: vs.t || 0, d: vs.d || 0, paused: !!vs.paused, ended: !!vs.ended, err: !!vs.err, vol: +$('vvol').value } : null;
     const music = mList && mIdx >= 0 ? { title: mList[mIdx].t, paused: au.paused, t: au.currentTime || 0, d: au.duration || 0, err: mErr, vol: mVol, blocked: mBlocked && au.paused } : null;
-    return { type: 'state', state, at: stateAt, cue: { id: c.id, sn: c.sn, label: c.label, n: CUES.length }, video, music, levels: { music: mVol, video: +$('vvol').value }, screen: !!((screenWin && !screenWin.closed) || Date.now() - lastHello < 4000) };
+    return { type: 'state', state, at: stateAt, cue: { id: c.id, sn: c.sn, label: c.label, n: CUES.length }, video, music, levels: { musicMuted: au.muted, videoMuted, music: mVol, video: +$('vvol').value }, screen: !!((screenWin && !screenWin.closed) || Date.now() - lastHello < 4000) };
   }
   // Sends when something a phone shows has changed (or always, with force); progress rides the 2 s tick.
   function rsend(force) {
@@ -396,7 +411,10 @@
     }
     else if (m.cmd === 'black') go(Object.assign({}, state, { black: !state.black }));
     else if (m.cmd === 'mono') go(Object.assign({}, state, { mono: !state.mono }));
-    else if (m.cmd === 'volume') {
+    else if (m.cmd === 'mute') {
+      if (['music','video'].includes(m.media) && typeof m.muted === 'boolean') setMute(m.media, m.muted);
+      return;
+    } else if (m.cmd === 'volume') {
       if (!['video','music'].includes(m.media) || !Number.isFinite(m.level) || m.level < 0 || m.level > 1) return;
       const slider = $(m.media[0] + 'vol');
       slider.value = m.level;

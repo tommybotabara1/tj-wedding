@@ -114,7 +114,8 @@
     const id = media[0] + 'vol';
     return '<div class="level"><label for="' + id + '">Volume</label>' +
       '<input class="volume" type="range" min="0" max="1" step="0.05" disabled id="' + id +
-      '" data-media="' + media + '" aria-label="' + media + ' volume"><output for="' + id + '"></output></div>';
+      '" data-media="' + media + '" aria-label="' + media + ' volume"><output for="' + id + '"></output>' +
+      '<button type="button" class="soundSwitch" disabled id="' + media[0] + 'mute" data-do="mute" data-arg="' + media + '"></button></div>';
   }
   function showLevel(slider) {
     const text = Math.round(slider.valueAsNumber * 100) + '%';
@@ -240,6 +241,10 @@
       const bar = $(media[0] + 'bar'), track = snap[media];
       const slider = $(media[0] + 'vol');
       if (slider) {
+        const button = $(media[0] + 'mute');
+        const muted = snap.levels?.[media + 'Muted'];
+        button.disabled = !ready() || typeof muted !== 'boolean';
+        paintMute(button, media, !!muted);
         const level = snap.levels?.[media] ?? track?.vol;
         slider.disabled = !ready() || !Number.isFinite(level);
         if (!slider.matches(':active') && Number.isFinite(level)) {
@@ -279,6 +284,7 @@
     black: () => cmd({ cmd: 'black' }),
     mono: () => cmd({ cmd: 'mono' }),
     video: (a) => cmd({ cmd: 'video', v: a }),
+    mute: media => cmd({cmd:'mute', media, muted:!snap.levels[media + 'Muted']}),
     quick: (a) => cmd({cmd:'quick', index:Number(a)}),
     music: (a) => cmd({ cmd: 'music', m: a }),
     view: (a) => { ui.view = a; ui.pick = null; window.scrollTo(0, 0); },

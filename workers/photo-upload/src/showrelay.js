@@ -30,6 +30,9 @@ function command(msg) {
     case 'go': return int(msg.i) && int(msg.step) && (msg.id === undefined || (typeof msg.id === 'string' && /^[a-z0-9-]{1,40}$/.test(msg.id))) ? { cmd: 'go', i: msg.i, step: msg.step, ...(msg.id ? { id: msg.id } : {}) } : null;
     case 'quick':
       return int(msg.index) && msg.index < 5 ? { cmd: 'quick', index: msg.index } : null;
+    case 'mute':
+      if (!['music','video'].includes(msg.media) || typeof msg.muted !== 'boolean') return null;
+      return { cmd: 'mute', media: msg.media, muted: msg.muted };
     case 'volume':
       if (!['music','video'].includes(msg.media) || !Number.isFinite(msg.level) || msg.level < 0 || msg.level > 1) return null;
       return { cmd: 'volume', media: msg.media, level: Math.round(msg.level * 20) / 20 };

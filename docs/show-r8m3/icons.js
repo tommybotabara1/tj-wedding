@@ -10,6 +10,8 @@ window.showIcon = (() => {
     restart: 'M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6',
     back: 'M11 5l-8 7 8 7z M21 5l-8 7 8 7z',
     fwd: 'M3 5l8 7-8 7z M13 5l8 7-8 7z',
+    speaker: 'M2 9h4l6-5v16l-6-5H2z M16 9q3 3 0 6 M19 6q6 6 0 12',
+    silent: 'M2 9h4l6-5v16l-6-5H2z M16 9l6 6 M16 15l6-6',
     voldown: 'M2 9h4l6-5v16l-6-5H2z M16 12h6',
     volup: 'M2 9h4l6-5v16l-6-5H2z M16 12h6 M19 9v6'
   };
@@ -25,3 +27,12 @@ window.showIcon = (() => {
     return '<svg class="symbol" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" '+style+'><path d="'+d+'"/></svg>';
   };
 })();
+
+window.paintMute = (button, media, muted) => {
+  if (button.dataset.muted === String(muted)) return;
+  button.dataset.muted = String(muted);
+  const action = muted ? 'Unmute' : 'Mute';
+  button.title = action + ' ' + media;
+  button.setAttribute('aria-label', button.title);
+  button.innerHTML = showIcon(muted ? 'silent' : 'speaker') + action;
+};
