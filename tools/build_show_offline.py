@@ -10,7 +10,7 @@ usage: py -I tools/build_show_offline.py [out_dir] [--name NAME] [--carry OLD_PA
            show-r8m3/media/music/, big videos such as tj-love-story.mp4, and TECHNICIAN.txt.
            It may be the pack being rebuilt: the new copy is built beside it first.
 
-The online site's encrypted songs (sound-pack/) and its "Unlock site music" key button
+The online site's encrypted songs (sound-pack/) and its "Unlock playlist" key button
 are left out: offline, the songs sit in media/music/ and play directly.
 """
 import argparse, shutil, sys, zipfile
@@ -52,8 +52,8 @@ def edit(name, old, new):
 
 
 # Offline: no key button (the songs are in media/music/). The help guide skips missing buttons.
-edit('index.html', '        <button class="btn primary" id="unlock">Unlock site music…</button>\n        <input type="file" id="keyFile" accept=".txt" />\n', '')
-edit('index.html', 'Select TJ Music Key.txt before the show. Wait for 32 of 32. The local folder is a backup.',
+edit('index.html', '        <button class="btn primary" id="unlock">Unlock playlist…</button>\n        <input type="file" id="keyFile" accept=".txt" />\n', '')
+edit('index.html', 'Only the remaining playlist needs TJ Music Key.txt. The local folder is a backup.',
      'The songs are already in this copy. Use Load local music folder only if a song says File missing.')
 edit('control.js', "  $('unlock').onclick = ", "  if ($('unlock')) $('unlock').onclick = ")
 edit('control.js', "  $('keyFile').onchange = ", "  if ($('keyFile')) $('keyFile').onchange = ")
