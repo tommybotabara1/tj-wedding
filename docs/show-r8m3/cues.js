@@ -686,17 +686,6 @@ window.TJ_CUES = [
   "sn": "S39"
  },
  {
-  "id": "spk-2",
-  "row": "18",
-  "label": "Speaker – Paulo Luis Reyes",
-  "kind": "title",
-  "title": "Paulo Luis Reyes",
-  "kicker": "Special message",
-  "variant": "speaker",
-  "n": 40,
-  "sn": "S40"
- },
- {
   "id": "spk-3",
   "row": "18",
   "label": "Speaker – Dimples Jenna Collera",
