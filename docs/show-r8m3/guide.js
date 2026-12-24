@@ -1,65 +1,104 @@
 (() => {
-  const phone = !!document.getElementById('app');
-  const help = document.createElement('dialog');
-  help.id = 'guide';
-  help.setAttribute('aria-labelledby','guideTitle');
-  const topics = [
-    ['Getting started', phone ? [
-      ['Connect', 'Ask the booth operator to enable Phone remote. Enter your name and the control password, then tap Continue.'],
-      ['Before tapping', 'Check the connection and the current cue. Agree who is driving. The latest command from any device wins.'],
-      ['Change', 'Use your name at the top to change your login.']
-    ] : [
-      ['Open screen window', 'Open one controller on the booth laptop. Move the new screen window to the LED display and click it once for sound and full screen.'],
-      ['On screen', 'The preview is muted. Check the wall and sound system before guests arrive. Use F on the wall window to toggle full screen.'],
-      ['Phone remote', 'Click the badge and enter the photo control password. Have the operator open tomyjeyan.com/show-r8m3/remote.html on their phone. Agree who is driving.']
-    ]],
-    ['Cues & LED wall', [
-      ['Next / Back', 'Move one step. A cue with several slides steps through them before changing cues.'],
-      phone ? ['Jump to a cue', 'Pick a cue, then tap Go to put it on the wall. Cancel clears the choice. Back to the remote leaves the list.'] :
-        ['Cue list / Lyrics slides', 'Clicking a cue or lyric slide puts it on the wall immediately. The preview follows the live display.'],
-      ['Black', 'Cover the wall in black. Press again to reveal it. Audio can still be heard.'],
-      ['Monogram', 'Switch to the couple’s initials. Press again to return to the cue. A video may restart.']
-    ]],
-    ['Video playback', [
-      ['Play / Pause', 'Start or pause the current video. Video controls appear on video cues.'],
-      ['Restart', 'Play the video from the beginning.'],
-      ['−10s / +10s', 'Skip backward or forward ten seconds.'],
-      ['Volume', 'Adjust video sound separately from music.'],
-      phone ? ['Missing video', 'Ask the booth operator to load the file on the laptop.'] :
-        ['Load file', 'Choose the video for the current cue on this laptop. Rehearse before going live. Reloading the controller clears manual selections.']
-    ]],
-    ['Music & fades', [
-      ['Before the show', 'Click Unlock site music on the laptop and choose TJ Music Key.txt. Wait for 32 of 32. After refreshing, unlock again. For backup use Load local music folder with show-r8m3/media/music from the extracted ZIP.'],
-      ['Play / Pause', 'Start or pause the song. Music continues across cue changes. Fade it before a speech or video.'],
-      ['Next song', 'Skip to the next track in the active playlist. Playlists advance automatically except for the manual contest sounds.'],
-      ['Fade out', 'Lower music over three seconds, then pause it. Play resumes at the usual level.'],
-      ['Volume', 'Adjust only the music.'],
-      ['Soaring with TJ', 'On the laptop, expand Quick cues. Each button replaces the current music immediately. The acoustic loop repeats until paused or faded. Use the song title on the current cue to return to its playlist.'],
-      phone ? ['File missing', 'Ask the booth operator to load the song on the laptop.'] :
-        ['Song list / Load song file', 'Clicking a title starts it immediately if available. If missing, click the title, choose Load song file, then click the title again.']
-    ]],
-    ...phone ? [] : [['Keyboard shortcuts', [
-      ['Next', 'Space, Enter, → or Page Down'],
-      ['Back', '← or Page Up'],
-      ['Wall', 'B or period toggles black. M toggles the monogram.'],
-      ['Video', 'V plays or pauses video.'],
-      ['Help', '? opens this guide. Esc closes it.']
-    ]]]
-  ];
-  help.innerHTML = '<div class="guideTop"><h2 id="guideTitle">Operator guide</h2><button autofocus>Close</button></div><div class="guideBody"><p>Playback continues while you read. Guests won’t see this guide.</p>' +
-    topics.map(([title,rows],i) => '<details '+(i ? '' : 'open')+'><summary>'+title+'</summary><dl>'+
-      rows.map(([label,info])=>'<dt>'+label+'</dt><dd>'+info+'</dd>').join('')+'</dl></details>').join('')+'</div>';
-  document.body.append(help);
+  const $ = s => document.querySelector(s);
+  const phone = !!$('#app');
   const trigger = document.createElement('button');
   trigger.id = 'guideButton';
-  trigger.textContent = '?  Help';
+  trigger.textContent = '? Help';
   trigger.setAttribute('aria-haspopup','dialog');
-  if (phone) document.getElementById('app').before(trigger);
-  else document.getElementById('open').before(trigger);
-  trigger.onclick = () => help.showModal();
-  help.querySelector('button').onclick = () => help.close();
-  help.addEventListener('keydown', e => e.stopPropagation());
-  if (!phone) document.addEventListener('keydown', e => {
-    if (e.key === '?' && !e.repeat && e.target.tagName !== 'INPUT') trigger.click();
+  $(phone ? '#app' : '#open').before(trigger);
+  const dialog = document.createElement('dialog');
+  dialog.id = 'guide';
+  dialog.setAttribute('aria-label','Practice show controls');
+  dialog.innerHTML = `<button class="spot" aria-label="Practice highlighted control"></button>
+    <section class="coach">
+      <div class="tourHead"><select aria-label="Choose a walkthrough"></select><button class="exit">Exit</button></div>
+      <div aria-live="polite"><small></small><p></p></div>
+      <div class="tourFoot"><button class="back">Back</button><button class="forward">Next tip</button></div>
+    </section>`;
+  document.body.append(dialog);
+  const spot = $('#guide .spot'), card = $('#guide .coach'), menu = $('#guide select');
+  let groups, steps, index, saved, frame, demo, details, wasOpen;
+  const cue = sn => () => [...document.querySelectorAll('.cue')].find(b => b.querySelector('.n')?.textContent === sn);
+  function tours() {
+    if (phone) return {
+      'Connect': [['#pw','Enter the photo control password from the booth operator.'],['#nm','Enter your name so the booth can identify you.'],['#gate button','Tap Continue. Open Help again after connecting.'],['.top .pill','Check that the booth laptop is connected before taking control.']],
+      'Run the show': [['[data-do="next"]','Tap Next on the host’s signal to advance one slide.'],['[data-do="prev"]','Tap Back to return one step.'],['[data-do="black"]','Tap Black screen to hide the wall. Audio continues. Tap again to restore.'],['[data-do="mono"]','Show the initials while waiting. Tap again to return.'],['[data-arg="list"]','Open the cue list, pick a title and confirm with Go.']],
+      'Jump to a cue': [['.cue.on,.cue','Pick a title. It stays off the wall until you tap Go.'],['[data-do="jump"]','Tap Go to display the selected cue immediately.'],['[data-do="unpick"]','Tap Cancel to clear the selection.'],['[data-arg="main"]','Return to the controls.']],
+      'Video': [['[data-do="video"]','Tap to play or pause the current video.'],['[data-arg="restart"]','Restart the video from the beginning.'],['[data-arg="back"]','Go back ten seconds.'],['[data-arg="fwd"]','Skip ahead ten seconds.']],
+      'Music': [['[data-do="music"]','Play or pause the booth music.'],['[data-do="music"][data-arg="next"]','Skip to the next song.'],['[data-arg="fade"]','Fade music three seconds before a speech.']]
+    };
+    return {
+      'Set up the wall': [['#open','Click Open screen window. Drag the new window to the LED wall.'],['#conn','Click inside the wall window once for sound and full screen. Check the connection here.'],['#now','Check the current cue here before the host says GO.'],['#next','Press Next on GO. Each press advances one slide.']],
+      'Play music': [['#unlock','Choose TJ Music Key.txt and wait for 32 of 32 ready.'],['#pack', $('#unlock') ? 'Backup only. Select the extracted show-r8m3/media/music folder.' : 'Select the extracted show-r8m3/media/music folder.'],[cue('S29'),'For dinner, select S29 after the piano. This changes the wall.'],['#mplay','Press Play to start the playlist. Press again to pause.'],['#mnext','Skip to the next song. Dinner tracks also advance automatically.'],['#mvol','Set music level here. Video has its own volume.'],['#mfade','Fade out three seconds before a speech or video. Changing slides keeps music playing.']],
+      'Soaring with TJ': [['#mus summary','Expand the quick cues from any slide.'],['#beds button','Start the repeating acoustic loop. It replaces current music immediately.'],['#beds button:nth-child(2)','Play the 30-second transition.'],['#beds button:nth-child(3)','Use this for a one-minute transition.'],['#beds button:nth-child(4)','Start the celebration cue.'],['#beds button:nth-child(5)','Play the acoustic closing.'],['#mfade','Fade out and pause the music.']],
+      'Play a video': [[cue('S13'),'During setup, select the video cue. S13 is TJ Love Story. Selecting a cue puts it live.'],['#vload','For a missing video, choose its MP4 from the laptop.'],['#vplay','Play or pause the video with this button or V.'],['#vrestart','Restart from the beginning.'],['#vback','Go back ten seconds.'],['#vfwd','Skip ahead ten seconds.'],['#vvol','Adjust video volume here.']],
+      'Run the show': [['#next','Advance one slide with Next or the right arrow.'],['#prev','Go back one slide with Back or the left arrow.'],['.cue.live','Click any cue to send it straight to the wall.'],['#black','Press B to hide the wall. Audio continues. Press again to restore.'],['#mono','Press M to show the initials. Press again to return.'],['#rconn','Enable the phone remote here using the photo control password.']]
+    };
+  }
+  const find = s => typeof s === 'function' ? s() : $(s);
+  const current = () => demo ? demo.querySelector('#demo-'+steps[index][0].slice(1)) : find(steps[index][0]);
+  function position() {
+    if (!dialog.open) return;
+    const target = current();
+    if (!target?.getClientRects().length) { dialog.close(); return; }
+    const r = target.getBoundingClientRect(), pad = 5;
+    const w = card.offsetWidth, h = card.offsetHeight;
+    const clamp = (v,max) => Math.max(8,Math.min(v,max-8));
+    const left = r.left > w+32, right = innerWidth-r.right > w+32;
+    const x = left ? r.left-w-20 : right ? r.right+20 : r.left+(r.width-w)/2;
+    const y = left || right ? r.top+(r.height-h)/2 : innerHeight-r.bottom >= h+22 ? r.bottom+18 : r.top-h-18;
+    Object.assign(card.style,{left:clamp(x,innerWidth-w)+'px',top:clamp(y,innerHeight-h)+'px'});
+    Object.assign(spot.style,{left:Math.max(1,r.left-pad)+'px',top:r.top-pad+'px',width:Math.min(innerWidth-1,r.right+pad)-Math.max(1,r.left-pad)+'px',height:r.height+pad*2+'px'});
+  }
+  function show(i) {
+    steps = groups[menu.value]; index = i;
+    if (demo) { demo.remove(); demo = null; }
+    if (details) details.open = wasOpen || String(steps[i][0]).startsWith('#beds');
+    if (!phone && /^#v/.test(steps[i][0]) && $('#vid').hidden) {
+      demo = $('#vid').cloneNode(true);
+      demo.hidden = false; demo.id = 'practiceVideo';
+      demo.querySelectorAll('[id]').forEach(el => el.id = 'demo-'+el.id);
+      $('#vid').before(demo);
+    }
+    const el = current();
+    if (!el) return dialog.close();
+    el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+    $('#guide small').textContent = 'Practice only · '+(i+1)+' / '+steps.length;
+    $('#guide p').textContent = steps[i][1];
+    $('#guide .back').disabled = !i;
+    $('#guide .forward').textContent = i===steps.length-1 ? 'Finish' : 'Next tip →';
+    spot.setAttribute('aria-label','Practice '+(el.textContent.trim() || el.id));
+    card.scrollTop = 0;
+    position();
+  }
+  trigger.onclick = () => {
+    if (dialog.open) return;
+    groups = {};
+    for (const [title,items] of Object.entries(tours())) {
+      const available = items.filter(([s]) => find(s));
+      if (available.length) groups[title] = available;
+    }
+    if (!Object.keys(groups).length) return;
+    saved = [document.scrollingElement,...document.querySelectorAll('main,.list,.songs')].map(el=>[el,el.scrollTop]);
+    details = $('#mus details'); wasOpen = details?.open;
+    menu.replaceChildren(...Object.keys(groups).map(t=>new Option(t,t)));
+    dialog.showModal(); show(0);
+  };
+  menu.onchange = () => show(0);
+  $('#guide .exit').onclick = () => dialog.close();
+  $('#guide .back').onclick = () => show(index-1);
+  spot.onclick = $('#guide .forward').onclick = () => index+1===steps.length ? dialog.close() : show(index+1);
+  dialog.onclose = () => {
+    demo?.remove(); demo = null;
+    if (details) details.open = wasOpen;
+    saved.forEach(([el,y])=>el.scrollTop=y);
+  };
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
+  document.addEventListener('keydown',e=>{
+    if (e.key==='?' && !e.repeat && e.target.tagName!=='INPUT') trigger.click();
   });
+  function update(){if(dialog.open){cancelAnimationFrame(frame);frame=requestAnimationFrame(position);}}
+  addEventListener('resize',update);
+  addEventListener('scroll',update,true);
+  if(phone) new MutationObserver(update).observe($('#app'),{childList:true});
 })();
