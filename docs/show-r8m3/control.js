@@ -168,7 +168,10 @@
   const au = new Audio(); au.preload = 'auto';
   let mList = null, mIdx = -1, mSel = 0, mVol = 0.8, fadeT = null, mErr = false;
   const songURL = {}; // file path -> object URL of a song loaded by hand
-  function srcOf(song) { return songURL[song.f] || song.f; }
+  const quickPaths = new Set(window.TJ_BEDS.map(song => song.f));
+  function srcOf(song) {
+    return songURL[song.f] || (quickPaths.has(song.f) ? song.f.replace('media/music/', 'media/soaring/') : song.f);
+  }
   function playSong(list, k) {
     clearInterval(fadeT); fadeT = null;
     mList = list; mIdx = k; mErr = false; au.volume = mVol;
@@ -199,6 +202,11 @@
     const c = CUES[state.i], list = c.music;
     const playing = mList && !au.paused && !mErr;
     $('mload').parentElement.hidden = !list;
+    $('mplay').classList.toggle('playing', playing);
+    $('playLabel').textContent = playing ? 'Pause' : 'Play';
+    Array.from($('beds').children).forEach((button, i) => {
+      button.classList.toggle('on', !!playing && mList[mIdx].f === window.TJ_BEDS[i].f);
+    });
     $('mplay').disabled = !list && !mList;
     $('mnext').disabled = !mList || mIdx + 1 >= mList.length;
     $('mfade').disabled = au.paused;
@@ -213,7 +221,7 @@
       box.appendChild(b);
     });
   }
-  const paths = new Set([...CUES.flatMap(c => c.music || []), ...window.TJ_BEDS].map(j => j.f));
+  const paths = new Set(CUES.flatMap(c => c.music || []).map(j => j.f).filter(path => !quickPaths.has(path)));
   $('unlock').onclick = () => $('keyFile').click();
   $('keyFile').onchange = async e => {
     const file = e.target.files[0];
@@ -259,26 +267,31 @@
   $('packFiles').onchange = e => {
     const files = new Map(Array.from(e.target.files, f => [f.name, f]));
     let count = 0;
-    for (const path of paths) {
+    for (const path of [...paths, ...quickPaths]) {
       const file = files.get(path.split('/').pop());
       if (!file) continue;
       if (songURL[path]) URL.revokeObjectURL(songURL[path]);
       songURL[path] = URL.createObjectURL(file);
       count++;
     }
-    $('packStatus').textContent = count ? count + ' of ' + paths.size + ' matched. Click a title to play. Reloading clears local files.' : 'No matching tracks. Choose the extracted media/music folder.';
+    $('packStatus').textContent = count ? count + ' of ' + (paths.size + quickPaths.size) + ' matched. Click a title to play. Reloading clears local files.' : 'No matching tracks. Choose the extracted media/music folder.';
     e.target.value = '';
     paintMusic();
   };
   for (const song of window.TJ_BEDS) {
     const b = document.createElement('button');
-    b.textContent = song.t.replace('Soaring · ', '');
+    const [, title, duration] = song.t.split(' · ');
+    b.textContent = title;
+    const time = document.createElement('small');
+    time.textContent = duration;
+    b.appendChild(time);
+    b.title = 'Play ' + title + ' now and replace current music';
     b.onclick = () => playSong([song], 0);
     $('beds').appendChild(b);
   }
   $('mplay').addEventListener('click', () => {
     const list = CUES[state.i].music;
-    if (au.paused && mList && au.src && (!list || mList === list)) { clearInterval(fadeT); fadeT = null; au.volume = mVol; au.play().catch(() => {}); }
+    if (au.paused && mList && au.src && (!list || mList === list || window.TJ_BEDS.includes(mList[mIdx]))) { clearInterval(fadeT); fadeT = null; au.volume = mVol; au.play().catch(() => {}); }
     else if (au.paused && list) playSong(list, Math.min(mSel, list.length - 1));
     else au.pause();
   });

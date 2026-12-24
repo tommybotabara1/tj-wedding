@@ -87,7 +87,18 @@ input[type=file]{ display:none; }
 .side{min-width:0;grid-template-columns:minmax(0,1fr)}
 .vid .transport{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .transport .btn{padding:9px 4px}
-#mfade{grid-column:1/-1}
+#beds{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}
+#beds button{font-size:12px;padding:7px;color:var(--moon);line-height:1.3}
+#beds button:first-child{grid-column:1/-1}
+#beds small{color:var(--gold);display:block;font-size:11px}
+#beds button:first-child small{display:inline;margin-left:8px}
+#mus .transport{grid-template-columns:repeat(3,minmax(0,1fr))}
+#mus .transport button{display:grid;justify-items:center;gap:4px;font-size:12px;padding:7px 0}
+#mus svg{width:20px;height:20px;fill:currentColor}
+#mplay{background:var(--gold);color:#201612}
+#mplay.playing .start,#mplay:not(.playing) .pause{display:none}
+#mus .transport button:disabled{opacity:.5}
+#unlock{margin-top:6px}
 #vid{grid-template-columns:minmax(0,1fr);gap:7px;overflow-wrap:anywhere}
 #mus{min-width:0;grid-template-columns:minmax(0,1fr);gap:7px}
 #mus .row{flex-wrap:wrap}
@@ -134,22 +145,23 @@ input[type=file]{ display:none; }
         <div class="row"><button class="btn" id="vload">Load file from this laptop&hellip;</button><input type="file" id="vfile" accept="video/*" /><span class="time" id="vfname"></span></div>
       </div>
     <div class="card vid mus" id="mus">
-        <div class="label">Music from this laptop</div>
-        <button class="btn primary" id="unlock">Unlock site music…</button>
-        <input type="file" id="keyFile" accept=".txt" />
+        <div class="label">Soaring with TJ &middot; Quick cues</div>
+        <div class="songs" id="beds" aria-label="Soaring quick cues"></div>
         <div class="row"><span class="playing" id="mnow">Nothing playing</span><span class="time" id="mtime"></span></div>
         <input type="range" id="mbar" aria-label="Seek in music" title="Click or drag to jump in the song" min="0" max="1" value="0" step="0.1" disabled>
         <div class="row transport">
-          <button class="btn" id="mplay">Play / Pause</button>
-          <button class="btn" id="mnext">Next song</button>
-          <button class="btn" id="mfade">Fade out (3 s)</button>
+          <button class="btn" id="mplay"><svg aria-hidden="true" viewBox="0 0 24 24"><path class="start" d="M6 3v18l15-9z"/><path class="pause" d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg><span id="playLabel">Play</span></button>
+          <button class="btn" id="mnext"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v16l12-8zM17 4h3v16h-3z"/></svg>Next song</button>
+          <button class="btn" id="mfade"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 3h3v18H2zM8 7h3v14H8zM14 11h3v10h-3zM20 16h3v5h-3z"/></svg>Fade out &middot; 3s</button>
         </div>
         <div class="row"><label class="label" for="mvol" style="margin:0">Volume</label><input type="range" id="mvol" min="0" max="1" step="0.05" value="0.8" /></div>
+        <button class="btn primary" id="unlock">Unlock playlist…</button>
+        <input type="file" id="keyFile" accept=".txt" />
         <div class="songs" id="msongs"></div>
-        <details><summary style="cursor:pointer;color:var(--gold);padding:10px 0">Soaring with TJ · quick cues</summary><p>Click to play immediately and replace current music.</p><div class="songs" id="beds"></div></details><div class="row"><button class="btn" id="mload">Load song file for the selected song&hellip;</button><input type="file" id="mfile" accept="audio/*" /></div>
+        <div class="row"><button class="btn" id="mload">Load song file for the selected song&hellip;</button><input type="file" id="mfile" accept="audio/*" /></div>
       <button class="btn" id="pack">Load local music folder…</button>
         <input type="file" hidden id="packFiles" webkitdirectory multiple />
-        <div role="status" id="packStatus">Select TJ Music Key.txt before the show. Wait for 32 of 32. The local folder is a backup.</div>
+        <div role="status" id="packStatus">Only the remaining playlist needs TJ Music Key.txt. The local folder is a backup.</div>
         </div>
     </div>
     <dialog class="card help" id="runGuide" aria-label="How to run it"><form method="dialog" style="float:right"><button class="btn">Close</button></form>
@@ -168,7 +180,7 @@ input[type=file]{ display:none; }
 <script src="cues.js?v=13"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=3"></script>
-<script src="control.js?v=20261224b"></script>
-<script src="guide.js?v=3"></script>
+<script src="control.js?v=20261224c"></script>
+<script src="guide.js?v=4"></script>
 </body>
 </html>
