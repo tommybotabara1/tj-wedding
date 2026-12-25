@@ -117,6 +117,12 @@ describe('show relay', () => {
     expect(await lap.next('cmd')).toEqual({ type: 'cmd', cmd: 'go', i: 20, step: 0, by: 'Tommy' });
     p.send({ type: 'cmd', cmd: 'go', i: 21, step: 0, id: 'journey-avp' });
     expect(await lap.next('cmd', (m) => m.id === 'journey-avp')).toEqual({ type: 'cmd', cmd: 'go', i: 21, step: 0, id: 'journey-avp', by: 'Tommy' });
+    p.send({ type: 'cmd', cmd: 'view', v: 'reset' });
+    p.send({ type: 'cmd', cmd: 'view', v: 'lanterns', extra: true });
+    expect(await lap.next('cmd', (m) => m.cmd === 'view')).toEqual({ type: 'cmd', cmd: 'view', v: 'lanterns', by: 'Tommy' });
+    p.send({ type: 'cmd', cmd: 'song', index: 1 });
+    p.send({ type: 'cmd', cmd: 'song', index: 1, id: 'lyrics-elyou', extra: true });
+    expect(await lap.next('cmd', (m) => m.cmd === 'song')).toEqual({ type: 'cmd', cmd: 'song', index: 1, id: 'lyrics-elyou', by: 'Tommy' });
     p.send({ type: 'cmd', cmd: 'quick', index: 5 });
     p.send({ type: 'cmd', cmd: 'seek', media: 'music', track: 'X', t: -1 });
     p.send({ type: 'cmd', cmd: 'quick', index: 4, extra: true });

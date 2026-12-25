@@ -507,6 +507,11 @@
     }
     else if (m.cmd === 'black') go(Object.assign({}, state, { black: !state.black }));
     else if (m.cmd === 'mono') go(Object.assign({}, state, { mono: !state.mono }));
+    else if (m.cmd === 'view') { if (['wall', 'lanterns'].includes(m.v)) go(S.view(state, m.v)); }
+    else if (m.cmd === 'song') { // only if the laptop is still on the cue the phone was showing
+      const c = CUES[state.i];
+      if (c.id === m.id && c.music && c.music[m.index]) { mSel = m.index; playSong(c.music, m.index); }
+    }
     else if (m.cmd === 'mute') {
       if (['music','video'].includes(m.media) && typeof m.muted === 'boolean') setMute(m.media, m.muted);
       return;

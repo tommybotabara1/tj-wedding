@@ -28,6 +28,9 @@ function command(msg) {
     case 'next': case 'prev': case 'black': case 'mono': return { cmd: msg.cmd };
     // The cue id travels too: the laptop finds the cue by id, so a phone with an older or newer cue list still lands on the right slide.
     case 'go': return int(msg.i) && int(msg.step) && (msg.id === undefined || (typeof msg.id === 'string' && /^[a-z0-9-]{1,40}$/.test(msg.id))) ? { cmd: 'go', i: msg.i, step: msg.step, ...(msg.id ? { id: msg.id } : {}) } : null;
+    // Photo wall or leaderboard over the current cue; one of the current cue's own songs.
+    case 'view': return ['wall', 'lanterns'].includes(msg.v) ? { cmd: 'view', v: msg.v } : null;
+    case 'song': return int(msg.index) && typeof msg.id === 'string' && /^[a-z0-9-]{1,40}$/.test(msg.id) ? { cmd: 'song', index: msg.index, id: msg.id } : null;
     case 'quick':
       return int(msg.index) && msg.index < 5 ? { cmd: 'quick', index: msg.index } : null;
     case 'mute':

@@ -102,6 +102,8 @@
     return '<div class="card"><div class="label">Next</div><div class="nextc">' + txt + '</div></div>';
   }
   function buttonIcon(o) {
+    if (o.do === 'show') return showIcon(o.arg === 'wall' ? 'photos' : 'board');
+    if (o.do === 'song') return showIcon('play');
     if (o.do === 'music' && o.arg === 'next') return showIcon('skip');
     return showIcon(o.do === 'music' || o.do === 'video' ? o.arg : o.do);
   }
@@ -152,6 +154,13 @@
       '<div class="row">' + btn(v && !v.paused && !v.ended ? 'Pause' : 'Play', { do: 'video', arg: v && !v.paused && !v.ended ? 'pause' : 'play' }) + btn('Restart', { do: 'video', arg: 'restart' }) + '</div>' +
       '<div class="row">' + btn('− 10 s', { do: 'video', arg: 'back' }) + btn('+ 10 s', { do: 'video', arg: 'fwd' }) + '</div>' +
       volumeControl('video') + '</div>';
+  }
+  // Songs that are started one at a time (EL YOU, the winners' sounds) get a button each.
+  function songCard(st) {
+    const c = same() ? CUES[st.i] : null, m = snap.music;
+    if (!c || !c.music || !c.music.every((s) => s.manual)) return '';
+    return '<div class="card"><div class="label">Songs for this slide</div><div class="songs">' + c.music.map((s, i) =>
+      btn(s.t, { do: 'song', arg: i, pressed: m && !m.paused && !m.err && m.title === s.t })).join('') + '</div></div>';
   }
   function musicCard(st) {
     const m = snap.music, list = same() ? CUES[st.i].music : null;
@@ -226,7 +235,8 @@
     }
     $('app').innerHTML = status() + warn() + nowCard(st) + videoCard(st) + nextCard(st) +
       '<div class="go"><button type="button" data-do="prev"' + (ready() ? '' : ' disabled') + '>' + showIcon('prev') + 'Back</button><button type="button" class="nx" data-do="next"' + (ready() ? '' : ' disabled') + '>Next' + showIcon('next') + '</button></div>' +
-      '<div class="quick">' + btn('Black screen', { do: 'black', pressed: st.black }) + btn('Monogram', { do: 'mono', pressed: st.mono }) + '</div>' +
+      '<div class="quick">' + btn('Black screen', { do: 'black', pressed: st.black }) + btn('Monogram', { do: 'mono', pressed: st.mono }) +
+        btn('Photo wall', { do: 'show', arg: 'wall', pressed: st.view === 'wall' && !st.mono }) + btn('Leaderboard', { do: 'show', arg: 'lanterns', pressed: st.view === 'lanterns' && !st.mono }) + '</div>' + songCard(st) +
       btn('Jump to a cue…', { do: 'view', arg: 'list', kind: 'wide' }).replace(' disabled', '') + musicCard(st);
     tick();
   }
@@ -283,6 +293,8 @@
     prev: () => { if (Date.now() - lastNav < 600) return; lastNav = Date.now(); cmd({ cmd: 'prev' }); },
     black: () => cmd({ cmd: 'black' }),
     mono: () => cmd({ cmd: 'mono' }),
+    show: (a) => cmd({ cmd: 'view', v: a }),
+    song: (a) => cmd({ cmd: 'song', index: +a, id: CUES[snap.state.i].id }),
     video: (a) => cmd({ cmd: 'video', v: a }),
     mute: media => cmd({cmd:'mute', media, muted:!snap.levels[media + 'Muted']}),
     quick: (a) => cmd({cmd:'quick', index:Number(a)}),
