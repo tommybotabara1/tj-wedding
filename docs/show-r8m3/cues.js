@@ -583,6 +583,13 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Defying Gravity",
   "sub": "Hershey Gonzales",
+  "music": [
+   {
+    "t": "Defying Gravity · Instrumental with backing vocals · 3:33",
+    "f": "media/music/defying-gravity.mp3",
+    "manual": true
+   }
+  ],
   "n": 31,
   "sn": "S31"
  },
@@ -603,6 +610,13 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "A Song for the Newlyweds",
   "sub": "Dr. Ann Jaymee H. Esparagoza",
+  "music": [
+   {
+    "t": "Till I Met You · Karaoke, no vocals · 4:06",
+    "f": "media/music/till-i-met-you.mp3",
+    "manual": true
+   }
+  ],
   "n": 33,
   "sn": "S33"
  },
