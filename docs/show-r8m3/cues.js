@@ -734,6 +734,17 @@ window.TJ_CUES = [
   "sn": "S42"
  },
  {
+  "id": "spk-6",
+  "row": "18",
+  "label": "Speaker – Rom D. Fronda Jr.",
+  "kind": "title",
+  "title": "Rom D. Fronda Jr.",
+  "kicker": "Special message",
+  "variant": "speaker",
+  "n": "42A",
+  "sn": "S42A"
+ },
+ {
   "id": "spk-5",
   "row": "18",
   "label": "Speaker – Travis Climacosa & Vaunn Maribao",

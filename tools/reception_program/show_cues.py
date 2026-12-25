@@ -167,6 +167,10 @@ CUES = [
     dict(id='final', row='28', label='Final thank-you screen', kind='title', title='Thank you for celebrating with us', sub='Tommy & Jeyan', variant='final'),
 ]
 
+# Dec 25, 2026: Rom speaks right after Ninang Karen (S42A).
+CUES.insert([c['id'] for c in CUES].index('spk-5'), dict(id='spk-6', row='18', label='Speaker – Rom D. Fronda Jr.', kind='title',
+             title='Rom D. Fronda Jr.', kicker='Special message', variant='speaker', insert=True))
+
 ids = [c['id'] for c in CUES]
 assert len(ids) == len(set(ids))
 # Cue numbers stay fixed once printed: a cue added later carries insert=True and takes the
