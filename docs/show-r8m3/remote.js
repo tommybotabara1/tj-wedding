@@ -160,7 +160,31 @@
     const c = same() ? CUES[st.i] : null, m = snap.music;
     if (!c || !c.music || !c.music.every((s) => s.manual)) return '';
     return '<div class="card"><div class="label">Songs for this slide</div><div class="songs">' + c.music.map((s, i) =>
-      btn(s.t, { do: 'song', arg: i, pressed: m && !m.paused && !m.err && m.title === s.t })).join('') + '</div></div>';
+      btn(s.t, { do: 'song', arg: c.id + ':' + i, pressed: m && !m.paused && !m.err && m.title === s.t })).join('') + '</div></div>';
+  }
+  // Every other song of the program, on every slide, in its own scrolling box (as on the laptop):
+  // the slide's own songs first, unless they already have the big buttons above.
+  const ALL = [];
+  { const seen = new Set(window.TJ_BEDS.map((s) => s.f)); for (const c of CUES) (c.music || []).forEach((s, i) => { if (!seen.has(s.f)) { seen.add(s.f); ALL.push([c, i]); } }); }
+  function songList(st) {
+    const c = same() ? CUES[st.i] : null, m = snap.music, list = c && c.music || [];
+    const own = new Set(list.map((s) => s.f)), big = list.length && list.every((s) => s.manual);
+    const row = ([from, i]) => btn(from.music[i].t, { do: 'song', arg: from.id + ':' + i, pressed: m && !m.paused && !m.err && m.title === from.music[i].t });
+    return '<div class="label">Songs</div><div class="allsongs" id="allsongs" tabindex="0" role="group" aria-label="All songs">' +
+      (list.length && !big ? '<div class="label">This slide</div>' + list.map((s, i) => row([c, i])).join('') : '') +
+      '<div class="label">' + (list.length ? 'All other songs' : 'All songs') + '</div>' + ALL.filter(([from, i]) => !own.has(from.music[i].f)).map(row).join('') + '</div>';
+  }
+  // A redraw makes a new box: put it back where it was, and bring a newly started song into view.
+  let boxCue = '', boxSong = '';
+  function keepBox(top, cue) {
+    const box = $('allsongs'); if (!box) return;
+    const on = box.querySelector('[aria-pressed=true]'), song = on ? on.dataset.arg : '';
+    box.scrollTop = cue === boxCue ? top : 0;
+    if (on && cue === boxCue && song !== boxSong) {
+      const b = box.getBoundingClientRect(), r = on.getBoundingClientRect();
+      if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+    }
+    boxCue = cue; boxSong = song;
   }
   function musicCard(st) {
     const m = snap.music, list = same() ? CUES[st.i].music : null;
@@ -170,13 +194,13 @@
         return btn(title, {do:'quick',arg:i,pressed: m && !m.paused && !m.err && m.title === song.t})
           .replace('</button>', '<small>' + esc(duration) + '</small></button>');
       }).join('') + '</div>';
-    if (!m && !list) return beds + '<div class="muted">Tap a cue to play it on the laptop.</div>' + volumeControl('music') + '</div>';
+    if (!m && !list) return beds + '<div class="muted">Tap a cue to play it on the laptop.</div>' + volumeControl('music') + songList(st) + '</div>';
     const playing = m && !m.paused && !m.err;
     const line = m ? (m.err ? 'Song file missing on the laptop: ' + m.title : m.blocked ? 'The laptop\'s browser blocked the sound. Someone at the booth must click the show control page once, then press Play again.' : (m.paused ? 'Paused: ' : 'Playing: ') + m.title) : 'Nothing playing yet';
     return beds + '<div class="label">Music (from the laptop)</div><div>' + esc(line) + '</div>' +
       (m ? timeline('music', m.title) + '<div class="time"><span>Playback</span><span id="mtime"></span></div>' : '') +
       '<div class="row">' + btn(playing ? 'Pause' : 'Play', { do: 'music', arg: playing ? 'pause' : 'play' }) + btn('Next song', { do: 'music', arg: 'next' }) + btn('Fade out', { do: 'music', arg: 'fade' }) + '</div>' +
-      volumeControl('music') + '</div>';
+      volumeControl('music') + songList(st) + '</div>';
   }
   function status() {
     const ok = ready();
@@ -273,11 +297,13 @@
       put(status() + warn() + (ready() ? '<div class="card"><div class="label">Waiting for the laptop</div><div class="muted">No show state yet.</div></div>' : ''));
       return;
     }
+    const boxTop = $('allsongs') ? $('allsongs').scrollTop : 0;
     put(status() + warn() + nowCard(st) + videoCard(st) + nextCard(st) +
       '<div class="go"><button type="button" data-do="prev"' + (ready() ? '' : ' disabled') + '>' + showIcon('prev') + 'Back</button><button type="button" class="nx" data-do="next"' + (ready() ? '' : ' disabled') + '>Next' + showIcon('next') + '</button></div>' +
       '<div class="quick">' + btn('Black screen', { do: 'black', pressed: st.black }) + btn('Monogram', { do: 'mono', pressed: st.mono }) +
         btn('Photo wall', { do: 'show', arg: 'wall', pressed: st.view === 'wall' && !st.mono }) + btn('Leaderboard', { do: 'show', arg: 'lanterns', pressed: st.view === 'lanterns' && !st.mono }) + '</div>' + songCard(st),
       btn('Jump to a cue…', { do: 'view', arg: 'list', kind: 'wide' }).replace(' disabled', '') + musicCard(st));
+    keepBox(boxTop, CUES[st.i].id);
     tick();
   }
   function displayTime(bar, duration) {
@@ -334,7 +360,7 @@
     black: () => cmd({ cmd: 'black' }),
     mono: () => cmd({ cmd: 'mono' }),
     show: (a) => cmd({ cmd: 'view', v: a }),
-    song: (a) => cmd({ cmd: 'song', index: +a, id: CUES[snap.state.i].id }),
+    song: (a) => { const [id, i] = a.split(':'); cmd({ cmd: 'song', index: +i, id }); },
     video: (a) => cmd({ cmd: 'video', v: a }),
     mute: media => cmd({cmd:'mute', media, muted:!snap.levels[media + 'Muted']}),
     quick: (a) => cmd({cmd:'quick', index:Number(a)}),

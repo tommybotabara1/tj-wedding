@@ -82,6 +82,9 @@ button:has(>.symbol){display:inline-flex;align-items:center;justify-content:cent
 .beds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 14px}
 .beds .b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px;font-size:13px}
 .beds .b:first-child{grid-column:1/-1;flex-direction:row;gap:10px}
+.allsongs{height:264px;overflow-y:auto;margin-top:8px;padding:6px;border:1px solid var(--line);border-radius:12px;display:grid;gap:6px;align-content:start;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
+.allsongs .b{min-height:46px;padding:8px 12px;font-size:14px;justify-content:flex-start;text-align:left}
+.allsongs .label{margin:6px 4px 0}
 .songs{display:grid;gap:8px;margin-top:8px}
 #app{min-height:0;padding-bottom:12px}
 #rest{max-width:520px;margin:0 auto;padding:0 14px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
@@ -109,7 +112,7 @@ button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-co
 <script src="cues.js?v=18"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=4"></script>
-<script src="remote.js?v=9"></script>
+<script src="remote.js?v=10"></script>
 <script src="guide.js?v=7"></script>
 </body>
 </html>
