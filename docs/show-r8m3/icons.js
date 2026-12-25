@@ -4,6 +4,8 @@ window.showIcon = (() => {
     prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
     black: 'M3 4h18v14H3z M8 21h8 M4 17L20 5',
     mono: 'M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2Z',
+    photos: 'M3 3h18v18H3z M3 16l5-5 4 4 3-3 6 6 M15.5 7.5h.01',
+    board: 'M3 21V11h6v10 M9 21V4h6v17 M15 21v-7h6v7 M2 21h20',
     view: 'M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12',
     open: 'M2 3h20v14H2z M12 17v4 M7 21h10',
     file: 'M2 6h8l2 2h10v12H2z M2 11h20',

@@ -106,6 +106,15 @@ describe('the game through the API', () => {
     expect((await place('p2', 'Ana')).place).toBe(null);
   });
 
+  it('the leaderboard comes with ?board=1 whatever the big screen is on, and the screen stays as it is', async () => {
+    await row('p1', 'Ana');
+    expect((await screen()).lanterns).toBe(null);
+    const r = await (await call(req('GET', '/screen?board=1'))).json();
+    expect(r.mode).toBe('wall');
+    expect(r.lanterns.five[0]).toMatchObject({ name: 'Ana' });
+    expect((await screen()).mode).toBe('wall');
+  });
+
   it('an unfinished upload lights nothing, and asking again does not move the time', async () => {
     const s = await (await post('/start', { name: 'a.jpg', type: 'image/jpeg', size: 4, guest: 'A', device: 'd', square: 1 })).json();
     expect((await getEntry(env.DB, s.entry)).done_at).toBe(null);

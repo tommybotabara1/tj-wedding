@@ -15,7 +15,7 @@
  *   GET  /contest?device=               → moments, phases, shortlists, winners, my votes
  *   POST /vote   {device,moment,entry}  → {ok, myVote}
  *   POST /lanterns {device,guest}       → {place, left, closed}  Light the Lanterns: this card's place
- *   GET  /screen                        → {mode, moment, wall, lanterns}  the big screen's feed
+ *   GET  /screen                        → {mode, moment, wall, lanterns}  the big screen's feed (?board=1: lanterns always)
  *   GET  /m/<id>/<copy|orig>?e=&s=      signed media link (no password header)
  *   GET  /admin/state, POST /admin/act  X-Admin-Password         the control page
  *

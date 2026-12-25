@@ -86,7 +86,7 @@
   const same = () => !snap || !snap.cue || (CUES.length === snap.cue.n && CUES[snap.state.i] && CUES[snap.state.i].id === snap.cue.id);
   function nowCard(st) {
     const c = snap.cue ? { sn: snap.cue.sn, label: snap.cue.label } : CUES[st.i];
-    const flags = (st.black ? '<span class="flag">BLACK</span>' : '') + (st.mono ? '<span class="flag">MONOGRAM</span>' : '');
+    const flags = (st.black ? '<span class="flag">BLACK</span>' : '') + (st.mono ? '<span class="flag">MONOGRAM</span>' : st.view ? '<span class="flag">' + (st.view === 'wall' ? 'PHOTO WALL' : 'LEADERBOARD') + '</span>' : '');
     const sub = same() ? stepText(st) : '';
     return '<div class="card live' + (ready() ? '' : ' stale') + '"><div class="label">' + (ready() ? '● On the LED now' : 'Last seen on the LED · ' + ago()) + '</div>' +
       '<div class="now">' + flags + '<span class="sn">' + esc(c.sn) + '</span>' + esc(c.label) + '</div>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div>';

@@ -47,10 +47,10 @@
   function sendPhotoPw() { const pw = photoPw(); if (pw) send({ type: 'photopw', pw }); }
   function paintPhotos() {
     const c = CUES[state.i];
-    $('phc').hidden = c.kind !== 'photowall';
+    $('phc').hidden = c.kind !== 'photowall' && !state.view;
     $('phstate').textContent = photoStatus === 'ready' ? 'Live. The photo game is showing.' :
       photoStatus === 'password' ? 'Needs the guests\u2019 photo password (printed on the table cards).' : 'Connecting to the photo game\u2026 It needs internet.';
-    $('phnote').textContent = c.note || '';
+    $('phnote').textContent = state.view ? 'Press the lit button again to go back to ' + c.sn + '.' : c.note || '';
     $('phpw').hidden = photoStatus !== 'password';
   }
   $('phpw').addEventListener('click', () => {
@@ -59,6 +59,60 @@
     try { localStorage.setItem('tj-show-photo-pw', p.trim()); } catch (e) { window.TJ_PHOTO_KEY = p.trim(); }
     sendPhotoPw();
   });
+
+  // ---- voting (Dec 25, 2026) -------------------------------------------------------
+  // The photo control page's own voting steps run inside this page (photos/control/?show=...),
+  // so the booth can open voting on S54 and S54A, and close it and reveal on S56. They need the
+  // photo control password, once per laptop: the same one as the phone remote. It is sent only
+  // to that page, and it is never part of the public files or the offline copy.
+  const VPW = 'tj-show-vote-pw';
+  const VOTING = new URL(location.protocol === 'file:' ? 'https://tomyjeyan.com/photos/control/' : '../photos/control/', location.href);
+  let vf = null, vPart = '', vStatus = '', vTried = '';
+  const votePw = () => { try { return localStorage.getItem(VPW) || localStorage.getItem('tj-show-remote-pw') || ''; } catch (e) { return ''; } };
+  const voteText = { password: 'Enter the photo control password once on this laptop.', wrong: 'That password didn\u2019t work. Try again.', ready: '' };
+  function sayVoting() {
+    $('vtstate').textContent = vStatus in voteText ? voteText[vStatus] : 'Connecting to the voting\u2026 It needs internet.';
+    $('vtstate').hidden = vStatus === 'ready';
+    $('vtform').hidden = vStatus !== 'password' && vStatus !== 'wrong';
+    if (vf) vf.hidden = vStatus !== 'ready';
+  }
+  function loadVoting() { vStatus = ''; vTried = ''; vf.src = VOTING.href + '?show=' + vPart; }
+  function paintVoting() {
+    const c = CUES[state.i], part = c.kind !== 'photowall' ? '' : c.vote || (c.id === 'winners' ? 'awards' : '');
+    $('votec').hidden = !part;
+    if (part === vPart) return;
+    vPart = part;
+    if (vf) { vf.remove(); vf = null; }
+    if (!part) return;
+    $('vttitle').textContent = part === 'awards' ? 'Voting: close it and reveal the winners' : 'Voting: moments ' + part.replace('-', ' to ');
+    vf = document.createElement('iframe');
+    vf.title = 'Photo voting controls'; vf.id = 'vtframe';
+    loadVoting(); $('votec').appendChild(vf); sayVoting();
+  }
+  function sendVotePw(pw) { vTried = pw; vf.contentWindow.postMessage({ tjControlPassword: pw }, VOTING.origin); }
+  addEventListener('message', e => {
+    const m = vf && e.source === vf.contentWindow && e.data && e.data.tjVoting;
+    if (!m) return;
+    if (m.height) vf.style.height = m.height + 'px';
+    if (m.key) press(m.key);
+    if (m.done) { vf.blur(); window.focus(); } // Space and the clicker drive the show again
+    if (m.status) {
+      vStatus = m.status;
+      const pw = votePw();
+      if (vStatus === 'password' && pw && pw !== vTried) sendVotePw(pw); // each password goes over once, so a wrong one can't loop
+      if (vStatus === 'wrong') { try { localStorage.removeItem(VPW); } catch (x) {} }
+      if (vStatus === 'ready' && vTried) { try { localStorage.setItem(VPW, vTried); } catch (x) {} }
+      sayVoting();
+    }
+  });
+  $('vtform').addEventListener('submit', e => {
+    e.preventDefault();
+    const pw = $('vtpw').value.trim();
+    if (!pw || !vf) return;
+    $('vtpw').value = ''; $('vtpw').blur();
+    vStatus = ''; sayVoting(); sendVotePw(pw);
+  });
+  setInterval(() => { if (vf && !vStatus) loadVoting(); }, 15000); // no internet when it opened: try again
 
   // ---- send / receive ----------------------------------------------------------
   function send(msg, opts) { S.post([screenWin, pv.contentWindow], msg, opts); }
@@ -116,20 +170,24 @@
     btns.forEach((b, i) => { b.classList.toggle('live', i === state.i); b.classList.toggle('next', i === n.i && n.i !== state.i); });
     btns[state.i].scrollIntoView({ block: 'nearest' });
     const stepTxt = c.kind === 'lyrics' ? (state.step === 0 ? ' · title' : ' · slide ' + state.step + ' of ' + (S.steps(state.i) - 1)) : '';
-    $('now').textContent = (state.black ? '[BLACK] ' : state.mono ? '[MONOGRAM] ' : '') + c.sn + ' · ' + c.label + stepTxt;
+    $('now').textContent = (state.black ? '[BLACK] ' : state.mono ? '[MONOGRAM] ' : state.view === 'wall' ? '[PHOTO WALL] ' : state.view ? '[LEADERBOARD] ' : '') + c.sn + ' · ' + c.label + stepTxt;
     const nc = CUES[n.i];
     $('nxt').textContent = n.i === state.i && n.step === state.step ? 'End of show' : (n.i === state.i ? 'Next lyrics slide' : nc.sn + ' · ' + nc.label);
     $('black').classList.toggle('on', !!state.black);
     $('mono').classList.toggle('on', !!state.mono);
+    for (const [id, v] of [['jwall', 'wall'], ['jboard', 'lanterns']]) {
+      const on = state.view === v && !state.mono;
+      $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on);
+    }
     $('vid').hidden = c.kind !== 'video';
     $('vfname').textContent = files[c.id] ? files[c.id].name : '';
     if (c.kind !== 'video') vs = null;
-    paintVideo(); paintPhotos();
+    paintVideo(); paintPhotos(); paintVoting();
     const lc = $('lyrc'); lc.hidden = c.kind !== 'lyrics';
     if (c.kind === 'lyrics') {
       const box = $('lyr'); box.innerHTML = '';
       const st = S.stanzas(c.lyrics); const parts = ['[Title] ' + c.song].concat(st.length ? st : ['[No lyrics yet]']);
-      parts.forEach((t, k) => { const b = document.createElement('button'); b.textContent = pretty(t); if (k === state.step) b.classList.add('on'); b.addEventListener('click', () => go(Object.assign({}, state, { step: k, black: false, mono: false }))); box.appendChild(b); });
+      parts.forEach((t, k) => { const b = document.createElement('button'); b.textContent = pretty(t); if (k === state.step) b.classList.add('on'); b.addEventListener('click', () => go(Object.assign({}, state, { step: k, black: false, mono: false, view: '' }))); box.appendChild(b); });
     }
   }
   // stanza button text: "# Verse 1" label first, singer tags (J:/T:/B:) shown as names
@@ -142,7 +200,7 @@
   }
   function fmt(t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
   for (const [id, icon] of Object.entries({
-    open:'open', prev:'prev', black:'black', mono:'mono', vrestart:'restart',
+    open:'open', prev:'prev', black:'black', mono:'mono', jwall:'photos', jboard:'board', vrestart:'restart',
     vback:'back', vfwd:'fwd', vload:'file'
   })) $(id).insertAdjacentHTML('afterbegin', showIcon(icon));
   $('next').insertAdjacentHTML('beforeend', showIcon('next'));
@@ -170,6 +228,8 @@
   $('prev').addEventListener('click', () => go(S.prev(state)));
   $('black').addEventListener('click', () => go(Object.assign({}, state, { black: !state.black })));
   $('mono').addEventListener('click', () => go(Object.assign({}, state, { mono: !state.mono })));
+  $('jwall').addEventListener('click', () => go(S.view(state, 'wall')));
+  $('jboard').addEventListener('click', () => go(S.view(state, 'lanterns')));
   function vcmd(cmd, extra) { send(Object.assign({ type: 'video', cmd }, extra || {})); }
   videoBar.addEventListener('input', () => {
     if (videoBar.disabled || !vs || vs.id !== CUES[state.i].id) return;
@@ -192,12 +252,20 @@
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || document.querySelector('#guide[open]')) return;
     if (['guideButton', 'runButton', 'mmute', 'vmute'].includes(e.target.id) && [' ', 'Enter'].includes(e.key)) return;
-    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(S.next(state)); }
-    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(S.prev(state)); }
-    else if (e.key === 'b' || e.key === 'B' || e.key === '.') go(Object.assign({}, state, { black: !state.black }));
-    else if (e.key === 'm' || e.key === 'M') go(Object.assign({}, state, { mono: !state.mono }));
-    else if (e.key === 'v' || e.key === 'V') vcmd(vs && !vs.paused ? 'pause' : 'play');
+    if (press(e.key)) e.preventDefault();
   });
+  // Also used for keys and clicker presses that land in the voting panel.
+  function press(key) {
+    const k = key.toLowerCase();
+    if (['arrowright', 'pagedown', ' ', 'enter'].includes(k)) { go(S.next(state)); return true; }
+    if (['arrowleft', 'pageup'].includes(k)) { go(S.prev(state)); return true; }
+    if (k === 'b' || k === '.') go(Object.assign({}, state, { black: !state.black }));
+    else if (k === 'm') go(Object.assign({}, state, { mono: !state.mono }));
+    else if (k === 'p') go(S.view(state, 'wall'));
+    else if (k === 'l') go(S.view(state, 'lanterns'));
+    else if (k === 'v') vcmd(vs && !vs.paused ? 'pause' : 'play');
+    return false;
+  }
   setInterval(() => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }, 1000);
 
   // ---- music (Dec 15, 2026) -------------------------------------------------------

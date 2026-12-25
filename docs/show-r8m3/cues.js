@@ -411,6 +411,18 @@ window.TJ_CUES = [
   "by": "Tommy & Jeyan",
   "lyrics": "el-you",
   "bg": "lanterns",
+  "music": [
+   {
+    "t": "EL YOU · Final, with vocals · 7:32",
+    "f": "media/music/el-you-final.mp3",
+    "manual": true
+   },
+   {
+    "t": "EL YOU · Minus one, no vocals · 7:32",
+    "f": "media/music/el-you-minus-one.mp3",
+    "manual": true
+   }
+  ],
   "n": 23,
   "sn": "S23"
  },
@@ -828,7 +840,7 @@ window.TJ_CUES = [
   "row": "22",
   "label": "Photo contest screen – voting 1–3",
   "kind": "photowall",
-  "note": "Operator opens voting for moments 1–3 on the control phone",
+  "note": "Open voting for moments 1–3 below, or on the photo control phone",
   "vote": "1-3",
   "n": 54,
   "sn": "S54"
@@ -838,7 +850,7 @@ window.TJ_CUES = [
   "row": "24",
   "label": "Photo contest screen – voting 4–6 (host opens it first)",
   "kind": "photowall",
-  "note": "Operator opens voting for moments 4–6 on the control phone",
+  "note": "Open voting for moments 4–6 below, or on the photo control phone",
   "vote": "4-6",
   "n": "54A",
   "sn": "S54A"
@@ -866,7 +878,7 @@ window.TJ_CUES = [
   "row": "24A",
   "label": "Photo contest screen – winners",
   "kind": "photowall",
-  "note": "Operator closes voting, then reveals each moment",
+  "note": "Close voting below, then reveal each moment (or on the photo control phone)",
   "music": [
    {
     "t": "Soaring · Celebration · 0:51",

@@ -5,7 +5,7 @@
    practice clearing, the reset and the frame around the views. */
 import { apiBase, call } from '../lib/api.js';
 import { esc, btn, clock } from './common.js';
-import { renderRunSheet, picksFor } from './runsheet.js';
+import { renderRunSheet, renderShowPanel, picksFor } from './runsheet.js';
 import { renderEverything, resetReady } from './everything.js';
 import { renderLanterns, rowAlert, rowCheck, rowKey, waitingRows } from './lanterns.js';
 
@@ -13,6 +13,15 @@ const PW_KEY = 'tj-photos-admin';
 const OP_KEY = 'tj-photos-operator';
 const POLL_MS = 5000;
 const BASE = apiBase(location);
+
+/* Inside the LED show's control page (docs/show-r8m3) this page runs in a frame, with only
+   the voting steps of one slide: ?show=1-3, 4-6 or awards. The show hands over the control
+   password, and is told how things stand, how tall to make the frame, and which keys were
+   pressed here (so a clicker still moves the slides). */
+const PART = window.parent !== window ? (/^(1-3|4-6|awards)$/.exec(new URLSearchParams(location.search).get('show') || '') || [''])[0] : '';
+const tell = (m) => { if (PART) window.parent.postMessage({ tjVoting: m }, '*'); };
+let told = '';
+const tellStatus = (status) => { if (status !== told) { told = status; tell({ status }); } };
 
 const store = {
   get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
@@ -22,7 +31,7 @@ const store = {
 const $ = (id) => document.getElementById(id);
 
 let admin = store.get(PW_KEY);
-let operator = store.get(OP_KEY);
+let operator = PART ? 'Booth laptop' : store.get(OP_KEY);
 let S = null;          // last good /admin/state
 let offline = false;
 let busy = false;      // one action at a time, so a double tap can't double up
@@ -204,6 +213,7 @@ document.addEventListener('pointerup', () => {
   } catch (e) { /* no sound on this phone */ }
 });
 function hearRows() {
+  if (PART) return; // the booth laptop plays into the hall: no chime there
   const fresh = waitingRows(S).filter((c) => !heard.has(rowKey(c)));
   fresh.forEach((c) => heard.add(rowKey(c)));
   if (fresh.length) chime();
@@ -280,6 +290,7 @@ document.addEventListener('keydown', (e) => {
 /* ---------- drawing ---------- */
 
 function gate() {
+  if (PART) { $('app').innerHTML = ''; tellStatus(gateMsg ? 'wrong' : 'password'); return; }
   const needPw = !admin;
   $('app').innerHTML = '<form class="gate" id="gate"><h1>Photo contest control</h1>' +
     (gateMsg ? '<p class="err" role="alert">' + esc(gateMsg) + '</p>' : '') +
@@ -313,6 +324,10 @@ function banner(s) {
 
 function frame(s) {
   const last = s.log[0];
+  if (PART) {
+    return (s.settings.practice ? '<div class="practice" role="status"><b>Practice: nothing here is real.</b></div>' : '') +
+      (offline ? '<p class="off" role="status">Can\'t reach the server. Showing the last update.</p>' : '') + '<main>' + renderShowPanel(s, ui, PART) + '</main>';
+  }
   const tabs = [['run', 'Run sheet'], ['lan', 'Lanterns'], ['all', 'Everything']].map(([id, l]) =>
     '<button type="button" role="tab" class="tab" data-do="tab" data-arg="' + id + '" data-k="tab:' + id + '" aria-selected="' + (ui.tab === id) + '">' + l + '</button>').join('');
   const top = '<div id="top">' + banner(s) + '<div class="bar"><span class="me">Running: <b>' + esc(operator) + '</b></span>' +
@@ -333,6 +348,7 @@ function draw() {
   // Signed photo links change on every poll; leave them out so an unchanged screen isn't redrawn.
   hearRows();
   const sig = JSON.stringify([S, ui, offline, operator, Math.floor(Date.now() / 60000)], (k, v) => (k === 'copy' || k === 'orig') ? undefined : v);
+  tellStatus('ready');
   if (sig === drawn) return;
   drawn = sig;
   const was = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k;
@@ -353,6 +369,24 @@ function schedule() {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && admin && operator && !busy) { refresh(); schedule(); }
 });
+
+if (PART) {
+  document.body.classList.add('inshow');
+  const size = () => tell({ height: Math.ceil(document.body.getBoundingClientRect().height) });
+  new ResizeObserver(size).observe(document.body);
+  addEventListener('message', (e) => {
+    const pw = e.source === window.parent && e.data && e.data.tjControlPassword;
+    if (typeof pw !== 'string' || !pw || pw === admin) return;
+    admin = pw; gateMsg = ''; told = ''; S = null; drawn = '';
+    draw(); refresh();
+  });
+  addEventListener('keydown', (e) => {
+    if (!['ArrowRight', 'PageDown', 'ArrowLeft', 'PageUp', 'b', 'B', '.', 'm', 'M', 'p', 'P', 'l', 'L'].includes(e.key)) return;
+    e.preventDefault();
+    tell({ key: e.key });
+  });
+  document.addEventListener('click', (e) => { if (e.detail) tell({ done: true }); }); // a mouse click, not the keyboard
+}
 
 draw();
 if (admin && operator) refresh();

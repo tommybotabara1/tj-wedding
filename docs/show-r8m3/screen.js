@@ -200,10 +200,10 @@
   let photoPw = '';
   const PHOTOS = location.protocol === 'file:' ? 'https://tomyjeyan.com/photos/screen/' : '../photos/screen/';
   function photoGame(s, c) {
-    const w = el('div', 'wall-off'); w.appendChild(el('p', 'kicker', c.vote ? 'Vote for your favourite' : 'Share your photos'));
+    const w = el('div', 'wall-off'); w.appendChild(el('p', 'kicker', c.show === 'lanterns' ? 'Light the Lanterns' : c.vote ? 'Vote for your favourite' : 'Share your photos'));
     w.appendChild(titleEl('tomyjeyan.com/photos')); s.appendChild(w);
     const f = el('iframe'); f.allow = 'autoplay; screen-wake-lock'; f.title = 'Live photo game'; f.tabIndex = -1;
-    const url = PHOTOS + (c.vote ? '?vote=' + c.vote : '');
+    const url = PHOTOS + (c.vote ? '?vote=' + c.vote : c.show ? '?show=' + c.show : '');
     f.src = url; s.appendChild(f);
     let status = 'loading';
     const report = () => send({ type: 'photos', status, preview: PREVIEW });
@@ -366,6 +366,7 @@
   }
 
   // ---- render state ---------------------------------------------------------
+  const VIEWS = { wall: { id: '__wall', kind: 'photowall', show: 'wall' }, lanterns: { id: '__lanterns', kind: 'photowall', show: 'lanterns' } };
   let state = { i: 0, step: 0, black: false, mono: false };
   let stateAt = 0; // when the state on screen was chosen (see the 'state' message below)
   let shownKey = null, shownStep = 0, current = null;
@@ -373,7 +374,8 @@
     st = S.clamp(st);
     state = st;
     black.classList.toggle('on', !!st.black);
-    const c = st.mono ? { id: '__mono', kind: 'standby' } : CUES[st.i];
+    // Photo wall and Leaderboard work like Monogram: over the cue, until pressed again.
+    const c = st.mono ? { id: '__mono', kind: 'standby' } : VIEWS[st.view] || CUES[st.i];
     const key = c.id;
     if (key === shownKey && current) {
       // The control page re-sends the same state every 2 s (connection check): only a new
@@ -454,6 +456,8 @@
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) st = S.prev(state);
     else if (e.key === 'b' || e.key === 'B' || e.key === '.') st = Object.assign({}, state, { black: !state.black });
     else if (e.key === 'm' || e.key === 'M') st = Object.assign({}, state, { mono: !state.mono });
+    else if (e.key === 'p' || e.key === 'P') st = S.view(state, 'wall');
+    else if (e.key === 'l' || e.key === 'L') st = S.view(state, 'lanterns');
     else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); return; }
     if (st) {
       e.preventDefault(); stateAt = Math.max(Date.now(), stateAt + 1); render(st); send({ type: 'screen-nav', state: st, at: stateAt });

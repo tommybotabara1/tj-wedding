@@ -61,7 +61,7 @@ export function renderReview(s, ui, ids) {
 
 /* ---------- step 3: one moment ---------- */
 
-function momentBody(s, ui, m) {
+function momentBody(s, ui, m, where) {
   const own = m.entryCount;
   const onShortlist = s.screen.mode === 'shortlist' && s.screen.moment === m.id;
   if (m.phase === 'revealed') {
@@ -70,7 +70,7 @@ function momentBody(s, ui, m) {
   if (m.phase === 'entries') {
     if (own === 1) return '<p class="muted">One entry, so there is nothing to vote on.</p>' + directAward(m, 'rs-');
     if (own === 0) return '<p class="muted">No entries for this one.</p><div class="btns">' + btn('No winner', { do: 'win', arg: m.id + '|none', kind: 'primary' }) + '</div>';
-    return '<p class="muted">Voting isn\'t open for this moment. Open it in step 2.</p>';
+    return '<p class="muted">Voting isn\'t open for this moment. Open it ' + (where || 'in step 2') + '.</p>';
   }
   const showDone = onShortlist || m.phase === 'closed';
   const rows = shortlistRows(m);
@@ -99,10 +99,40 @@ function switchesLine(s) {
     '</b></span><span>Show new photos without checking: <b>' + (c.skipCheck ? 'On' : 'Off') + '</b></span></p>';
 }
 
+function momentList(s, ui, where) {
+  const current = s.moments.find((m) => m.phase !== 'revealed');
+  return '<div class="moments">' + s.moments.map((m) => {
+    const open = ui.open[m.id] != null ? ui.open[m.id] : m === current;
+    const cls = 'moment' + (m === current ? ' now' : '') + (m.phase === 'revealed' ? ' done' : '');
+    return '<article class="' + cls + '"><button type="button" class="head" data-do="expand" data-arg="' + esc(m.id) + '" data-k="expand:' + esc(m.id) +
+      '" aria-expanded="' + open + '"><span class="t">' + (m.phase === 'revealed' ? '✓ ' : '') + esc(m.title) + '</span><span class="pill">' + PHASE[m.phase] + '</span></button>' +
+      (open ? '<div class="in">' + momentBody(s, ui, m, where) + '</div>' : '') + '</article>';
+  }).join('') + '</div>';
+}
+
+/* The voting panel inside the LED show (docs/show-r8m3). part is '1-3' or '4-6': open voting
+   for those moments, and nothing else, so no winner can be shown early. 'awards': all six,
+   close voting and reveal, then back to the wall. */
+export function renderShowPanel(s, ui, part) {
+  if (part === 'awards') {
+    const onWall = s.screen.mode === 'wall';
+    return momentList(s, ui, 'on slide S54 or S54A') + '<div class="btns">' + btn(onWall ? 'The wall is on screen ✓' : 'Back to the wall',
+      { do: 'act', arg: act({ action: 'screen', mode: 'wall' }), k: 'wall4' }) + '</div>';
+  }
+  const [a, b] = part.split('-').map(Number);
+  const mine = { ...s, moments: s.moments.slice(a - 1, b) };
+  const left = mine.moments.filter((m) => m.phase === 'entries');
+  if (ui.review && left.length) return renderReview(mine, ui, left.map((m) => m.id));
+  const votes = (m) => m.phase === 'entries' ? m.entryCount + (m.entryCount === 1 ? ' entry' : ' entries') : m.tally.total + (m.tally.total === 1 ? ' vote' : ' votes');
+  return '<ul class="rows">' + mine.moments.map((m) => '<li><span class="who"><b>' + esc(m.title) + '</b></span><span class="votes">' + votes(m) +
+    '</span><span class="pill">' + PHASE[m.phase] + '</span></li>').join('') + '</ul>' +
+    (left.length ? '<div class="btns">' + btn('Open voting', { do: 'review', arg: 'all', kind: 'primary' }) + '</div>' : '') +
+    (left.length < mine.moments.length ? '<p class="muted">Close voting and reveal the winners on slide S56.</p>' : '');
+}
+
 export function renderRunSheet(s, ui) {
   const p = progress(s);
   const onWall = s.screen.mode === 'wall';
-  const current = s.moments.find((m) => m.phase !== 'revealed');
   const entriesIds = s.moments.filter((m) => m.phase === 'entries').map((m) => m.id);
   const reviewIds = ui.review === 'all' ? entriesIds : ui.review ? [ui.review] : null;
   const wallBtn = (label, k, on) => '<div class="btns">' + btn(on ? 'The wall is on screen ✓' : label,
@@ -110,13 +140,7 @@ export function renderRunSheet(s, ui) {
 
   const s2 = reviewIds ? renderReview(s, ui, reviewIds)
     : '<div class="btns">' + btn('Open voting', { do: 'review', arg: 'all', kind: 'primary' }) + '</div>';
-  const s3 = '<div class="moments">' + s.moments.map((m) => {
-    const open = ui.open[m.id] != null ? ui.open[m.id] : m === current;
-    const cls = 'moment' + (m === current ? ' now' : '') + (m.phase === 'revealed' ? ' done' : '');
-    return '<article class="' + cls + '"><button type="button" class="head" data-do="expand" data-arg="' + esc(m.id) + '" data-k="expand:' + esc(m.id) +
-      '" aria-expanded="' + open + '"><span class="t">' + (m.phase === 'revealed' ? '✓ ' : '') + esc(m.title) + '</span><span class="pill">' + PHASE[m.phase] + '</span></button>' +
-      (open ? '<div class="in">' + momentBody(s, ui, m) + '</div>' : '') + '</article>';
-  }).join('') + '</div>';
+  const s3 = momentList(s, ui);
 
   return switchesLine(s) + step(1, p, 'Before the program: the wall is on', 'Tap this before guests arrive, so the big screen shows photos as they come in.', wallBtn('Show the wall', 'wall1', onWall)) +
     step(2, p, 'When the host announces voting', 'Tap Open voting, check each moment\'s shortlist, then confirm. Guests can then vote from their phones.', s2) +

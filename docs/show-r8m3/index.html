@@ -119,6 +119,9 @@ button:has(>.symbol){display:inline-flex;align-items:center;justify-content:cent
 
 button.soundSwitch{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:42px;min-width:83px;padding:4px 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);color:var(--moon);font-size:12px;letter-spacing:normal;text-transform:none}
 button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-color:#efb0a6}
+#vtform{display:flex;gap:8px;margin-top:10px}
+#vtpw{flex:1;min-width:0;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--gold);background:var(--moon);color:#1b1110}
+#vtframe{display:block;width:100%;height:160px;border:0;color-scheme:normal}
 .volumeRow input{flex:1;min-width:55px;width:0;margin:0}
 </style>
 <link rel="stylesheet" href="guide.css?v=3">
@@ -139,7 +142,8 @@ button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-co
     <section class="monitor"><div class="preview"><span class="tag">ON SCREEN</span><iframe id="pv" src="screen.html?preview=1" title="Preview of the LED wall" tabindex="-1"></iframe></div>
       <div class="card"><div class="label">Now</div><div class="now" id="now"></div><div class="label" style="margin-top:12px">Next</div><div class="nextc" id="nxt"></div></div>
       <div class="go"><button id="prev">Back</button><button id="next">Next</button></div>
-      <div class="quick"><button class="btn" id="black">Black (B)</button><button class="btn" id="mono">Monogram (M)</button></div>
+      <div class="quick"><button class="btn" id="black">Black (B)</button><button class="btn" id="mono">Monogram (M)</button><button class="btn" id="jwall">Photo wall (P)</button><button class="btn" id="jboard">Leaderboard (L)</button></div>
+      <div class="card" id="votec" hidden><div class="label" id="vttitle">Voting</div><div id="vtstate" role="status"></div><form id="vtform" hidden><input type="password" id="vtpw" aria-label="Photo control password" placeholder="Photo control password" autocomplete="off"><button class="btn primary">Connect</button></form></div>
       <div class="card" id="phc" hidden><div class="label">Photo game on the LED</div><div id="phstate" role="status"></div><div class="time" id="phnote" style="margin-top:6px"></div><button class="btn primary" id="phpw" style="margin-top:10px" hidden>Enter photo password</button></div>
       <div class="card" id="lyrc" hidden><div class="label">Lyrics slides</div><div class="lyr" id="lyr"></div></div>
 </section>
@@ -181,20 +185,22 @@ button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-co
       <div class="label">How to run it</div>
       <ul>
         <li>Click <b>Open screen window</b>, drag it onto the LED wall display, then click it once (turns on sound and full screen).</li>
-        <li><kbd>Space</kbd> or <kbd>&rarr;</kbd> next &middot; <kbd>&larr;</kbd> back &middot; <kbd>B</kbd> black &middot; <kbd>M</kbd> monogram &middot; <kbd>V</kbd> play/pause video. Click any cue to jump to it.</li>
+        <li><kbd>Space</kbd> or <kbd>&rarr;</kbd> next &middot; <kbd>&larr;</kbd> back &middot; <kbd>B</kbd> black &middot; <kbd>M</kbd> monogram &middot; <kbd>P</kbd> photo wall &middot; <kbd>L</kbd> leaderboard &middot; <kbd>V</kbd> play/pause video. Click any cue to jump to it.</li>
         <li>A presentation clicker works on either window. The preview above shows what is on the wall (muted).</li>
         <li><b>Music</b>: cues with songs show a Music card. Press Play on the GO; click or drag the music bar to jump forward or back. Music keeps playing across cues until you press Pause or Fade out. A song with no file says so: click it, then <b>Load song file</b>.</li>
+        <li><b>Photo wall</b> and <b>Leaderboard</b> go over any slide. Press the lit button again to return to the slide.</li>
+        <li><b>Voting</b>: open it here on S54 and S54A, then close it and reveal the winners on S56. It asks for the photo control password once.</li>
         <li><b>Phone remote</b>: click the <b>Phone remote</b> badge and enter the photo control password. Then phones can open <b>tomyjeyan.com/show-r8m3/remote.html</b> and drive the show too; the newest press wins.</li>
         <li>Click or drag the video bar to jump forward or back. Videos without a file show a placeholder card. Use <b>Load file</b> for a video on this laptop (the SDE on the day).</li>
       </ul>
     </dialog>
   </main>
 </div>
-<script src="icons.js?v=2"></script>
-<script src="cues.js?v=16"></script>
+<script src="icons.js?v=3"></script>
+<script src="cues.js?v=17"></script>
 <script src="lyrics.js?v=4"></script>
-<script src="show.js?v=3"></script>
-<script src="control.js?v=20261225b"></script>
-<script src="guide.js?v=4"></script>
+<script src="show.js?v=4"></script>
+<script src="control.js?v=20261225c"></script>
+<script src="guide.js?v=6"></script>
 </body>
 </html>

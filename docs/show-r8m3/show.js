@@ -23,15 +23,21 @@
   }
   function next(st) {
     st = clamp(st);
-    if (st.step < steps(st.i) - 1) return Object.assign({}, st, { step: st.step + 1, black: false, mono: false });
-    if (st.i < CUES.length - 1) return Object.assign({}, st, { i: st.i + 1, step: 0, black: false, mono: false });
+    if (st.step < steps(st.i) - 1) return Object.assign({}, st, { step: st.step + 1, black: false, mono: false, view: '' });
+    if (st.i < CUES.length - 1) return Object.assign({}, st, { i: st.i + 1, step: 0, black: false, mono: false, view: '' });
     return st;
   }
   function prev(st) {
     st = clamp(st);
-    if (st.step > 0) return Object.assign({}, st, { step: st.step - 1, black: false, mono: false });
-    if (st.i > 0) { const i = st.i - 1; return Object.assign({}, st, { i, step: steps(i) - 1, black: false, mono: false }); }
+    if (st.step > 0) return Object.assign({}, st, { step: st.step - 1, black: false, mono: false, view: '' });
+    if (st.i > 0) { const i = st.i - 1; return Object.assign({}, st, { i, step: steps(i) - 1, black: false, mono: false, view: '' }); }
     return st;
+  }
+
+  // Photo wall ('wall') or leaderboard ('lanterns') over the current cue; the same one again takes it off.
+  function view(st, v) {
+    const on = st.view === v && !st.mono && !st.black;
+    return Object.assign({}, st, { black: false, mono: false, view: on ? '' : v });
   }
 
   // ---- messaging ---------------------------------------------------------
@@ -52,5 +58,5 @@
     if (bc && !(opts && opts.noBC)) { try { bc.postMessage(msg); } catch (e) {} }
   }
 
-  window.TJShow = { CUES, LYR, stanzas, isPlaceholder, steps, clamp, next, prev, post, on: fn => listeners.push(fn) };
+  window.TJShow = { CUES, LYR, stanzas, isPlaceholder, steps, clamp, next, prev, view, post, on: fn => listeners.push(fn) };
 })();

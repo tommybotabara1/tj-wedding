@@ -18,6 +18,10 @@ const BASE = apiBase(location);
 const EMBED = window.parent !== window;
 const VOTE = (/^(\d)-(\d)$/.exec(new URLSearchParams(location.search).get('vote') || '') || []).slice(1).map(Number);
 const VOTE_MS = 12000;
+/* ?show=wall or ?show=lanterns: the show's Photo wall and Leaderboard buttons. That view
+   stays up until the operator puts something new on the big screen, and a guest's row
+   being checked always comes through. Nothing changes for any other screen. */
+const FORCE = EMBED && { wall: 'wall', lanterns: 'lanterns' }[new URLSearchParams(location.search).get('show')];
 const tell = (status) => { if (EMBED) window.parent.postMessage({ tjPhotos: status }, '*'); };
 
 const $ = (id) => document.getElementById(id);
@@ -352,6 +356,15 @@ function withVoting(s) {
 }
 if (VOTE.length) setInterval(() => { if (feed) { state = withVoting(feed); draw(); } }, 1000);
 
+let upAtFirst = null; // what the operator had on the screen when this view opened
+function withForced(s) {
+  if (!FORCE || ['lanterns-check', 'lanterns-row'].includes(s.mode)) return s;
+  const up = s.mode + (s.moment ? s.moment.id : '');
+  if (upAtFirst === null) upAtFirst = up;
+  if (up !== upAtFirst || (FORCE === 'lanterns' && !s.lanterns)) return s;
+  return { ...s, mode: FORCE, moment: null };
+}
+
 /* ---------- polling ---------- */
 function showGate(msg) {
   clearTimeout(pollTimer);
@@ -365,7 +378,7 @@ async function poll() {
   if (polling) return;
   polling = true;
   const [r, c] = await Promise.all([
-    call(BASE, 'GET', '/screen', { password, timeout: 8000 }),
+    call(BASE, 'GET', FORCE === 'lanterns' ? '/screen?board=1' : '/screen', { password, timeout: 8000 }),
     VOTE.length ? call(BASE, 'GET', '/contest', { password, timeout: 8000 }) : null,
   ]);
   polling = false;
@@ -382,7 +395,7 @@ async function poll() {
     failures = 0;
     $('note').hidden = true;
     feed = r.body;
-    state = withVoting(feed);
+    state = withForced(withVoting(feed));
     draw();
   } else if (++failures >= 3) {
     $('note').hidden = false;

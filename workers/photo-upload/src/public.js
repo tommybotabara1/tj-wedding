@@ -115,8 +115,10 @@ export async function screen(request, env, svc) {
   const origin = new URL(request.url).origin;
   const now = svc.now();
   const settings = await getSettings(svc.db);
-  const ranked = settings.screen.mode.startsWith('lanterns') ? await ranking(svc, settings) : null;
-  const up = ranked ? screenNow(settings.screen, ranked.five, now) : settings.screen;
+  // ?board=1: the LED show's Leaderboard button wants the board whatever the big screen is on.
+  const lit = settings.screen.mode.startsWith('lanterns');
+  const ranked = lit || new URL(request.url).searchParams.get('board') === '1' ? await ranking(svc, settings) : null;
+  const up = lit ? screenNow(settings.screen, ranked.five, now) : settings.screen;
   const mode = up.mode;
 
   let moment = null;
@@ -137,7 +139,7 @@ export async function screen(request, env, svc) {
   const rows = (await recentEntries(svc.db, WALL_SCAN)).filter((e) => onWall(e, settings)).slice(0, WALL_SIZE);
   const wall = await Promise.all(rows.map((e) => toItem(e, e.moment ? byId.get(e.moment) : null, origin, env, now)));
 
-  const lanterns = mode.startsWith('lanterns') ? board(settings, ranked) : null;
+  const lanterns = ranked ? board(settings, ranked) : null;
   if (mode === 'lanterns-check' || mode === 'lanterns-row') {
     // The row everyone is checking, or its winner. Never the card id: it holds the phone's.
     const i = ranked.five.findIndex((c) => c && c.card === up.card);
