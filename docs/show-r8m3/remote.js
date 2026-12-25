@@ -191,6 +191,7 @@
 
   /* ---------- drawing ---------- */
   function gate() {
+    $('rest').innerHTML = '';
     $('app').innerHTML = '<form class="gate" id="gate"><h1>Show remote</h1><p class="muted">Drives the LED show on the booth laptop.</p>' +
       (gateMsg ? '<p class="err" role="alert">' + esc(gateMsg) + '</p>' : '') +
       (!pw ? '<label for="pw">Photo control password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" required>' : '') +
@@ -215,8 +216,47 @@
       '<div class="row">' + btn('Go', { do: 'jump', arg: ui.pick, kind: 'primary' }) + btn('Cancel', { do: 'unpick' }).replace(' disabled', '') + '</div></div>';
     return status() + '<div class="listhead"><button type="button" class="b wide" data-do="view" data-arg="main">‹ Back to the remote</button></div><div class="list" id="cuelist">' + html + '</div>' + sheet;
   }
+  /* ---------- voting (Dec 25, 2026) ----------
+     The photo control page's own voting steps, as on the laptop: S54 and S54A only open voting,
+     S56 closes it and reveals. It talks to the photo server itself, not through the laptop, with
+     the password this phone already has. */
+  let vf = null, vPart = '', vStatus = '', vSent = false;
+  const VOTING = new URL('../photos/control/', location.href);
+  function loadVoting() { vStatus = ''; vSent = false; vf.src = VOTING.href + '?show=' + vPart; sayVoting(); }
+  function sayVoting() {
+    $('votes').hidden = vStatus === 'ready';
+    $('votes').textContent = vStatus === 'wrong' ? 'The voting didn\'t accept this password. Tap your name above to enter it again.' : 'Connecting to the voting… It needs internet.';
+    if (vf) vf.hidden = vStatus !== 'ready';
+  }
+  function drawVoting(st) {
+    const c = st && same() ? CUES[st.i] : null;
+    const part = !pw || !name || !c || c.kind !== 'photowall' ? '' : c.vote || (c.id === 'winners' ? 'awards' : '');
+    $('vote').hidden = !part || ui.view === 'list';
+    if (part === vPart) return;
+    vPart = part;
+    if (vf) { vf.remove(); vf = null; }
+    if (!part) return;
+    $('votet').textContent = part === 'awards' ? 'Voting: close it and reveal the winners' : 'Voting: moments ' + part.replace('-', ' to ');
+    vf = document.createElement('iframe');
+    vf.title = 'Photo voting controls';
+    loadVoting();
+    $('vote').appendChild(vf);
+  }
+  addEventListener('message', (e) => {
+    const m = vf && e.source === vf.contentWindow && e.data && e.data.tjVoting;
+    if (!m) return;
+    if (m.height) vf.style.height = m.height + 'px';
+    if (!m.status) return;
+    vStatus = m.status;
+    if (vStatus === 'password' && !vSent) { vSent = true; vf.contentWindow.postMessage({ tjControlPassword: pw, tjName: name }, VOTING.origin); }
+    sayVoting();
+  });
+  setInterval(() => { if (vf && !vStatus) loadVoting(); }, 15000);
+
   let drawn = '';
+  function put(top, rest) { $('app').innerHTML = top; $('rest').innerHTML = rest || ''; }
   function draw() {
+    drawVoting(snap && snap.state ? S.clamp(snap.state) : null);
     if (!pw || !name) { if (drawn !== 'gate:' + gateMsg) { drawn = 'gate:' + gateMsg; gate(); } return; }
     const st = snap && snap.state ? S.clamp(snap.state) : null;
     const sig = JSON.stringify([ui, open, laptops, snap && [snap.state, snap.video && [snap.video.id, snap.video.paused, snap.video.ended, snap.video.err], snap.music && [snap.music.title, snap.music.paused, snap.music.err, snap.music.blocked], snap.screen], name, ready() ? 0 : Math.floor((Date.now() - snapGot) / 60000)]);
@@ -224,20 +264,20 @@
     drawn = sig;
     const scroll = $('cuelist') ? window.scrollY : null;
     if (ui.view === 'list') {
-      $('app').innerHTML = listView(st);
+      put(listView(st));
       if (scroll != null) window.scrollTo(0, scroll);
       else { const on = document.querySelector('.cue.on'); if (on) on.scrollIntoView({ block: 'center' }); }
       return;
     }
     if (!st) {
-      $('app').innerHTML = status() + warn() + (ready() ? '<div class="card"><div class="label">Waiting for the laptop</div><div class="muted">No show state yet.</div></div>' : '');
+      put(status() + warn() + (ready() ? '<div class="card"><div class="label">Waiting for the laptop</div><div class="muted">No show state yet.</div></div>' : ''));
       return;
     }
-    $('app').innerHTML = status() + warn() + nowCard(st) + videoCard(st) + nextCard(st) +
+    put(status() + warn() + nowCard(st) + videoCard(st) + nextCard(st) +
       '<div class="go"><button type="button" data-do="prev"' + (ready() ? '' : ' disabled') + '>' + showIcon('prev') + 'Back</button><button type="button" class="nx" data-do="next"' + (ready() ? '' : ' disabled') + '>Next' + showIcon('next') + '</button></div>' +
       '<div class="quick">' + btn('Black screen', { do: 'black', pressed: st.black }) + btn('Monogram', { do: 'mono', pressed: st.mono }) +
-        btn('Photo wall', { do: 'show', arg: 'wall', pressed: st.view === 'wall' && !st.mono }) + btn('Leaderboard', { do: 'show', arg: 'lanterns', pressed: st.view === 'lanterns' && !st.mono }) + '</div>' + songCard(st) +
-      btn('Jump to a cue…', { do: 'view', arg: 'list', kind: 'wide' }).replace(' disabled', '') + musicCard(st);
+        btn('Photo wall', { do: 'show', arg: 'wall', pressed: st.view === 'wall' && !st.mono }) + btn('Leaderboard', { do: 'show', arg: 'lanterns', pressed: st.view === 'lanterns' && !st.mono }) + '</div>' + songCard(st),
+      btn('Jump to a cue…', { do: 'view', arg: 'list', kind: 'wide' }).replace(' disabled', '') + musicCard(st));
     tick();
   }
   function displayTime(bar, duration) {

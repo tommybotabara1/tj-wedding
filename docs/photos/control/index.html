@@ -151,6 +151,8 @@ main{ padding:12px 16px; }
 .inshow main{ padding:8px 0; }
 .inshow .practice{ margin:0; }
 .inshow .btns .btn{ flex:0 1 auto; }
+.inshow .review .rows li{ flex-wrap:nowrap; }
+.inshow .review .rows li > .btn{ min-width:0; padding:10px 12px; font-size:15px; }
 .inshow #note{ position:static; transform:none; order:-1; max-width:none; box-shadow:none; }
 @media (prefers-reduced-motion:no-preference){ .btn{ transition:background .15s, opacity .15s; } }
 </style>
@@ -159,6 +161,6 @@ main{ padding:12px 16px; }
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="note" role="status" aria-live="polite" hidden></div>
 <noscript><p class="loading">This page needs JavaScript.</p></noscript>
-<script type="module" src="control.js?v=2"></script>
+<script type="module" src="control.js?v=3"></script>
 </body>
 </html>

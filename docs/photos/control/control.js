@@ -14,7 +14,7 @@ const OP_KEY = 'tj-photos-operator';
 const POLL_MS = 5000;
 const BASE = apiBase(location);
 
-/* Inside the LED show's control page (docs/show-r8m3) this page runs in a frame, with only
+/* Inside the LED show's control page and phone remote (docs/show-r8m3) this page runs in a frame, with only
    the voting steps of one slide: ?show=1-3, 4-6 or awards. The show hands over the control
    password, and is told how things stand, how tall to make the frame, and which keys were
    pressed here (so a clicker still moves the slides). */
@@ -377,6 +377,7 @@ if (PART) {
   addEventListener('message', (e) => {
     const pw = e.source === window.parent && e.data && e.data.tjControlPassword;
     if (typeof pw !== 'string' || !pw || pw === admin) return;
+    if (typeof e.data.tjName === 'string' && e.data.tjName.trim()) operator = e.data.tjName.trim().slice(0, 30); // a phone remote says who is tapping
     admin = pw; gateMsg = ''; told = ''; S = null; drawn = '';
     draw(); refresh();
   });
