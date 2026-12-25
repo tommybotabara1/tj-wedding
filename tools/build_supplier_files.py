@@ -62,7 +62,7 @@ FILES = [
     ("Program", "Missalette Readings Insert", "Holy Family readings for the printed booklets: A4, 2 per sheet, both sides, cut in half",
      [f"{INSERT}/Missalette insert - A4 sheet, 2 per page, cut in half.pdf", f"{INSERT}/Missalette insert - Holy Family readings (A5, print both sides).pdf"]),
 
-    ("Host", "Host Script", "Full reception script for the host (final, updated Dec 25: grand entrance timing, Rom Fronda in item 18)",
+    ("Host", "Host Script", "Full reception script for the host (final, updated Dec 25: grand entrance timing, Rom Fronda in item 18, no Messages from Afar)",
      [f"{SUP}/1 - Host Script.pdf", f"{SUP}/1 - Host Script.docx"]),
     ("Host", "Host Cue Cards, A4 fronts only", "Final set, 55 cards (Dec 25: cards 17-21 and 39-42 changed). A4 single-sided at 100%, 2 per sheet, cut in half",
      [f"{REPRINT}/3 - Host cue cards FINAL SET Dec 24 (A4, fronts only)/JV Host Cue Cards - 55 cards - A4 fronts only, cut in half.pdf"]),

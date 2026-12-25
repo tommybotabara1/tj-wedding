@@ -185,7 +185,8 @@ for c in CUES:
         c['n'], c['sn'] = i, 'S%02d' % i
 # Cues taken out after printing. Removed only here, after numbering, so S39 is followed by S41
 # and every later cue keeps its printed number. S40 (Paulo Luis Reyes) came out Dec 24, 2026.
-REMOVED = {'spk-2'}
+# S44-S46 (Messages from Afar) came out Dec 25, 2026: it is not happening.
+REMOVED = {'spk-2', 'afar-title', 'afar', 'afar-thanks'}
 CUES = [c for c in CUES if c['id'] not in REMOVED]
 
 if __name__ == '__main__':
