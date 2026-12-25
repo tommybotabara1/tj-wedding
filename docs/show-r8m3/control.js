@@ -101,7 +101,7 @@
       const pw = votePw();
       if (vStatus === 'password' && pw && pw !== vTried) sendVotePw(pw); // each password goes over once, so a wrong one can't loop
       if (vStatus === 'wrong') { try { localStorage.removeItem(VPW); } catch (x) {} }
-      if (vStatus === 'ready' && vTried) { try { localStorage.setItem(VPW, vTried); } catch (x) {} }
+      if (vStatus === 'ready' && vTried) { try { localStorage.setItem(VPW, vTried); } catch (x) {} loadSongs(); }
       sayVoting();
     }
   });
@@ -273,7 +273,7 @@
   // Cues with a `music` list play their songs from THIS page (the booth laptop), out through
   // the laptop's audio into the sound system. Music keeps playing across cue changes until the
   // operator pauses or fades it, so the dinner playlist can run under the photo wall and the
-  // next cue. Song files live in media/music/ (offline pack only) or are loaded by hand.
+  // next cue. Song files live in media/music/ (offline pack only) or arrive decrypted (see loadSongs).
   const au = new Audio(); au.preload = 'auto';
   function setMute(media, muted) {
     if (media === 'music') au.muted = muted;
@@ -289,8 +289,9 @@
     paintMute(button, media, false);
     button.onclick = () => setMute(media, media === 'music' ? !au.muted : !videoMuted);
   }
+  let mPick = ''; // the cue on which the operator chose the current song, so Play resumes it there
   let mList = null, mIdx = -1, mSel = 0, mVol = 0.8, fadeT = null, mErr = false;
-  const songURL = {}; // file path -> object URL of a song loaded by hand
+  const songURL = {}; // file path -> object URL of a decrypted song
   const quickPaths = new Set(window.TJ_BEDS.map(song => song.f));
   function srcOf(song) {
     return songURL[song.f] || (quickPaths.has(song.f) ? song.f.replace('media/music/', 'media/soaring/') : song.f);
@@ -331,10 +332,11 @@
     syncMusicTime();
   });
   ['play', 'pause'].forEach(ev => au.addEventListener(ev, paintMusic));
+  const ALL = []; // [the cue's list, index] of every program song once; the quick cues have their own buttons
+  { const seen = new Set(quickPaths); for (const c of CUES) (c.music || []).forEach((song, k) => { if (!seen.has(song.f)) { seen.add(song.f); ALL.push([c.music, k]); } }); }
   function paintMusic() {
     const c = CUES[state.i], list = c.music;
     const playing = mList && !au.paused && !mErr;
-    $('mload').parentElement.hidden = !list;
     $('mplay').classList.toggle('playing', playing);
     $('playLabel').textContent = playing ? 'Pause' : 'Play';
     Array.from($('beds').children).forEach((button, i) => {
@@ -343,83 +345,97 @@
     $('mplay').disabled = !list && !mList;
     $('mnext').disabled = !mList || mIdx + 1 >= mList.length;
     $('mfade').disabled = au.paused;
-    $('mnow').textContent = mErr ? 'File missing: ' + mList[mIdx].t + ' (select it, then Load song file)' : mList && mIdx >= 0 ? (au.paused ? 'Paused: ' : 'Playing: ') + mList[mIdx].t : 'Nothing playing';
+    $('mnow').textContent = mErr ? ($('unlock') && paths.has(mList[mIdx].f) && !songURL[mList[mIdx].f] ? 'Not loaded yet: ' : 'File missing: ') + mList[mIdx].t : mList && mIdx >= 0 ? (au.paused ? 'Paused: ' : 'Playing: ') + mList[mIdx].t : 'Nothing playing';
     const box = $('msongs'), top = box.scrollTop; box.innerHTML = '';
-    (list || []).forEach((song, k) => {
+    const heading = t => { const h = document.createElement('div'); h.className = 'label'; h.textContent = t; box.appendChild(h); };
+    const row = (from, k, own) => {
       const b = document.createElement('button');
-      b.textContent = song.t + (songURL[song.f] ? '  (loaded)' : '');
-      if (mList === list && k === mIdx) b.classList.add('on');
-      if (k === mSel) b.style.outline = '1px dashed var(--line)';
-      b.addEventListener('click', () => { mSel = k; playSong(list, k); });
+      b.textContent = from[k].t;
+      if (mList && mIdx >= 0 && mList[mIdx].f === from[k].f && mList[mIdx].t === from[k].t) b.classList.add('on');
+      if (own && k === mSel) b.style.outline = '1px dashed var(--line)';
+      b.addEventListener('click', () => { if (own) mSel = k; mPick = c.id; playSong(from, k); });
       box.appendChild(b);
-    });
+    };
+    // The slide's own songs first, then every other song of the program, on every slide.
+    // One picked from another slide keeps its own list, so a dinner song still runs on to the next.
+    const own = new Set((list || []).map(song => song.f));
+    if (list) { heading('This slide'); list.forEach((song, k) => row(list, k, true)); }
+    heading(list ? 'All other songs' : 'All songs');
+    ALL.filter(([from, k]) => !own.has(from[k].f)).forEach(([from, k]) => row(from, k, false));
     // Keep the list where the operator left it, but bring a newly started song into view.
-    const on = box.querySelector('.on'), id = on ? list[mIdx].f : '';
+    const on = box.querySelector('.on'), id = on ? mList[mIdx].f : '';
     box.scrollTop = box.dataset.cue === CUES[state.i].id ? top : 0;
-    if (on && (id !== box.dataset.song || box.dataset.cue !== CUES[state.i].id)) {
+    if (on && (box.dataset.cue === CUES[state.i].id ? id !== box.dataset.song : own.has(id))) {
       const b = box.getBoundingClientRect(), r = on.getBoundingClientRect();
       if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
     }
     box.dataset.cue = CUES[state.i].id; box.dataset.song = id;
   }
-  // media/soaring/ holds Tommy and Jeyan's own songs: they play online without the key.
+  // media/soaring/ holds Tommy and Jeyan's own songs: they play online without a password.
   const paths = new Set(CUES.flatMap(c => c.music || []).map(j => j.f).filter(path => !quickPaths.has(path) && !path.startsWith('media/soaring/')));
-  $('unlock').onclick = () => $('keyFile').click();
-  $('keyFile').onchange = async e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    e.target.value = '';
-    const status = $('packStatus');
-    const staged = new Map();
-    $('unlock').disabled = $('pack').disabled = true;
+  // ---- the program songs (Dec 25, 2026) ----
+  // Online they are encrypted, because this page and its files are public. The photo server gives
+  // the key to a laptop that has the photo control password: typed once (here, for the voting or
+  // for the phone remote), then the songs load by themselves. The booth's copy has them unlocked.
+  let songsBusy = false, songsTimer = 0;
+  const saySongs = t => { $('packStatus').textContent = t; };
+  const songsLeft = () => Array.from(paths).filter(path => !songURL[path]);
+  async function songsKey(pw) {
+    const res = await fetch('https://upload.tomyjeyan.com/admin/songs', { headers: { 'X-Admin-Password': pw }, signal: AbortSignal.timeout(20000) });
+    if (res.status === 403) return null;
+    const hex = res.ok ? (await res.json()).key.trim() : '';
+    if (!/^[0-9a-f]{64}$/i.test(hex)) throw Error();
+    return crypto.subtle.importKey('raw', Uint8Array.from(hex.match(/../g), h => parseInt(h, 16)), 'AES-GCM', false, ['decrypt']);
+  }
+  async function loadSongs(typed) {
+    if (!$('unlock') || songsBusy || !songsLeft().length) return;
+    clearTimeout(songsTimer);
+    let saved = [];
+    try { saved = [localStorage.getItem(VPW), localStorage.getItem('tj-show-remote-pw')]; } catch (e) {}
+    const tries = typed ? [typed] : Array.from(new Set(saved.filter(Boolean)));
+    if (!tries.length) { $('unlock').hidden = false; return; }
+    songsBusy = true; $('unlock').hidden = true;
+    saySongs('Loading the songs\u2026');
     try {
-      if (file.size > 256) throw Error();
-      const hex = (await file.text()).trim();
-      if (!/^[0-9a-f]{64}$/i.test(hex)) throw Error();
-      const key = await crypto.subtle.importKey('raw', Uint8Array.from(hex.match(/../g), h => parseInt(h,16)), 'AES-GCM', false, ['decrypt']);
-      const queue = Array.from(paths);
-      status.textContent = 'Loading music… 0 of ' + paths.size;
-      async function load(path) {
-        const res = await fetch('sound-pack/' + path.split('/').pop().replace(/\.mp3$/, '.bin'), {signal: AbortSignal.timeout(120000)});
-        if (!res.ok) throw Error();
-        const bytes = new Uint8Array(await res.arrayBuffer());
-        const audio = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(path)},key,bytes.subarray(12));
-        staged.set(path, URL.createObjectURL(new Blob([audio], {type:'audio/mpeg'})));
-        status.textContent = 'Loading music… ' + staged.size + ' of ' + paths.size;
+      let key = null;
+      for (const pw of tries) {
+        key = await songsKey(pw);
+        if (key) { if (typed) { try { localStorage.setItem(VPW, typed); } catch (e) {} } break; }
       }
-      await load(queue.shift());
-      while (queue.length) {
-        const results = await Promise.allSettled(queue.splice(0,4).map(load));
-        if (results.some(r => r.status === 'rejected')) throw Error();
-      }
-      for (const [path,url] of staged) {
-        if (songURL[path]) URL.revokeObjectURL(songURL[path]);
-        songURL[path] = url;
-      }
-      status.textContent = staged.size + ' of ' + paths.size + ' ready. Refreshing requires the key again.';
-      paintMusic();
-    } catch {
-      staged.forEach(url => URL.revokeObjectURL(url));
-      status.textContent = 'Could not unlock music. Check the key and connection or load the local folder.';
-    } finally {
-      $('unlock').disabled = $('pack').disabled = false;
-    }
-  };
-  $('pack').onclick = () => $('packFiles').click();
-  $('packFiles').onchange = e => {
-    const files = new Map(Array.from(e.target.files, f => [f.name, f]));
-    let count = 0;
-    for (const path of [...paths, ...quickPaths]) {
-      const file = files.get(path.split('/').pop());
-      if (!file) continue;
-      if (songURL[path]) URL.revokeObjectURL(songURL[path]);
-      songURL[path] = URL.createObjectURL(file);
-      count++;
-    }
-    $('packStatus').textContent = count ? count + ' of ' + (paths.size + quickPaths.size) + ' matched. Click a title to play. Reloading clears local files.' : 'No matching tracks. Choose the extracted media/music folder.';
-    e.target.value = '';
-    paintMusic();
-  };
+      if (!key) { $('unlock').hidden = false; saySongs('That password didn\u2019t work. Try again.'); return; }
+      const queue = songsLeft();
+      const say = () => saySongs('Loading the songs\u2026 ' + (paths.size - songsLeft().length) + ' of ' + paths.size);
+      say();
+      await Promise.all([1, 2, 3, 4].map(async () => {
+        for (let path; (path = queue.shift());) {
+          try {
+            const res = await fetch('sound-pack/' + path.split('/').pop().replace(/\.mp3$/, '.bin'), { signal: AbortSignal.timeout(120000) });
+            if (!res.ok) throw Error();
+            const bytes = new Uint8Array(await res.arrayBuffer());
+            const audio = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: new TextEncoder().encode(path) }, key, bytes.subarray(12));
+            if (!songURL[path]) songURL[path] = URL.createObjectURL(new Blob([audio], { type: 'audio/mpeg' }));
+          } catch (e) { continue; }
+          say(); paintMusic();
+        }
+      }));
+      if (songsLeft().length) throw Error();
+      saySongs('All ' + paths.size + ' songs are ready.');
+    } catch (e) {
+      const n = paths.size - songsLeft().length;
+      saySongs((n ? n + ' of ' + paths.size + ' songs are ready. ' : 'The songs didn\u2019t load. ') + 'Check the internet: it tries again by itself.');
+      songsTimer = setTimeout(() => loadSongs(typed), 15000);
+    } finally { songsBusy = false; }
+  }
+  if ($('unlock')) {
+    $('unlock').addEventListener('submit', e => {
+      e.preventDefault();
+      const pw = $('songpw').value.trim();
+      if (!pw) return;
+      $('songpw').value = ''; $('songpw').blur();
+      loadSongs(pw);
+    });
+    loadSongs();
+  }
   for (const song of window.TJ_BEDS) {
     const b = document.createElement('button');
     const [, title, duration] = song.t.split(' · ');
@@ -433,7 +449,7 @@
   }
   $('mplay').addEventListener('click', () => {
     const list = CUES[state.i].music;
-    if (au.paused && mList && au.src && (!list || mList === list || window.TJ_BEDS.includes(mList[mIdx]))) { clearInterval(fadeT); fadeT = null; au.volume = mVol; startAudio(); }
+    if (au.paused && mList && au.src && (!list || mList === list || mPick === CUES[state.i].id || window.TJ_BEDS.includes(mList[mIdx]))) { clearInterval(fadeT); fadeT = null; au.volume = mVol; startAudio(); }
     else if (au.paused && list) playSong(list, Math.min(mSel, list.length - 1));
     else au.pause();
   });
@@ -444,13 +460,6 @@
     fadeT = setInterval(() => { const k = Math.min(1, (Date.now() - t0) / 3000); au.volume = v0 * (1 - k); if (k >= 1) { clearInterval(fadeT); fadeT = null; au.pause(); au.volume = mVol; } }, 50);
   });
   $('mvol').addEventListener('input', e => { mVol = +e.target.value; if (!fadeT) au.volume = mVol; });
-  $('mload').addEventListener('click', () => { if (CUES[state.i].music) $('mfile').click(); });
-  $('mfile').addEventListener('change', e => {
-    const f = e.target.files[0], list = CUES[state.i].music; if (!f || !list) return;
-    const song = list[Math.min(mSel, list.length - 1)];
-    if (songURL[song.f]) URL.revokeObjectURL(songURL[song.f]);
-    songURL[song.f] = URL.createObjectURL(f); e.target.value = ''; paintMusic();
-  });
   const paint0 = paint; paint = function () { paint0(); mSel = 0; paintMusic(); };
 
   // ---- phone remote (Dec 22, 2026) ----------------------------------------------
@@ -517,9 +526,9 @@
     else if (m.cmd === 'black') go(Object.assign({}, state, { black: !state.black }));
     else if (m.cmd === 'mono') go(Object.assign({}, state, { mono: !state.mono }));
     else if (m.cmd === 'view') { if (['wall', 'lanterns'].includes(m.v)) go(S.view(state, m.v)); }
-    else if (m.cmd === 'song') { // only if the laptop is still on the cue the phone was showing
-      const c = CUES[state.i];
-      if (c.id === m.id && c.music && c.music[m.index]) { mSel = m.index; playSong(c.music, m.index); }
+    else if (m.cmd === 'song') { // song number `index` of cue `id`, whichever slide is up
+      const c = CUES.find(x => x.id === m.id);
+      if (c && c.music && c.music[m.index]) { if (c === CUES[state.i]) mSel = m.index; mPick = CUES[state.i].id; playSong(c.music, m.index); }
     }
     else if (m.cmd === 'mute') {
       if (['music','video'].includes(m.media) && typeof m.muted === 'boolean') setMute(m.media, m.muted);
@@ -564,7 +573,7 @@
     const p = prompt('Photo control password, so phones can drive this show (leave empty to turn the phone remote off):', '');
     if (p === null) return;
     try { if (p.trim()) localStorage.setItem(RPW, p.trim()); else localStorage.removeItem(RPW); } catch (e) {}
-    rBad = false; rTry = 0; rconnect();
+    rBad = false; rTry = 0; rconnect(); loadSongs();
   });
   const paint2 = paint; paint = function () { paint2(); rsend(); };
   const paintVideo0 = paintVideo; paintVideo = function () {

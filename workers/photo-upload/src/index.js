@@ -18,6 +18,7 @@
  *   GET  /screen                        → {mode, moment, wall, lanterns}  the big screen's feed (?board=1: lanterns always)
  *   GET  /m/<id>/<copy|orig>?e=&s=      signed media link (no password header)
  *   GET  /admin/state, POST /admin/act  X-Admin-Password         the control page
+ *   GET  /admin/songs                   X-Admin-Password → {key}  opens the LED show's encrypted songs
  *
  * Every guest call carries the guests' password in X-Photo-Password, checked
  * against the secret PHOTO_PASSWORD with the same forgiving match as the page
@@ -32,6 +33,7 @@
  *   PHOTO_PASSWORD     what guests type, e.g. ToMyJeyan
  *   ADMIN_PASSWORD     the control page's own password
  *   MEDIA_KEY          signs the /m/ links
+ *   SONGS_KEY          decrypts docs/show-r8m3/sound-pack/ (outputs/TJ Music Key.txt)
  *   GEMINI_API_KEY     the photo check
  * Vars (wrangler.toml):
  *   GEMINI_MODEL       default gemini-3.1-flash-lite
@@ -92,6 +94,10 @@ export async function handle(request, env, ctx, svc) {
       if (path === '/admin/state' && request.method === 'GET') return json(await admin.state(env, svc, origin2), 200, origin);
       if (path === '/admin/act' && request.method === 'POST') return json(await admin.act(request, env, svc, origin2), 200, origin);
       if (path === '/admin/lantern' && request.method === 'POST') return json(await admin.lanternPhotos(request, env, svc, origin2), 200, origin);
+      if (path === '/admin/songs' && request.method === 'GET') {
+        if (!env.SONGS_KEY) throw new Fail(503, 'not-configured');
+        return json({ key: env.SONGS_KEY }, 200, origin);
+      }
       throw new Fail(404, 'not-found');
     }
 

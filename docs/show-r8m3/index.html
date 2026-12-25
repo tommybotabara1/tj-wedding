@@ -90,6 +90,8 @@ input[type=file]{ display:none; }
 .mus .songs{max-height:none}
 /* The slide's songs scroll in their own box, so a long playlist never stretches the page */
 #msongs{max-height:max(190px,calc(100vh - 650px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--gold) var(--panel-2)}
+#msongs .label{margin:8px 4px 2px}
+#msongs .label:first-child{margin-top:2px}
 #msongs:not(:empty){border:1px solid var(--line);border-radius:10px;padding:6px}
 #beds{grid-template-columns:repeat(2,minmax(0,1fr))}
 #beds button{font-size:12px;padding:7px;color:var(--moon);line-height:1.3}
@@ -102,7 +104,9 @@ input[type=file]{ display:none; }
 #mplay{background:var(--gold);color:#201612}
 #mplay.playing .start,#mplay:not(.playing) .pause{display:none}
 #mus .transport button:disabled{opacity:.5}
-#unlock{margin-top:6px}
+#unlock{display:flex;gap:8px;margin-top:6px}
+#unlock[hidden]{display:none}
+#songpw{flex:1;min-width:0;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--gold);background:var(--moon);color:#1b1110}
 #vid{grid-template-columns:minmax(0,1fr);gap:7px;overflow-wrap:anywhere}
 #mus{min-width:0;grid-template-columns:minmax(0,1fr);gap:7px}
 #mus .row{flex-wrap:wrap}
@@ -175,13 +179,9 @@ button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-co
           <button class="btn" id="mfade"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 3h3v18H2zM8 7h3v14H8zM14 11h3v10h-3zM20 16h3v5h-3z"/></svg>Fade out &middot; 3s</button>
         </div>
         <div class="row volumeRow"><label class="label" for="mvol" style="margin:0">Volume</label><input type="range" id="mvol" min="0" max="1" step="0.05" value="0.8" /><button class="soundSwitch" id="mmute"></button></div>
-        <button class="btn primary" id="unlock">Unlock playlist…</button>
-        <input type="file" id="keyFile" accept=".txt" />
+        <form id="unlock" hidden><input type="password" id="songpw" aria-label="Password for the songs" placeholder="Password for the songs" autocomplete="off"><button class="btn primary">Unlock</button></form>
         <div class="songs" id="msongs"></div>
-        <div class="row"><button class="btn" id="mload">Load song file for the selected song&hellip;</button><input type="file" id="mfile" accept="audio/*" /></div>
-      <button class="btn" id="pack">Load local music folder…</button>
-        <input type="file" hidden id="packFiles" webkitdirectory multiple />
-        <div role="status" id="packStatus">Only the remaining playlist needs TJ Music Key.txt. The local folder is a backup.</div>
+        <div role="status" id="packStatus">The songs need the photo control password once on this laptop.</div>
         </div>
     </div>
     <dialog class="card help" id="runGuide" aria-label="How to run it"><form method="dialog" style="float:right"><button class="btn">Close</button></form>
@@ -190,7 +190,7 @@ button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-co
         <li>Click <b>Open screen window</b>, drag it onto the LED wall display, then click it once (turns on sound and full screen).</li>
         <li><kbd>Space</kbd> or <kbd>&rarr;</kbd> next &middot; <kbd>&larr;</kbd> back &middot; <kbd>B</kbd> black &middot; <kbd>M</kbd> monogram &middot; <kbd>P</kbd> photo wall &middot; <kbd>L</kbd> leaderboard &middot; <kbd>V</kbd> play/pause video. Click any cue to jump to it.</li>
         <li>A presentation clicker works on either window. The preview above shows what is on the wall (muted).</li>
-        <li><b>Music</b>: cues with songs show a Music card. Press Play on the GO; click or drag the music bar to jump forward or back. Music keeps playing across cues until you press Pause or Fade out. A song with no file says so: click it, then <b>Load song file</b>.</li>
+        <li><b>Music</b>: every song is in the Music card on every slide, with the slide&rsquo;s own songs first. Press Play on the GO, or tap a song; click or drag the music bar to jump forward or back. Music keeps playing across cues until you press Pause or Fade out.</li>
         <li><b>Photo wall</b> and <b>Leaderboard</b> go over any slide. Press the lit button again to return to the slide.</li>
         <li><b>Voting</b>: open it here on S54 and S54A, then close it and reveal the winners on S56. It asks for the photo control password once.</li>
         <li><b>Phone remote</b>: click the <b>Phone remote</b> badge and enter the photo control password. Then phones can open <b>tomyjeyan.com/show-r8m3/remote.html</b> and drive the show too; the newest press wins.</li>
@@ -203,7 +203,7 @@ button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-co
 <script src="cues.js?v=18"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=4"></script>
-<script src="control.js?v=20261225g"></script>
-<script src="guide.js?v=7"></script>
+<script src="control.js?v=20261225h"></script>
+<script src="guide.js?v=8"></script>
 </body>
 </html>

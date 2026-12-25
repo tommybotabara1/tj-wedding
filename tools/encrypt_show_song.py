@@ -1,6 +1,7 @@
 """Encrypt a program song for the online LED show (docs/show-r8m3/sound-pack/).
 
-The show's "Unlock playlist" button decrypts these with TJ Music Key.txt. The plain song goes
+The show decrypts these with the key in TJ Music Key.txt, which the photo server (secret SONGS_KEY)
+gives to a laptop that has the photo control password. The plain song goes
 to docs/show-r8m3/media/music/ (gitignored), where build_show_offline.py picks it up.
 
 usage: py tools/encrypt_show_song.py KEY_FILE SONG.mp3 NAME.mp3

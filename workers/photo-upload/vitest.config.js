@@ -12,6 +12,7 @@ export default defineConfig(async () => {
             TEST_MIGRATIONS: migrations,
             PHOTO_PASSWORD: 'ToMyJeyan',
             ADMIN_PASSWORD: 'test admin',
+            SONGS_KEY: 'ab'.repeat(32),
             MEDIA_KEY: 'test-media-key',
             GOOGLE_CLIENT_ID: 'x',
             GOOGLE_CLIENT_SECRET: 'x',

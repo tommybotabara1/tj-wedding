@@ -40,6 +40,18 @@ describe('control-page API', () => {
   const state = async () => (await call(req('GET', '/admin/state', { admin: ADMIN, password: null }), svc)).json();
   const mom = (st, id) => st.moments.find((m) => m.id === id);
 
+  it('gives the songs key only to the control password', async () => {
+    const ok = await call(req('GET', '/admin/songs', { admin: ADMIN, password: null }), svc);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('Cache-Control')).toBe('no-store');
+    expect(await ok.json()).toEqual({ key: 'ab'.repeat(32) });
+    for (const opts of [{ admin: 'nope', password: null }, { password: null }, {}]) { // the last sends only the guests' password
+      const res = await call(req('GET', '/admin/songs', opts), svc);
+      expect(res.status).toBe(403);
+      expect(JSON.stringify(await res.json())).not.toContain('abab');
+    }
+  });
+
   it('wrong admin password is 403', async () => {
     const res = await call(req('GET', '/admin/state', { admin: 'nope', password: null }), svc);
     expect(res.status).toBe(403);

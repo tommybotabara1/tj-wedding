@@ -12,7 +12,7 @@ usage: py -I tools/build_show_offline.py [out_dir] [--name NAME] [--carry OLD_PA
   --photo-password  the guests' photo password, so the live photo game inside the show opens
            without anyone typing it (never put it in the public pages).
 
-The online site's encrypted songs (sound-pack/) and its "Unlock playlist" key button
+The online site's encrypted songs (sound-pack/) and the password box that unlocks them
 are left out: offline, the songs sit in media/music/ and play directly.
 """
 import argparse, shutil, sys, zipfile
@@ -54,12 +54,10 @@ def edit(name, old, new):
     p.write_text(s.replace(old, new), encoding='utf-8')
 
 
-# Offline: no key button (the songs are in media/music/). The help guide skips missing buttons.
-edit('index.html', '        <button class="btn primary" id="unlock">Unlock playlist…</button>\n        <input type="file" id="keyFile" accept=".txt" />\n', '')
-edit('index.html', 'Only the remaining playlist needs TJ Music Key.txt. The local folder is a backup.',
-     'The songs are already in this copy. Use Load local music folder only if a song says File missing.')
-edit('control.js', "  $('unlock').onclick = ", "  if ($('unlock')) $('unlock').onclick = ")
-edit('control.js', "  $('keyFile').onchange = ", "  if ($('keyFile')) $('keyFile').onchange = ")
+# Offline: no password box for the songs (the songs are in media/music/). The help guide skips missing buttons.
+edit('index.html', '        <form id="unlock" hidden><input type="password" id="songpw" aria-label="Password for the songs" placeholder="Password for the songs" autocomplete="off"><button class="btn primary">Unlock</button></form>\n', '')
+edit('index.html', 'The songs need the photo control password once on this laptop.',
+     'Every song is already in this copy.')
 if args.photo_password:
     import json
     edit('index.html', '<script src="icons.js', '<script>window.TJ_PHOTO_KEY = ' + json.dumps(args.photo_password) + ';</script>\n<script src="icons.js')
