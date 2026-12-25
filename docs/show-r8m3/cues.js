@@ -573,6 +573,13 @@ window.TJ_CUES = [
   "kind": "title",
   "title": "Flute Serenade",
   "sub": "Joy Santiago",
+  "music": [
+   {
+    "t": "I Will Be Here · Steven Curtis Chapman, with singing · 4:24",
+    "f": "media/music/i-will-be-here.mp3",
+    "manual": true
+   }
+  ],
   "n": 30,
   "sn": "S30"
  },
