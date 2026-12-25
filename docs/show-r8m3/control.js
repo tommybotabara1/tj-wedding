@@ -344,7 +344,7 @@
     $('mnext').disabled = !mList || mIdx + 1 >= mList.length;
     $('mfade').disabled = au.paused;
     $('mnow').textContent = mErr ? 'File missing: ' + mList[mIdx].t + ' (select it, then Load song file)' : mList && mIdx >= 0 ? (au.paused ? 'Paused: ' : 'Playing: ') + mList[mIdx].t : 'Nothing playing';
-    const box = $('msongs'); box.innerHTML = '';
+    const box = $('msongs'), top = box.scrollTop; box.innerHTML = '';
     (list || []).forEach((song, k) => {
       const b = document.createElement('button');
       b.textContent = song.t + (songURL[song.f] ? '  (loaded)' : '');
@@ -353,6 +353,14 @@
       b.addEventListener('click', () => { mSel = k; playSong(list, k); });
       box.appendChild(b);
     });
+    // Keep the list where the operator left it, but bring a newly started song into view.
+    const on = box.querySelector('.on'), id = on ? list[mIdx].f : '';
+    box.scrollTop = box.dataset.cue === CUES[state.i].id ? top : 0;
+    if (on && (id !== box.dataset.song || box.dataset.cue !== CUES[state.i].id)) {
+      const b = box.getBoundingClientRect(), r = on.getBoundingClientRect();
+      if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+    }
+    box.dataset.cue = CUES[state.i].id; box.dataset.song = id;
   }
   // media/soaring/ holds Tommy and Jeyan's own songs: they play online without the key.
   const paths = new Set(CUES.flatMap(c => c.music || []).map(j => j.f).filter(path => !quickPaths.has(path) && !path.startsWith('media/soaring/')));

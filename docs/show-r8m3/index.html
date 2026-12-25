@@ -88,6 +88,9 @@ input[type=file]{ display:none; }
 .vid .transport{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .transport .btn{padding:9px 4px}
 .mus .songs{max-height:none}
+/* The slide's songs scroll in their own box, so a long playlist never stretches the page */
+#msongs{max-height:max(190px,calc(100vh - 650px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--gold) var(--panel-2)}
+#msongs:not(:empty){border:1px solid var(--line);border-radius:10px;padding:6px}
 #beds{grid-template-columns:repeat(2,minmax(0,1fr))}
 #beds button{font-size:12px;padding:7px;color:var(--moon);line-height:1.3}
 #beds button:first-child{grid-column:1/-1}
@@ -200,7 +203,7 @@ button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-co
 <script src="cues.js?v=18"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=4"></script>
-<script src="control.js?v=20261225f"></script>
+<script src="control.js?v=20261225g"></script>
 <script src="guide.js?v=7"></script>
 </body>
 </html>
