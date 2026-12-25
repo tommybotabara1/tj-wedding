@@ -137,6 +137,7 @@
       Object.keys(files).forEach(id => S.post([screenWin], { type: 'file', id, file: files[id] }, { noBC: !screenWin }));
       conn();
     } else if (msg.type === 'photos') {
+      if (msg.status === 'password') sendPhotoPw(); // the preview can load before this page listens, and miss it
       photoStatus = msg.status; paintPhotos();
     } else if (msg.type === 'hello' && msg.preview) {
       sendPhotoPw();
