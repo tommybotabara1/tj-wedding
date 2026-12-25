@@ -353,7 +353,8 @@
       box.appendChild(b);
     });
   }
-  const paths = new Set(CUES.flatMap(c => c.music || []).map(j => j.f).filter(path => !quickPaths.has(path)));
+  // media/soaring/ holds Tommy and Jeyan's own songs: they play online without the key.
+  const paths = new Set(CUES.flatMap(c => c.music || []).map(j => j.f).filter(path => !quickPaths.has(path) && !path.startsWith('media/soaring/')));
   $('unlock').onclick = () => $('keyFile').click();
   $('keyFile').onchange = async e => {
     const file = e.target.files[0];

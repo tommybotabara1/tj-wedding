@@ -414,12 +414,12 @@ window.TJ_CUES = [
   "music": [
    {
     "t": "EL YOU · Final, with vocals · 7:32",
-    "f": "media/music/el-you-final.mp3",
+    "f": "media/soaring/el-you-final.mp3",
     "manual": true
    },
    {
     "t": "EL YOU · Minus one, no vocals · 7:32",
-    "f": "media/music/el-you-minus-one.mp3",
+    "f": "media/soaring/el-you-minus-one.mp3",
     "manual": true
    }
   ],
