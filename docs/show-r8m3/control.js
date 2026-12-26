@@ -312,7 +312,7 @@
     au.loop = !!list[k].loop; au.src = srcOf(list[k]); au.currentTime = 0;
     startAudio(); paintMusic();
   }
-  au.addEventListener('ended', () => { if (mList && !mList[mIdx].manual && mIdx + 1 < mList.length) playSong(mList, mIdx + 1); else paintMusic(); });
+  au.addEventListener('ended', () => { if (mList && !mList[mIdx].manual && mIdx + 1 < mList.length && !mList[mIdx + 1].manual) playSong(mList, mIdx + 1); else paintMusic(); });
   au.addEventListener('error', () => { mErr = true; au.pause(); paintMusic(); });
   $('runButton').onclick = () => $('runGuide').showModal();
   $('runGuide').addEventListener('keydown', e => e.stopPropagation());
@@ -359,7 +359,8 @@
     // The slide's own songs first, then every other song of the program, on every slide.
     // One picked from another slide keeps its own list, so a dinner song still runs on to the next.
     const own = new Set((list || []).map(song => song.f));
-    if (list) { heading('This slide'); list.forEach((song, k) => row(list, k, true)); }
+    // Songs started by hand on the host's cue come first, so they are not buried under a playlist.
+    if (list) { heading('This slide'); for (const manual of [true, false]) list.forEach((song, k) => { if (!!song.manual === manual) row(list, k, true); }); }
     heading(list ? 'All other songs' : 'All songs');
     ALL.filter(([from, k]) => !own.has(from[k].f)).forEach(([from, k]) => row(from, k, false));
     // Keep the list where the operator left it, but bring a newly started song into view.

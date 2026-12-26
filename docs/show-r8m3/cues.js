@@ -561,6 +561,11 @@ window.TJ_CUES = [
    {
     "t": "20 · Fly Me to the Moon – Frank Sinatra",
     "f": "media/music/dinner-19-fly-me-to-the-moon.mp3"
+   },
+   {
+    "t": "KUYA JV SINGS · Ikaw – Yeng Constantino, karaoke, male key · 4:31",
+    "f": "media/music/ikaw-karaoke.mp3",
+    "manual": true
    }
   ],
   "n": 29,

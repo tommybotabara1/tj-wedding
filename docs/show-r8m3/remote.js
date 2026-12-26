@@ -171,7 +171,7 @@
     const own = new Set(list.map((s) => s.f)), big = list.length && list.every((s) => s.manual);
     const row = ([from, i]) => btn(from.music[i].t, { do: 'song', arg: from.id + ':' + i, pressed: m && !m.paused && !m.err && m.title === from.music[i].t });
     return '<div class="label">Songs</div><div class="allsongs" id="allsongs" tabindex="0" role="group" aria-label="All songs">' +
-      (list.length && !big ? '<div class="label">This slide</div>' + list.map((s, i) => row([c, i])).join('') : '') +
+      (list.length && !big ? '<div class="label">This slide</div>' + list.map((s, i) => [c, i]).sort((a, b) => !!list[b[1]].manual - !!list[a[1]].manual).map(row).join('') : '') +
       '<div class="label">' + (list.length ? 'All other songs' : 'All songs') + '</div>' + ALL.filter(([from, i]) => !own.has(from.music[i].f)).map(row).join('') + '</div>';
   }
   // A redraw makes a new box: put it back where it was, and bring a newly started song into view.

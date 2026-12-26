@@ -53,6 +53,7 @@ loaded by hand on the control page: click it, then "Load song file".
 | `dinner-17-here-comes-the-sun.mp3` | Here Comes the Sun – The Beatles | S29 |
 | `dinner-18-in-my-life.mp3` | In My Life – The Beatles | S29 |
 | `dinner-19-fly-me-to-the-moon.mp3` | Fly Me to the Moon – Frank Sinatra | S29 |
+| `ikaw-karaoke.mp3` | Ikaw – Yeng Constantino, karaoke for the host (JV), first second cut | S29 |
 | `cake-slicing.mp3` | Cake-slicing song (to choose) | S34 |
 | `toss-1-single-ladies.mp3` | Single Ladies – Beyoncé | S35 |
 | `toss-2-come-fly-with-me.mp3` | Come Fly with Me – Frank Sinatra | S35 |
