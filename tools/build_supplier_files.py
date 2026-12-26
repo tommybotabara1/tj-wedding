@@ -35,7 +35,7 @@ SUP = "outputs/TJ Supplier Documents 2026-12-08"
 CUE = "outputs/host-cue-cards-2026-12-24"
 REPRINT = "outputs/Reprint 2026-12-24"
 INSERT = "outputs/missalette-holy-family-insert-2026-12-22"
-SEAT = "outputs/find-your-seat-24x24-2026-12-22"
+SEAT = "outputs/find-your-seat-24x24-2026-12-26"
 BOOKS = "outputs/TJ Coordinator Manual and Master Guide 2026-12-11/Supplier copy (no payments)"
 OUT_LAYOUT = "outputs/talisay-layouts-email-2026-12-09"
 POSTER = "outputs/guest-guide-poster-2026-12-19"
@@ -99,14 +99,14 @@ FILES = [
     ("Venue & styling", "Gallio Venue Rules", "Signed by Tommy, Dec 21, 2026",
      ["outputs/gallio-venue-rules-signed-2026-12-21/Gallio Venue Rules and Guidelines - signed Tommy Botabara.pdf"]),
 
-    ("Seating & guests", "Find Your Seat Board, 24 x 24 in", "Updated Dec 22, 2026 (print file, CMYK, and preview)",
+    ("Seating & guests", "Find Your Seat Board, 24 x 24 in", "Updated Dec 26, 2026 (print file, CMYK, and preview)",
      [f"{SEAT}/TJ-Find-Your-Seat-FINAL-24x24in-CMYK.pdf", f"{SEAT}/TJ-Find-Your-Seat-FINAL-Preview.png"]),
-    ("Seating & guests", "Seat Chart with Seat Numbers", "For the coordinators, updated Dec 22",
+    ("Seating & guests", "Seat Chart with Seat Numbers", "For the coordinators, updated Dec 26",
      [f"{SEAT}/Find-Your-Seat-24x24-with-seat-numbers.pdf"]),
     ("Seating & guests", "VIP Table Names", "Names for the VIP tables",
      [f"{SEAT}/VIP-Tables-Names.pdf"]),
-    ("Seating & guests", "Table Name Cards", "A4, 4 per page (updated Dec 22)",
-     ["outputs/TJ-Name-Cards-2026-12-20/TJ-Name-Cards-A4-4-per-page-v4.pdf"]),
+    ("Seating & guests", "Table Name Cards", "A4, 4 per page (updated Dec 26)",
+     ["outputs/TJ-Name-Cards-2026-12-20/TJ-Name-Cards-A4-4-per-page-v6.pdf"]),
     ("Seating & guests", "Guest Guide 1, Schedule & Venues", "Shared with guests",
      [f"{POSTER}/1-Schedule-and-Venues.png"]),
     ("Seating & guests", "Guest Guide 2, Attire", "Shared with guests",
