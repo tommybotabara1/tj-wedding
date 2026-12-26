@@ -145,12 +145,21 @@ body.cursor{ cursor:default; }
 .moments.steps{ grid-template-columns:1fr; gap:20px; }
 .moments.steps li::before{ background:radial-gradient(70% 70% at 50% 45%, var(--lan-core, #fff1a8), #ffb84f 60%, #c85f18 100%); color:#4a200e; }
 
-/* reveal */
-.reveal-slide{ flex-direction:row; gap:120px; }
-.polaroid{ background:#f7f1e6; padding:26px 26px 90px; transform:rotate(-3deg); box-shadow:0 40px 90px rgba(0,0,0,.55); }
-.polaroid img{ width:560px; height:700px; object-fit:cover; display:block; background:#2a211d; }
+/* reveal: the date, then the film full screen, then the looping clip with the date */
+.reveal-slide{ padding:0; }
 .reveal-slide .date{ font:300 124px/1 var(--serif); white-space:nowrap; }
-.reveal-slide .sub{ font-size:58px; }
+.reveal-slide .sub{ font-size:52px; margin:22px 0 0; }
+.rv-date,.rv-hold,.rv-film{ position:absolute; inset:0; opacity:0; transition:opacity 1s ease; }
+.rv-date,.rv-hold{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.rv-date .date{ font-size:200px; }
+.rv-film{ width:100%; height:100%; object-fit:contain; background:#000; }
+.reveal-slide[data-phase=date] .rv-date,.reveal-slide[data-phase=film] .rv-film,.reveal-slide[data-phase=hold] .rv-hold{ opacity:1; }
+.rv-hold{ gap:44px; }
+.print{ background:#f7f1e6; padding:20px; box-shadow:0 40px 90px rgba(0,0,0,.55); }
+.print video{ width:1200px; height:675px; object-fit:cover; display:block; background:#2a211d; }
+.rv-hold.photo{ flex-direction:row; gap:120px; }
+.rv-hold.photo .print{ padding:26px 26px 90px; transform:rotate(-3deg); }
+.print img{ width:560px; height:700px; object-fit:cover; display:block; background:#2a211d; }
 
 /* video */
 .video-slide{ padding:0; background:#000; }
@@ -281,10 +290,10 @@ body.cursor{ cursor:default; }
 <body>
 <div id="stage"><canvas id="sky" width="1920" height="1080"></canvas><div id="layer"></div><div id="black"></div></div>
 <div id="gate" hidden><div>Click to start the show<small>Turns on sound and full screen. Then the operator runs everything from the control page.</small></div></div>
-<script src="cues.js?v=24"></script>
+<script src="cues.js?v=20261226avp"></script>
 <script src="logo.js?v=5"></script>
-<script src="lyrics.js?v=5"></script>
+<script src="lyrics.js?v=20261226avp"></script>
 <script src="show.js?v=4"></script>
-<script src="screen.js?v=20261226c"></script>
+<script src="screen.js?v=20261226avp"></script>
 </body>
 </html>

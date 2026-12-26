@@ -279,12 +279,38 @@
         if (many && !c.dense) ul.style.gap = '10px';
         s.appendChild(ul); return s;
       }
+      // Tommy's reveal, one press: the date, then the civil wedding film, then the short
+      // clip looping with the date until the next cue, however long he talks. Silent, because
+      // he is speaking over the live piano. A missing or broken video falls back to the photo.
       case 'reveal': {
         s = el('div', 'slide reveal-slide'); targetEnergy = 0.9; release(PREVIEW ? 8 : 22);
-        const p = el('div', 'polaroid'); const img = el('img'); img.src = c.photo; img.alt = 'Civil wedding'; p.appendChild(img); s.appendChild(p);
-        const r = el('div'); r.appendChild(el('p', 'kicker', 'The day we made it official'));
-        r.appendChild(el('div', 'date', c.date)); r.appendChild(el('p', 'sub', 'Happy 2nd anniversary, Tommy & Jeyan'));
-        s.appendChild(r); return s;
+        const still = document.body.classList.contains('still');
+        const phase = (p) => { s.dataset.phase = p; };
+        const clip = (src) => { const v = el('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = src; return v; };
+        const open = el('div', 'rv-date');
+        open.appendChild(el('p', 'kicker', 'The day we made it official')); open.appendChild(el('div', 'date', c.date)); s.appendChild(open);
+        const hold = el('div', 'rv-hold'), print = el('div', 'print'), txt = el('div', 'rv-txt');
+        txt.appendChild(el('div', 'date', c.date)); txt.appendChild(el('p', 'sub', 'Happy 2nd anniversary, Tommy & Jeyan'));
+        hold.appendChild(print); hold.appendChild(txt); s.appendChild(hold);
+        const photo = () => { const img = el('img'); img.src = c.photo; img.alt = 'Civil wedding'; print.replaceChildren(img); hold.classList.add('photo'); };
+        let loop = null, film = null;
+        if (c.loop) { loop = clip(c.loop); loop.loop = true; loop.addEventListener('error', () => { loop = null; photo(); }); print.appendChild(loop); } else photo();
+        const toHold = () => { if (s.dataset.phase === 'hold') return; phase('hold'); if (loop) loop.play().catch(() => {}); };
+        if (still) { if (loop) loop.addEventListener('loadedmetadata', () => { loop.currentTime = 2; }, { once: true }); phase('hold'); return s; }
+        phase('date');
+        if (c.film) {
+          film = clip(c.film); film.className = 'rv-film'; s.appendChild(film);
+          film.addEventListener('error', () => { film = null; if (s.dataset.phase === 'film') toHold(); });
+          film.addEventListener('ended', toHold);
+        }
+        setTimeout(() => {
+          if (s !== current) return;
+          if (!film) return toHold();
+          film.play().then(() => phase('film')).catch(toHold);
+          setTimeout(() => { if (s === current) toHold(); }, (film.duration || 29) * 1000 + 2500); // stuck film: never leave it frozen
+        }, (c.dateSecs || 4) * 1000);
+        s._stop = () => { [film, loop].forEach(v => { if (v) v.pause(); }); };
+        return s;
       }
       case 'video': {
         s = el('div', 'slide video-slide'); targetEnergy = 0.2;
@@ -350,8 +376,8 @@
   let line = -1, lyricStep = 0; // lyricStep: the slide whose words are up (they change mid-fade)
   function paintLine() {
     const box = current && current.querySelector('.lyric'); if (!box) return;
-    box.classList.toggle('led', line >= 0);
-    Array.from(box.children).forEach((d, k) => d.classList.toggle('sung', k === line));
+    box.classList.toggle('led', line >= 0 || line === -2);
+    Array.from(box.children).forEach((d, k) => d.classList.toggle('sung', line === -2 || k === line));
   }
   function updateLyric(s, step) {
     const c = s._lyr; const st = S.stanzas(c.lyrics); const L = S.LYR[c.lyrics] || {};
@@ -405,6 +431,7 @@
     const old = current; current = s; shownKey = key;
     if (old) {
       old.classList.remove('on');
+      if (old._stop) setTimeout(old._stop, 1000); // after the fade
       if (document.hidden) old.remove(); // nobody sees the fade, and a slowed timer would leave it behind
       else setTimeout(() => old.remove(), 1100);
     }

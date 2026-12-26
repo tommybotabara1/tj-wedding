@@ -173,7 +173,7 @@
   setInterval(() => { send({ type: 'ping' }); conn(); }, 2000);
 
   $('open').addEventListener('click', () => {
-    screenWin = window.open('screen.html', 'tj-led-wall', 'popup,width=1280,height=720');
+    screenWin = window.open('screen.html?v=20261226avp', 'tj-led-wall', 'popup,width=1280,height=720');
     setTimeout(conn, 500);
   });
 
@@ -367,6 +367,8 @@
     if (au.paused && (!sung || state.i !== sungCue)) return;
     const t = au.currentTime, at = { step: 0, line: -1 };
     lyr.times.forEach((slide, k) => { if (t >= slide[0]) { at.step = k + 1; at.line = 0; slide.slice(1).forEach((s, j) => { if (t >= s) at.line = j; }); } });
+    // The short tracks stop before the first sung outro line. Keep the entire slide lit.
+    if (mList[mIdx].allOutro && at.step === lyr.times.length) at.line = -2;
     const c = CUES[state.i], back = state.i !== sungCue && c.lyrics === lyr.key; // back on the lyrics: catch up at once
     sungCue = state.i;
     if (!back && sung && sung.step === at.step && sung.line === at.line) return;
@@ -377,7 +379,7 @@
     else if (here) send(stateMsg());
   }
   setInterval(followSong, 100);
-  ['timeupdate', 'seeked'].forEach(ev => au.addEventListener(ev, followSong)); // a hidden page slows timers down
+  ['timeupdate', 'seeked', 'ended'].forEach(ev => au.addEventListener(ev, followSong)); // a hidden page slows timers down
   au.addEventListener('play', () => { sung = null; followSong(); }); // back to the song's place at once
   $('follow').addEventListener('change', () => { $('follow').blur(); followSong(); }); // Space stays Next
   const ALL = []; // [the cue's list, index] of every program song once; the quick cues have their own buttons

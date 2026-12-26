@@ -305,8 +305,8 @@ window.TJ_CUES = [
   "label": "TJ Love Story – AVP",
   "kind": "video",
   "title": "The TJ Love Story",
-  "src": "media/tj-love-story.mp4",
-  "note": "Edited by Tommy & Jeyan",
+  "src": "media/tj-love-story.mp4?v=20261226avp",
+  "note": "Cut 8 · Our Favorite Part · 7:28",
   "avpmusic": "",
   "n": 13,
   "sn": "S13"
@@ -327,7 +327,10 @@ window.TJ_CUES = [
   "kind": "reveal",
   "photo": "../images/story/us-met-2.webp",
   "date": "December 27, 2024",
-  "note": "SURPRISE – only on Tommy’s line",
+  "film": "media/civil-wedding.mp4",
+  "loop": "media/civil-wedding-loop.mp4",
+  "dateSecs": 4,
+  "note": "SURPRISE – only on Tommy’s line. Press once: date, 29 s film, then the 4 s reprise repeats with the date until S16",
   "n": 15,
   "sn": "S15"
  },
@@ -421,6 +424,16 @@ window.TJ_CUES = [
     "t": "EL YOU · Minus one, no vocals · 7:32",
     "f": "media/soaring/el-you-minus-one.mp3",
     "manual": true
+   },
+   {
+    "t": "EL YOU · With vocals · 6:50 cut",
+    "f": "media/soaring/el-you-final-650.mp3",
+    "manual": true, "allOutro": true
+   },
+   {
+    "t": "EL YOU · Minus one · 6:50 cut",
+    "f": "media/soaring/el-you-minus-one-650.mp3",
+    "manual": true, "allOutro": true
    }
   ],
   "n": 23,
@@ -442,7 +455,7 @@ window.TJ_CUES = [
   "label": "Father & Daughter – AVP",
   "kind": "video",
   "title": "Father & Daughter Dance",
-  "src": "media/father-daughter.mp4",
+  "src": "media/father-daughter.mp4?v=20261226avp",
   "note": "AVP made by Tommy · plays with the song",
   "avpmusic": "“Fathers and Daughters” · Michael Bolton",
   "n": 25,

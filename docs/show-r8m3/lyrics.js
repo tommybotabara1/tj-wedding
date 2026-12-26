@@ -13,7 +13,7 @@ window.TJ_LYRICS = {
     // follows: the songs that move these lyrics by themselves (same timing in both).
     // times: one row per slide, in seconds: when the slide comes up, then when each line starts.
     // If a slide or line is added or removed below, change its row too.
-    follows: ['media/soaring/el-you-final.mp3', 'media/soaring/el-you-minus-one.mp3'],
+    follows: ['media/soaring/el-you-final.mp3', 'media/soaring/el-you-minus-one.mp3', 'media/soaring/el-you-final-650.mp3', 'media/soaring/el-you-minus-one-650.mp3'],
     times: [
       [8.6, 10.4, 19.4, 28.7, 37.1],
       [44.6, 46.5, 50.9, 55.3],
