@@ -490,7 +490,9 @@
  },
  "afar": {
   "k": "video",
-  "t": "Messages from Afar"
+  "t": "Messages from Afar",
+  "src": "messages-from-afar.mp4",
+  "mb": 3
  },
  "afar-thanks": {
   "k": "title",
