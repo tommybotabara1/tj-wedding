@@ -455,7 +455,7 @@ window.TJ_CUES = [
   "label": "Father & Daughter – AVP",
   "kind": "video",
   "title": "Father & Daughter Dance",
-  "src": "media/father-daughter.mp4?v=20261226avp",
+  "src": "media/father-daughter.mp4?v=20261226fd11",
   "note": "AVP made by Tommy · plays with the song",
   "avpmusic": "“Fathers and Daughters” · Michael Bolton",
   "n": 25,
