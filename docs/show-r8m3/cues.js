@@ -781,6 +781,40 @@ window.TJ_CUES = [
   "sn": "S43"
  },
  {
+  "id": "afar-title",
+  "row": "19",
+  "label": "Messages from Afar – title",
+  "kind": "title",
+  "title": "Messages from Afar",
+  "sub": "Love knows no distance",
+  "kicker": "For Tommy & Jeyan",
+  "n": 44,
+  "sn": "S44"
+ },
+ {
+  "id": "afar",
+  "row": "19",
+  "label": "Messages from Afar – AVP",
+  "kind": "video",
+  "title": "Messages from Afar",
+  "src": "media/messages-from-afar.mp4",
+  "monogramIfMissing": true,
+  "note": "Preload messages-from-afar.mp4 from the laptop before the show. Sound on, 2:29.",
+  "avpmusic": "",
+  "n": 45,
+  "sn": "S45"
+ },
+ {
+  "id": "afar-thanks",
+  "row": "19",
+  "label": "Thank You for Your Love",
+  "kind": "title",
+  "title": "Tommy & Jeyan",
+  "sub": "Thank you for your love",
+  "n": 46,
+  "sn": "S46"
+ },
+ {
   "id": "cousins",
   "row": "20",
   "label": "Botabara Cousins",
