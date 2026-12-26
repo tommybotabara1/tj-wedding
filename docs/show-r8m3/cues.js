@@ -305,8 +305,8 @@ window.TJ_CUES = [
   "label": "TJ Love Story – AVP",
   "kind": "video",
   "title": "The TJ Love Story",
-  "src": "media/tj-love-story.mp4?v=20261226avp",
-  "note": "Cut 8 · Our Favorite Part · 7:28",
+  "src": "media/tj-love-story.mp4?v=20261227ls11",
+  "note": "Cut 11 · Three Minutes · 3:00",
   "avpmusic": "",
   "n": 13,
   "sn": "S13"
