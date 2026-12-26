@@ -23,15 +23,19 @@
     '16': '16 Traditions', '17': '17 A song for forever', '18': '18 Speeches', '20': '20 Botabara cousins',
     '22': '22 Same-day edit', '23': '23 Family messages', '24': '24 Thank-yous & winners', '25': '25 Thank-you, closing prayer & surprise',
     '26': '26 Grand After Party', '27': '27 Party', '28': '28 Closing' };
+  // Colour family, icon and word of each kind of slide in the cue list (colours: panels.css).
+  const TYPES = { video: ['video', 'play', 'Video'], lyrics: ['lyrics', 'note', 'Lyrics'], photowall: ['photo', 'photos', 'Photos'], qr: ['photo', 'qr', 'QR'], standby: ['slide', 'mono', ''] };
   const list = $('list');
   let lastGrp = null;
   const btns = CUES.map((c, i) => {
     const g = c.row.match(/^(Pre|\d+)/)[1];
     if (g !== lastGrp) { lastGrp = g; const h = document.createElement('div'); h.className = 'grp'; h.textContent = ROWNAMES[g] || ('Item ' + g); list.appendChild(h); }
     const b = document.createElement('button'); b.className = 'cue';
-    b.innerHTML = '<span class="n">' + c.sn + '</span><span class="l"></span><span class="k"></span>';
+    const [type, icon, word] = TYPES[c.kind] || ['slide', 'open', ''];
+    b.dataset.t = type;
+    b.innerHTML = '<span class="i">' + showIcon(icon) + '</span><span class="n">' + c.sn + '</span><span class="l"></span><span class="k">' +
+      (c.music ? '<span class="m" title="Has music">' + showIcon('note') + '</span>' : '') + '<span class="w">' + word + '</span><span class="badge lv">LIVE</span><span class="badge nx">NEXT</span></span>';
     b.querySelector('.l').textContent = c.label;
-    b.querySelector('.k').textContent = c.kind === 'video' ? 'video' : c.kind === 'lyrics' ? 'lyrics' : c.kind === 'photowall' ? 'web' : '';
     b.addEventListener('click', () => go({ i, step: 0, black: false, mono: false }));
     list.appendChild(b);
     return b;
@@ -112,6 +116,7 @@
     $('vtpw').value = ''; $('vtpw').blur();
     vStatus = ''; sayVoting(); sendVotePw(pw);
   });
+  document.addEventListener('tj-panel-moved', e => { if (vf && e.detail === 'votec') loadVoting(); }); // an older browser reloads a moved frame
   setInterval(() => { if (vf && !vStatus) loadVoting(); }, 15000); // no internet when it opened: try again
 
   // ---- send / receive ----------------------------------------------------------
@@ -144,7 +149,10 @@
       S.post([pv.contentWindow], { type: 'state', state, at: stateAt }, { noBC: true });
       Object.keys(files).forEach(id => S.post([pv.contentWindow], { type: 'file', id, file: files[id] }, { noBC: true }));
     } else if (msg.type === 'vstatus') {
+      const running = v => !!v && !v.paused && !v.ended && !v.err;
+      const started = running(msg) && msg.id === CUES[state.i].id && !(running(vs) && vs.id === msg.id);
       vs = msg; lastHello = Date.now(); paintVideo(); conn();
+      if (started) fadeMusic(500); // a video took the wall: pause the music (Play resumes it)
     } else if (msg.type === 'screen-nav') {
       lastHello = Date.now();
       if ((msg.at || Date.now()) < stateAt) return;
@@ -166,16 +174,20 @@
   });
 
   // ---- painting ---------------------------------------------------------------
+  function showCue() { // the live cue in view, and the next one too when both fit
+    btns[S.next(state).i].scrollIntoView({ block: 'nearest' });
+    btns[state.i].scrollIntoView({ block: 'nearest' });
+  }
+  new ResizeObserver(showCue).observe(list); // the list changes size when panels move or show
   let paint = function () {
     const c = CUES[state.i], n = S.next(state);
     btns.forEach((b, i) => { b.classList.toggle('live', i === state.i); b.classList.toggle('next', i === n.i && n.i !== state.i); });
-    btns[state.i].scrollIntoView({ block: 'nearest' });
+    showCue();
     const stepTxt = c.kind === 'lyrics' ? (state.step === 0 ? ' · title' : ' · slide ' + state.step + ' of ' + (S.steps(state.i) - 1)) : '';
     $('now').textContent = (state.black ? '[BLACK] ' : state.mono ? '[MONOGRAM] ' : state.view === 'wall' ? '[PHOTO WALL] ' : state.view ? '[LEADERBOARD] ' : '') + c.sn + ' · ' + c.label + stepTxt;
     const nc = CUES[n.i];
     $('nxt').textContent = n.i === state.i && n.step === state.step ? 'End of show' : (n.i === state.i ? 'Next lyrics slide' : nc.sn + ' · ' + nc.label);
-    $('black').classList.toggle('on', !!state.black);
-    $('mono').classList.toggle('on', !!state.mono);
+    for (const id of ['black', 'mono']) { $(id).classList.toggle('on', !!state[id]); $(id).setAttribute('aria-pressed', !!state[id]); }
     for (const [id, v] of [['jwall', 'wall'], ['jboard', 'lanterns']]) {
       const on = state.view === v && !state.mono;
       $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on);
@@ -201,7 +213,7 @@
   }
   function fmt(t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
   for (const [id, icon] of Object.entries({
-    open:'open', prev:'prev', black:'black', mono:'mono', jwall:'photos', jboard:'board', vrestart:'restart',
+    open:'open', moveButton:'move', prev:'prev', black:'black', mono:'mono', jwall:'photos', jboard:'board', vrestart:'restart',
     vback:'back', vfwd:'fwd', vload:'file'
   })) $(id).insertAdjacentHTML('afterbegin', showIcon(icon));
   $('next').insertAdjacentHTML('beforeend', showIcon('next'));
@@ -455,11 +467,14 @@
     else au.pause();
   });
   $('mnext').addEventListener('click', () => { if (mList && mIdx + 1 < mList.length) playSong(mList, mIdx + 1); });
-  $('mfade').addEventListener('click', () => {
+  // Only a video that starts on the wall calls this by itself. The silent reveal film (S15) is
+  // not a video cue, so the entrance song plays on under it.
+  function fadeMusic(ms) {
     if (au.paused) return; clearInterval(fadeT);
     const v0 = au.volume, t0 = Date.now();
-    fadeT = setInterval(() => { const k = Math.min(1, (Date.now() - t0) / 3000); au.volume = v0 * (1 - k); if (k >= 1) { clearInterval(fadeT); fadeT = null; au.pause(); au.volume = mVol; } }, 50);
-  });
+    fadeT = setInterval(() => { const k = Math.min(1, (Date.now() - t0) / ms); au.volume = v0 * (1 - k); if (k >= 1) { clearInterval(fadeT); fadeT = null; au.pause(); au.volume = mVol; } }, 50);
+  }
+  $('mfade').addEventListener('click', () => fadeMusic(3000));
   $('mvol').addEventListener('input', e => { mVol = +e.target.value; if (!fadeT) au.volume = mVol; });
   const paint0 = paint; paint = function () { paint0(); mSel = 0; paintMusic(); };
 

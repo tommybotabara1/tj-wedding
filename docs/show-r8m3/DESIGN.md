@@ -23,6 +23,15 @@ colors:
   control-panel-2: "#1f1916"
   control-live: "#e2533f"
   control-ok: "#7fb48a"
+  control-video: "#dba49c"
+  control-music: "#a9bd97"
+  control-photo: "#dfc07f"
+  control-slide: "#b9a999"
+  control-live-row: "#a93728"
+  control-black-on: "#c23f2d"
+  control-live-text: "#f08b7b"
+  control-live-ink: "#8f2b1e"
+  control-scrollbar: "#54463c"
 typography:
   display:
     fontFamily: "TJ Serif, Cormorant Garamond, Georgia, serif"
@@ -137,7 +146,9 @@ A night palette: near-black browns, moon-cream text, one gold, and lantern amber
   shown on the wall: the boarding-pass card, the polaroid on the civil-wedding reveal, the
   white tile behind the QR code (it must stay white so phones can scan it).
 - **Control BG / Panel / Live / OK** belong to the booth control page only. Red marks the
-  live cue, green marks a connected screen.
+  live cue, green marks a connected screen. Its colour code (`panels.css`): rose = video,
+  sage = music and lyrics, gold = photo game, taupe = plain slides, cream = Next, red = live on
+  the wall or Black.
 
 ## 3. Typography
 
@@ -199,8 +210,10 @@ The type sizes are stage pixels on the 1920 x 1080 canvas. The full list is in `
   names the file to add.
 - **Party loop**: Ken Burns album photos dimmed to 42%, under "Cheers. Music. Dance." and
   the hashtags.
-- **Control page**: the cue list grouped by program item, a live preview, Next/Back,
-  Black, Monogram, the video panel and the lyrics stanza buttons.
+- **Control page**: the cue list grouped by program item, a live preview, the video panel, the
+  music and the lyrics stanza buttons, as panels in three columns that move and resize after
+  "Move panels" is pressed (`panels.js`, saved per laptop). Next/Back, Black, Monogram, Photo wall
+  and Leaderboard sit in a bar that is always on screen.
 
 ## 6. Do's and Don'ts
 

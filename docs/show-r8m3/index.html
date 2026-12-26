@@ -132,6 +132,7 @@ button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-co
 .volumeRow input{flex:1;min-width:55px;width:0;margin:0}
 </style>
 <link rel="stylesheet" href="guide.css?v=3">
+<link rel="stylesheet" href="panels.css?v=1">
 </head>
 <body>
 <div class="app">
@@ -141,21 +142,26 @@ button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-co
     <button type="button" class="pill" id="rconn" title="Let phones drive this show (tomyjeyan.com/show-r8m3/remote.html)"><span class="dot"></span><span id="rconnText">Phone remote off</span></button>
     <span class="sp"></span>
     <span id="clock"></span>
+    <button class="btn" id="moveButton" aria-pressed="false">Move panels</button>
     <button class="btn" id="runButton" aria-haspopup="dialog">How to run it</button>
     <button class="btn primary" id="open">Open screen window</button>
   </header>
-  <nav class="list" id="list" aria-label="Cues"></nav>
+  <div id="movebar" hidden><span>Drag a panel to a new place. Drag the lines between columns to resize. Your layout is saved on this laptop.</span><button id="deckSide">Show buttons to top</button><button id="moveReset">Reset layout</button><button id="moveDone">Done</button></div>
   <main>
-    <section class="monitor"><div class="preview"><span class="tag">ON SCREEN</span><iframe id="pv" src="screen.html?preview=1" title="Preview of the LED wall" tabindex="-1"></iframe></div>
-      <div class="card"><div class="label">Now</div><div class="now" id="now"></div><div class="label" style="margin-top:12px">Next</div><div class="nextc" id="nxt"></div></div>
-      <div class="go"><button id="prev">Back</button><button id="next">Next</button></div>
-      <div class="quick"><button class="btn" id="black">Black (B)</button><button class="btn" id="mono">Monogram (M)</button><button class="btn" id="jwall">Photo wall (P)</button><button class="btn" id="jboard">Leaderboard (L)</button></div>
-      <div class="card" id="votec" hidden><div class="label" id="vttitle">Voting</div><div id="vtstate" role="status"></div><form id="vtform" hidden><input type="password" id="vtpw" aria-label="Photo control password" placeholder="Photo control password" autocomplete="off"><button class="btn primary">Connect</button></form></div>
-      <div class="card" id="phc" hidden><div class="label">Photo game on the LED</div><div id="phstate" role="status"></div><div class="time" id="phnote" style="margin-top:6px"></div><button class="btn primary" id="phpw" style="margin-top:10px" hidden>Enter photo password</button></div>
-      <div class="card" id="lyrc" hidden><div class="label">Lyrics slides</div><div class="lyr" id="lyr"></div></div>
-</section>
-    <div class="side">
-      <div class="card vid" id="vid" hidden>
+    <div class="col" data-col="0">
+      <div class="panel" id="cues" data-name="Cue list"><nav class="list" id="list" aria-label="Cues"></nav></div>
+    </div>
+    <div class="split" title="Drag to resize"></div>
+    <div class="col" data-col="1">
+      <div class="preview panel" id="screenp" data-name="Screen preview"><span class="tag">ON SCREEN</span><iframe id="pv" src="screen.html?preview=1" title="Preview of the LED wall" tabindex="-1"></iframe></div>
+      <div class="card panel" id="nowc" data-name="Now and next"><div><div class="label lnow">Now</div><div class="now" id="now"></div></div><div><div class="label lnext">Next</div><div class="nextc" id="nxt"></div></div></div>
+      <div class="card panel" id="votec" data-name="Voting (shows on voting slides)" hidden><div class="label" id="vttitle">Voting</div><div id="vtstate" role="status"></div><form id="vtform" hidden><input type="password" id="vtpw" aria-label="Photo control password" placeholder="Photo control password" autocomplete="off"><button class="btn primary">Connect</button></form></div>
+      <div class="card panel" id="phc" data-name="Photo game status (shows on photo slides)" hidden><div class="label">Photo game on the LED</div><div id="phstate" role="status"></div><div class="time" id="phnote" style="margin-top:6px"></div><button class="btn primary" id="phpw" style="margin-top:10px" hidden>Enter photo password</button></div>
+      <div class="card panel" id="lyrc" data-name="Lyrics (shows on EL YOU)" hidden><div class="label">Lyrics slides</div><div class="lyr" id="lyr"></div></div>
+    </div>
+    <div class="split" title="Drag to resize"></div>
+    <div class="col" data-col="2">
+      <div class="card vid panel" id="vid" data-name="Video (shows on video slides)" hidden>
         <div class="label">Video</div>
         <input type="range" id="vbar" aria-label="Seek in video" title="Click or drag to jump in the video" min="0" max="1" step="0.1" value="0" disabled>
         <div class="row"><span class="time" id="vtime">0:00 / 0:00</span><span class="time" id="vstate"></span></div>
@@ -168,9 +174,12 @@ button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-co
         <div class="row volumeRow"><label class="label" for="vvol" style="margin:0">Volume</label><input type="range" id="vvol" min="0" max="1" step="0.05" value="1" /><button class="soundSwitch" id="vmute"></button></div>
         <div class="row"><button class="btn" id="vload">Load file from this laptop&hellip;</button><input type="file" id="vfile" accept="video/*" /><span class="time" id="vfname"></span></div>
       </div>
-    <div class="card vid mus" id="mus">
+      <div class="card mus panel" id="bedsc" data-name="Soaring quick cues">
         <div class="label">Soaring with TJ &middot; Quick cues</div>
         <div class="songs" id="beds" aria-label="Soaring quick cues"></div>
+      </div>
+    <div class="card vid mus panel" id="mus" data-name="Music player and songs">
+        <div class="label">Music</div>
         <div class="row"><span class="playing" id="mnow">Nothing playing</span><span class="time" id="mtime"></span></div>
         <input type="range" id="mbar" aria-label="Seek in music" title="Click or drag to jump in the song" min="0" max="1" value="0" step="0.1" disabled>
         <div class="row transport">
@@ -190,20 +199,27 @@ button.soundSwitch[data-muted="true"]{color:#281713;background:#efb0a6;border-co
         <li>Click <b>Open screen window</b>, drag it onto the LED wall display, then click it once (turns on sound and full screen).</li>
         <li><kbd>Space</kbd> or <kbd>&rarr;</kbd> next &middot; <kbd>&larr;</kbd> back &middot; <kbd>B</kbd> black &middot; <kbd>M</kbd> monogram &middot; <kbd>P</kbd> photo wall &middot; <kbd>L</kbd> leaderboard &middot; <kbd>V</kbd> play/pause video. Click any cue to jump to it.</li>
         <li>A presentation clicker works on either window. The preview above shows what is on the wall (muted).</li>
-        <li><b>Music</b>: every song is in the Music card on every slide, with the slide&rsquo;s own songs first. Press Play on the GO, or tap a song; click or drag the music bar to jump forward or back. Music keeps playing across cues until you press Pause or Fade out.</li>
+        <li><b>Music</b>: every song is in the Music card on every slide, with the slide&rsquo;s own songs first. Press Play on the GO, or tap a song; click or drag the music bar to jump forward or back. Music keeps playing across cues until you press Pause or Fade out, or a video starts. After the video, press Play to go on with the song.</li>
         <li><b>Photo wall</b> and <b>Leaderboard</b> go over any slide. Press the lit button again to return to the slide.</li>
+        <li><b>Move panels</b>: drag any panel to a new place, or drag the line between two columns to resize them. The show buttons stay on screen, at the bottom or the top. The layout is saved on this laptop.</li>
+        <li><b>Colors</b>: rose is video, sage is music, gold is the photo game, red is live on the wall.</li>
         <li><b>Voting</b>: open it here on S54 and S54A, then close it and reveal the winners on S56. It asks for the photo control password once.</li>
         <li><b>Phone remote</b>: click the <b>Phone remote</b> badge and enter the photo control password. Then phones can open <b>tomyjeyan.com/show-r8m3/remote.html</b> and drive the show too; the newest press wins.</li>
         <li>Click or drag the video bar to jump forward or back. Videos without a file show a placeholder card. Use <b>Load file</b> for a video on this laptop (the SDE on the day).</li>
       </ul>
     </dialog>
   </main>
+  <section class="deck" aria-label="Show buttons">
+    <div class="go"><button id="prev">Back</button><button id="next">Next</button></div>
+    <div class="quick"><button class="btn" id="black" aria-pressed="false"><span>Black<small class="off">Press B</small><small class="lit">ON: wall is black</small></span></button><button class="btn" id="mono" aria-pressed="false"><span>Monogram<small class="off">Press M</small><small class="lit">ON: press to return</small></span></button><button class="btn" id="jwall" aria-pressed="false"><span>Photo wall<small class="off">Press P</small><small class="lit">ON: press to return</small></span></button><button class="btn" id="jboard" aria-pressed="false"><span>Leaderboard<small class="off">Press L</small><small class="lit">ON: press to return</small></span></button></div>
+  </section>
 </div>
-<script src="icons.js?v=3"></script>
+<script src="icons.js?v=4"></script>
+<script src="panels.js?v=1"></script>
 <script src="cues.js?v=24"></script>
 <script src="lyrics.js?v=4"></script>
 <script src="show.js?v=4"></script>
-<script src="control.js?v=20261226a"></script>
-<script src="guide.js?v=8"></script>
+<script src="control.js?v=20261226b"></script>
+<script src="guide.js?v=9"></script>
 </body>
 </html>
