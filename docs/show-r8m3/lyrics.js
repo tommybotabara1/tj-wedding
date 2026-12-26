@@ -9,7 +9,34 @@ window.TJ_LYRICS = {
   // Original song by Tommy & Jeyan, from their colour-coded lyrics doc.
   // J: = Jeyan, T: = Tommy, B: = both (from their colour-coded doc). The tags and the
   // # labels show on the control page only; the wall shows plain lyrics.
-  'el-you': { title: 'EL YOU: Soaring with TJ', by: 'Tommy & Jeyan', text: `
+  'el-you': { title: 'EL YOU: Soaring with TJ', by: 'Tommy & Jeyan',
+    // follows: the songs that move these lyrics by themselves (same timing in both).
+    // times: one row per slide, in seconds: when the slide comes up, then when each line starts.
+    // If a slide or line is added or removed below, change its row too.
+    follows: ['media/soaring/el-you-final.mp3', 'media/soaring/el-you-minus-one.mp3'],
+    times: [
+      [8.6, 10.4, 19.4, 28.7, 37.1],
+      [44.6, 46.5, 50.9, 55.3],
+      [65.5, 67.4, 78.4, 81.6],
+      [85.2, 85.4, 91.3, 98.0],
+      [105.6, 105.8, 113.8, 117.8, 120.9],
+      [123.4, 123.7, 131.4, 136.2, 141.2, 145.0],
+      [150.0, 151.4, 158.2, 169.4],
+      [173.1, 173.3, 178.6, 181.8],
+      [185.7, 186.0, 196.3],
+      [203.8, 204.0, 208.6, 213.9],
+      [222.4, 223.0, 228.9, 233.0, 234.8],
+      [239.9, 241.4, 245.6, 250.4, 252.8],
+      [258.7, 260.4, 265.0, 269.8],
+      [278.3, 280.2, 286.9, 291.1, 294.7],
+      [296.8, 297.0, 305.3, 309.9, 314.4, 319.0],
+      [322.5, 322.8, 328.5, 332.4, 336.8],
+      [341.4, 341.6, 346.9, 350.4, 355.2],
+      [361.0, 362.6, 369.7, 374.4],
+      [378.5, 378.8, 388.3, 393.9],
+      [397.2, 397.4, 401.5],
+      [409.4, 411.2, 416.9, 422.0, 427.8],
+    ], text: `
 # Verse 1
 J: You are the waves that calm me down
 J: You are the love that fades away my frown

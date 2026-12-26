@@ -206,6 +206,8 @@ The type sizes are stage pixels on the 1920 x 1080 canvas. The full list is in `
 - **Lyrics**: one stanza at a time near the bottom third, with the song name small at the top.
   Only EL YOU has lyrics. The `J:`, `T:`, `B:` singer tags and `# label` lines in `lyrics.js`
   show on the control page only; the wall shows plain moon-coloured lyrics.
+  While either EL YOU track plays, the slides follow the song by themselves: the line being
+  sung is full strength and the others sit at 42% (`times` in `lyrics.js`).
 - **Video**: a full-bleed player. When no file exists yet, a dashed-gold placeholder card
   names the file to add.
 - **Party loop**: Ken Burns album photos dimmed to 42%, under "Cheers. Music. Dance." and

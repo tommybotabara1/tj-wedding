@@ -125,8 +125,12 @@
     state = S.clamp(st);
     stateAt = Math.max(Date.now(), stateAt + 1);
     save();
-    send({ type: 'state', state, at: stateAt, videoMuted, videoVolume: +$('vvol').value });
+    send(stateMsg());
     paint();
+  }
+  // The lyric line being sung goes along only while a song leads the lyrics (see followSong).
+  function stateMsg(extra) {
+    return Object.assign({ type: 'state', state, at: stateAt }, sung && { line: sung.step === state.step ? sung.line : -1 }, { videoMuted, videoVolume: +$('vvol').value }, extra);
   }
   S.on((msg, source) => {
     if (msg.type === 'state' && !msg.preview) {
@@ -137,7 +141,7 @@
       paint();
     } else if (msg.type === 'hello' && !msg.preview) {
       lastHello = Date.now();
-      send({ type: 'state', state, at: stateAt, videoMuted, videoVolume: +$('vvol').value });
+      send(stateMsg());
       sendPhotoPw();
       Object.keys(files).forEach(id => S.post([screenWin], { type: 'file', id, file: files[id] }, { noBC: !screenWin }));
       conn();
@@ -146,7 +150,7 @@
       photoStatus = msg.status; paintPhotos();
     } else if (msg.type === 'hello' && msg.preview) {
       sendPhotoPw();
-      S.post([pv.contentWindow], { type: 'state', state, at: stateAt }, { noBC: true });
+      S.post([pv.contentWindow], stateMsg(), { noBC: true });
       Object.keys(files).forEach(id => S.post([pv.contentWindow], { type: 'file', id, file: files[id] }, { noBC: true }));
     } else if (msg.type === 'vstatus') {
       const running = v => !!v && !v.paused && !v.ended && !v.err;
@@ -201,6 +205,7 @@
       const box = $('lyr'); box.innerHTML = '';
       const st = S.stanzas(c.lyrics); const parts = ['[Title] ' + c.song].concat(st.length ? st : ['[No lyrics yet]']);
       parts.forEach((t, k) => { const b = document.createElement('button'); b.textContent = pretty(t); if (k === state.step) b.classList.add('on'); b.addEventListener('click', () => go(Object.assign({}, state, { step: k, black: false, mono: false, view: '' }))); box.appendChild(b); });
+      const on = box.children[state.step]; if (on) box.scrollTop = on.offsetTop - box.children[0].offsetTop - 30; // keep the live slide in view
     }
   }
   // stanza button text: "# Verse 1" label first, singer tags (J:/T:/B:) shown as names
@@ -344,6 +349,37 @@
     syncMusicTime();
   });
   ['play', 'pause'].forEach(ev => au.addEventListener(ev, paintMusic));
+
+  // ---- the lyrics follow the song (Dec 26, 2026) ----
+  // lyrics.js holds when each slide and line starts in EL YOU. Both versions, with vocals and
+  // minus one, have the same timing. Next, Back and the lyrics list still work: the song takes
+  // over again at its next line. Only the song's own lyrics (or title) slide ever moves.
+  let sung = null; // the slide and line being sung, or null when no song leads
+  let sungCue = -1; // the cue that was up when the song last moved the lyrics
+  function songLyrics() {
+    const f = mList && mIdx >= 0 && !mErr && mList[mIdx].f;
+    const key = f && Object.keys(S.LYR).find(k => (S.LYR[k].follows || []).includes(f));
+    return key && S.LYR[key].times.length === S.stanzas(key).length ? { key, times: S.LYR[key].times } : null;
+  }
+  function followSong() {
+    const lyr = $('follow').checked && songLyrics();
+    if (!lyr) { if (sung) { sung = null; send(stateMsg({ line: -1 })); } return; }
+    if (au.paused && (!sung || state.i !== sungCue)) return;
+    const t = au.currentTime, at = { step: 0, line: -1 };
+    lyr.times.forEach((slide, k) => { if (t >= slide[0]) { at.step = k + 1; at.line = 0; slide.slice(1).forEach((s, j) => { if (t >= s) at.line = j; }); } });
+    const c = CUES[state.i], back = state.i !== sungCue && c.lyrics === lyr.key; // back on the lyrics: catch up at once
+    sungCue = state.i;
+    if (!back && sung && sung.step === at.step && sung.line === at.line) return;
+    sung = at;
+    const i = CUES.findIndex(x => x.lyrics === lyr.key);
+    const here = c.lyrics === lyr.key, title = state.i === i - 1 && c.kind === 'title' && at.step > 0; // still on the song's title slide
+    if ((here && state.step !== at.step) || title) go(Object.assign({}, state, { i, step: at.step }));
+    else if (here) send(stateMsg());
+  }
+  setInterval(followSong, 100);
+  ['timeupdate', 'seeked'].forEach(ev => au.addEventListener(ev, followSong)); // a hidden page slows timers down
+  au.addEventListener('play', () => { sung = null; followSong(); }); // back to the song's place at once
+  $('follow').addEventListener('change', () => { $('follow').blur(); followSong(); }); // Space stays Next
   const ALL = []; // [the cue's list, index] of every program song once; the quick cues have their own buttons
   { const seen = new Set(quickPaths); for (const c of CUES) (c.music || []).forEach((song, k) => { if (!seen.has(song.f)) { seen.add(song.f); ALL.push([c.music, k]); } }); }
   function paintMusic() {

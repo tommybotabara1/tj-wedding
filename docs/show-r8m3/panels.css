@@ -35,6 +35,8 @@ body:not(.moving) .col.empty,body:not(.moving) .split.empty{ display:none; }
 .panel .btn:hover{ border-color:var(--c); }
 #vid #vplay,#mus #mplay{ background:var(--c); border-color:var(--c); color:var(--ink); font-weight:600; }
 .mus .songs button.on,.lyr button.on{ background:var(--music); border-color:var(--music); color:var(--ink); font-weight:600; }
+#lyrc .follow{ display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:13px; cursor:pointer; }
+#lyrc .follow input{ accent-color:var(--music); width:18px; height:18px; margin:0; }
 #beds small,#msongs .label{ color:var(--music); }
 #beds button.on small{ color:var(--ink); }
 #msongs{ scrollbar-color:var(--music) var(--panel-2); max-height:max(190px,calc(100vh - 560px)); }

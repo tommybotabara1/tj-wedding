@@ -346,6 +346,13 @@
       box.appendChild(d);
     });
   }
+  // While the song leads, the line being sung is bright and the others wait dimmed.
+  let line = -1, lyricStep = 0; // lyricStep: the slide whose words are up (they change mid-fade)
+  function paintLine() {
+    const box = current && current.querySelector('.lyric'); if (!box) return;
+    box.classList.toggle('led', line >= 0);
+    Array.from(box.children).forEach((d, k) => d.classList.toggle('sung', k === line));
+  }
   function updateLyric(s, step) {
     const c = s._lyr; const st = S.stanzas(c.lyrics); const L = S.LYR[c.lyrics] || {};
     s.classList.toggle('title-step', step === 0);
@@ -363,7 +370,7 @@
     const ph = S.isPlaceholder(text);
     const still = document.body.classList.contains('still');
     box.style.opacity = still ? 1 : 0;
-    setTimeout(() => { if (ph) box.textContent = 'Lyrics to follow: ' + (L.title || c.song); else fillLyric(box, text); box.classList.toggle('ph-l', ph); box.style.opacity = 1; }, still ? 0 : 250);
+    setTimeout(() => { if (ph) box.textContent = 'Lyrics to follow: ' + (L.title || c.song); else fillLyric(box, text); box.classList.toggle('ph-l', ph); box.style.opacity = 1; lyricStep = step; paintLine(); }, still ? 0 : 250);
   }
 
   // ---- render state ---------------------------------------------------------
@@ -424,7 +431,10 @@
         if (video) video.muted = videoMuted;
       }
       if (Number.isFinite(msg.videoVolume)) videoVolume = msg.videoVolume;
+      if (Number.isFinite(msg.line)) line = msg.line;
+      else if (msg.state.i !== state.i || msg.state.step !== state.step) line = -1;
       render(msg.state);
+      if (lyricStep === shownStep) paintLine();
     } else if (msg.type === 'video' && video) {
       if (PREVIEW && msg.cmd !== 'pause' && msg.cmd !== 'seek' && msg.cmd !== 'restart' && msg.cmd !== 'play') return;
       if (msg.cmd === 'play') video.play().catch(() => {});
