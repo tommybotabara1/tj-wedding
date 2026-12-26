@@ -797,9 +797,9 @@ window.TJ_CUES = [
   "label": "Messages from Afar – AVP",
   "kind": "video",
   "title": "Messages from Afar",
-  "src": "media/messages-from-afar.mp4",
+  "src": "media/messages-from-afar.mp4?v=20261227afar",
   "monogramIfMissing": true,
-  "note": "Preload messages-from-afar.mp4 from the laptop before the show. Sound on, 2:29.",
+  "note": "2:29 · Sound on · Lola Lorna Whittemore, Team UK, Tito Ysh Calma",
   "avpmusic": "",
   "n": 45,
   "sn": "S45"
