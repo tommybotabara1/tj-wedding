@@ -1,0 +1,588 @@
+{
+ "standby": {
+  "k": "mono"
+ },
+ "arrival-wall": {
+  "k": "wall"
+ },
+ "welcome": {
+  "k": "title",
+  "t": "Tommy & Jeyan",
+  "kick": "The Celebration of Light & Love",
+  "sub": "December 27, 2026"
+ },
+ "photogame": {
+  "k": "video",
+  "t": "How the photo hunt works",
+  "src": "photo-game.mp4",
+  "mb": 1
+ },
+ "photohunt": {
+  "k": "qr",
+  "t": "Join our photo hunt",
+  "list": [
+   "Here Comes the Bride",
+   "The Grand Entrance",
+   "The First Dance",
+   "Happy Tears",
+   "Showstopper",
+   "Groufie with the Newlyweds"
+  ],
+  "ordered": false
+ },
+ "lanternsgame": {
+  "k": "video",
+  "t": "How Light the Lanterns works",
+  "src": "light-the-lanterns.mp4",
+  "mb": 1
+ },
+ "lanterns": {
+  "k": "qr",
+  "t": "Light the Lanterns",
+  "list": [
+   "Tap “Light the Lanterns”",
+   "Type your name to get your card",
+   "Snap what each square asks for",
+   "First five to light a row win, plus the most lanterns lit"
+  ],
+  "ordered": true
+ },
+ "entourage": {
+  "k": "title",
+  "t": "Wedding Entourage",
+  "sub": "“A Sky Full of Stars” · piano by Sheryl Ann B. de Dios · guitar by Edgardo A. de Dios"
+ },
+ "ent-sponsors": {
+  "k": "names",
+  "t": "Principal Sponsors",
+  "kick": "Wedding Entourage",
+  "names": [
+   {
+    "a": "Mrs. Emalyn E. Lira"
+   },
+   {
+    "a": "Mrs. Cheryl Imelda V. Capinpin"
+   },
+   {
+    "a": "Mr. Patrick M. Santillan",
+    "b": "Mrs. Ethel S. Santillan"
+   },
+   {
+    "a": "Mr. Benedicto L. Avila",
+    "b": "Mrs. Luz S. Avila"
+   },
+   {
+    "a": "Mr. Joshua De Jesus Austria",
+    "b": "Mrs. Karen Balasan Austria"
+   },
+   {
+    "a": "Mr. Jefferson Chan",
+    "b": "Mrs. Sheila Mae Chan"
+   },
+   {
+    "a": "Mr. Christian Dino V. Diñoso",
+    "b": "Mrs. Joana M. Diñoso"
+   },
+   {
+    "a": "Mr. René Ernst Tiefenauer Mueller",
+    "b": "Mrs. Raquel Reyes Mueller"
+   },
+   {
+    "a": "Mr. Denley Cyder A. Mirabueno",
+    "b": "Mrs. Grace Chua-Mirabueno"
+   },
+   {
+    "a": "Mr. Andrew Paul I. Montinola",
+    "b": "Mrs. Analiza C. Chiapoco"
+   },
+   {
+    "a": "Mr. Godofredo P. Baja Jr.",
+    "b": "Ms. Rosa Maria Q. Gonzales"
+   }
+  ]
+ },
+ "ent-gm": {
+  "k": "names",
+  "t": "Groomsmen & Bridesmaids",
+  "kick": "Wedding Entourage",
+  "names": [
+   {
+    "a": "Franco Emil B. de Dios",
+    "b": "Gemela Marian A. David"
+   },
+   {
+    "a": "Rom D. Fronda Jr.",
+    "b": "Abigail Cayabyab-Fereras"
+   },
+   {
+    "a": "Axl John R. Mirabueno",
+    "b": "Ceijas-Lyn Y. Tagana"
+   },
+   {
+    "a": "Vaunn C. Maribao",
+    "b": "Josett A. Romano"
+   },
+   {
+    "a": "Piolo G. Barletta",
+    "b": "Vanessa Laureen A. Trinidad"
+   },
+   {
+    "a": "Betlee T. Barraquias",
+    "b": "Marielle Joy K. Serania"
+   },
+   {
+    "a": "Jason S. Deichmann",
+    "b": "Micca Ricka Raphaella T. Cantos"
+   },
+   {
+    "a": "Michael Ryan F. Somosot",
+    "b": "Denise M. Beltran"
+   },
+   {
+    "a": "Julian Christopher A. Lopez",
+    "b": "Michelle A. Alaras"
+   },
+   {
+    "a": "Travis Keinn T. Climacosa",
+    "b": "Louise C. Litonjua"
+   }
+  ]
+ },
+ "ent-honor": {
+  "k": "names",
+  "t": "Best Men & Maids of Honor",
+  "kick": "Wedding Entourage",
+  "names": [
+   {
+    "a": "Joval C. Santioque",
+    "b": "Hannah C. Santioque"
+   },
+   {
+    "a": "Teddy M. Botabara",
+    "b": "Dimples Jenna S. Collera"
+   }
+  ]
+ },
+ "ent-bearers": {
+  "k": "names",
+  "t": "Bearers & Flower Girls",
+  "kick": "Wedding Entourage",
+  "names": [
+   {
+    "a": "Bea Bianca B. Botabara",
+    "role": "Flower Girl"
+   },
+   {
+    "a": "Ernesto Luis B. de Dios",
+    "role": "Coin Bearer"
+   },
+   {
+    "a": "Nina Ysabelle B. Botabara",
+    "role": "Flower Girl"
+   },
+   {
+    "a": "Alvin P. Botabara",
+    "role": "Bible Bearer"
+   },
+   {
+    "a": "Seansean B. Aspra",
+    "role": "Ring Bearer"
+   }
+  ]
+ },
+ "ent-parents": {
+  "k": "names",
+  "t": "Parents of the Groom & Bride",
+  "kick": "Wedding Entourage",
+  "names": [
+   {
+    "a": "Dr. Sherwin Tommy P. Botabara",
+    "b": "Mrs. Elaine M. Botabara",
+    "cap": "Parents of the Groom"
+   },
+   {
+    "a": "Engr. Joel M. Santioque",
+    "b": "Mrs. Olivia C. Santioque",
+    "cap": "Parents of the Bride"
+   }
+  ]
+ },
+ "prayer": {
+  "k": "title",
+  "t": "Opening Prayer",
+  "sub": "Anthony Mark P. Botabara"
+ },
+ "lovestory-title": {
+  "k": "title",
+  "t": "The TJ Love Story"
+ },
+ "lovestory": {
+  "k": "video",
+  "t": "The TJ Love Story",
+  "src": "tj-love-story.mp4",
+  "mb": 8
+ },
+ "entrance": {
+  "k": "mono"
+ },
+ "reveal": {
+  "k": "mono"
+ },
+ "entrance-2": {
+  "k": "mono"
+ },
+ "lifetime": {
+  "k": "title",
+  "t": "Tommy & Jeyan",
+  "sub": "A lifetime begins today"
+ },
+ "firstdance": {
+  "k": "mono"
+ },
+ "names-after-dance": {
+  "k": "title",
+  "t": "Tommy & Jeyan"
+ },
+ "journey-title": {
+  "k": "title",
+  "t": "The Journey",
+  "sub": "The US Trip"
+ },
+ "journey": {
+  "k": "video",
+  "t": "The Journey: The US Trip",
+  "src": "the-journey.mp4",
+  "mb": 7
+ },
+ "elyou": {
+  "k": "title",
+  "t": "EL YOU",
+  "kick": "An original song by Tommy & Jeyan",
+  "sub": "Soaring with TJ",
+  "credit": "Music by Franco Emil de Dios & Janelle Bantuan"
+ },
+ "lyrics-elyou": {
+  "k": "lyrics",
+  "t": "EL YOU: Soaring with TJ",
+  "sub": "Tommy & Jeyan",
+  "st": [
+   [
+    "You are the waves that calm me down",
+    "You are the love that fades away my frown",
+    "Mesmerized by our Elyu fever",
+    "Reminding me we are meant for each other"
+   ],
+   [
+    "You’re the light that fills the room",
+    "Just one smile and everything blooms",
+    "You don’t even know, but everywhere you carry something beautiful"
+   ],
+   [
+    "And every time with you, the calm I never knew",
+    "You lift me up when I’m feeling low",
+    "You make me more than who I was"
+   ],
+   [
+    "Before I was fine where I stood,",
+    "But you showed me there was something more",
+    "A better version I was meant for"
+   ],
+   [
+    "You changed my life",
+    "Turned my comfort to flames I can fight",
+    "Chasing dreams I ignored",
+    "But with you, I’m meant for more"
+   ],
+   [
+    "You make everything so special",
+    "Every moment, every little thing",
+    "If this is what it means to love",
+    "You’re my end goal, my everything",
+    "My end goal, my everything"
+   ],
+   [
+    "First time, I saw you by the shore",
+    "Thought I’d never seen someone like you before",
+    "You were laughter, energy"
+   ],
+   [
+    "Thought you were out of my league",
+    "You still felt close to me",
+    "Meeting you changed everything"
+   ],
+   [
+    "Then it was just us, no one else around,",
+    "One month in but felt like we’d been found."
+   ],
+   [
+    "That trip’s a disguise,",
+    "If we could last, if we survive.",
+    "It still brings smiles and tears to my eyes."
+   ],
+   [
+    "We had our days, we had our fights,",
+    "Moments, we don’t get it right.",
+    "You were still learning,",
+    "And I was too, just a different way of loving."
+   ],
+   [
+    "Don’t always know what to do,",
+    "But I stayed, and I chose you.",
+    "It wasn’t easy",
+    "But walking away was never meant for me."
+   ],
+   [
+    "Then one night in mirror’s view,",
+    "Time stood still while I looked at you.",
+    "I saw my future and I was sure."
+   ],
+   [
+    "You changed my life",
+    "Turned my comfort to flames I can fight",
+    "Chasing dreams I ignored",
+    "But with you, I’m meant for more"
+   ],
+   [
+    "You make everything so special",
+    "Every moment, every little thing",
+    "If this is what it means to love",
+    "You’re my end goal, my everything",
+    "My end goal, my everything"
+   ],
+   [
+    "I love the way you laugh out loud,",
+    "Then try to stop, but it’s too much now.",
+    "You pray before every meal we share,",
+    "And you fix your makeup without a care."
+   ],
+   [
+    "You remind me like I’m your kid,",
+    "“Don’t forget”, “don’t forget”",
+    "And I don’t mind, not one bit,",
+    "I love every part of it."
+   ],
+   [
+    "With you I feel I can fly",
+    "There’s no limit to how high",
+    "You’re the reason I want to try"
+   ],
+   [
+    "To be someone you’ll be proud of in time",
+    "The one who stands by you",
+    "Through dreams we’re chasing, everything"
+   ],
+   [
+    "Your end goal, your partner",
+    "You’re my end goal, you’re my partner"
+   ],
+   [
+    "The journey has begun,",
+    "Soaring—hearts as one.",
+    "From once upon a time we knew,",
+    "To every dream I’ll chase with you."
+   ]
+  ]
+ },
+ "fd-title": {
+  "k": "title",
+  "t": "Father & Daughter Dance",
+  "sub": "“Fathers and Daughters” · Michael Bolton"
+ },
+ "fd": {
+  "k": "video",
+  "t": "Father & Daughter Dance",
+  "src": "father-daughter.mp4",
+  "mb": 7
+ },
+ "ms-title": {
+  "k": "title",
+  "t": "Mother & Son Dance",
+  "sub": "“The Man You’ve Become” · Molly Pasutti"
+ },
+ "ms": {
+  "k": "video",
+  "t": "Mother & Son Dance",
+  "src": "mother-son.mp4",
+  "mb": 5
+ },
+ "dinner-prayer": {
+  "k": "title",
+  "t": "Dinner & Blessings",
+  "sub": "Prayer before dinner · Jerelene Joy Halog"
+ },
+ "dinner-wall": {
+  "k": "wall"
+ },
+ "flute": {
+  "k": "title",
+  "t": "Flute Serenade",
+  "sub": "Joy Santiago"
+ },
+ "defying": {
+  "k": "title",
+  "t": "Defying Gravity",
+  "sub": "Hershey Gonzales"
+ },
+ "toast": {
+  "k": "title",
+  "t": "A Toast to Tommy & Jeyan",
+  "sub": "Hannah C. Santioque"
+ },
+ "song-newlyweds": {
+  "k": "title",
+  "t": "A Song for the Newlyweds",
+  "sub": "Dr. Ann Jaymee H. Esparagoza"
+ },
+ "cake": {
+  "k": "title",
+  "t": "Cake Slicing",
+  "sub": "& the couple’s toast"
+ },
+ "toss": {
+  "k": "title",
+  "t": "Next to Board",
+  "sub": "Bouquet toss & paper airplane toss"
+ },
+ "blessings": {
+  "k": "title",
+  "t": "Dance of Blessings"
+ },
+ "forever": {
+  "k": "title",
+  "t": "A Song for Forever",
+  "sub": "“Grow Old with You” · Victoria Jade Frias"
+ },
+ "speeches": {
+  "k": "title",
+  "t": "Special Messages",
+  "sub": "from the people who walk beside them"
+ },
+ "spk-1": {
+  "k": "title",
+  "t": "Julian Christopher Lopez",
+  "kick": "Special message"
+ },
+ "spk-3": {
+  "k": "title",
+  "t": "Dimples Jenna Collera",
+  "kick": "Special message"
+ },
+ "spk-4": {
+  "k": "title",
+  "t": "Karen Balasan Austria",
+  "kick": "Special message"
+ },
+ "spk-6": {
+  "k": "title",
+  "t": "Rom D. Fronda Jr.",
+  "kick": "Special message"
+ },
+ "spk-5": {
+  "k": "title",
+  "t": "Travis Climacosa & Vaunn Maribao",
+  "kick": "Special message"
+ },
+ "afar-title": {
+  "k": "title",
+  "t": "Messages from Afar",
+  "kick": "For Tommy & Jeyan",
+  "sub": "Love knows no distance"
+ },
+ "afar": {
+  "k": "video",
+  "t": "Messages from Afar"
+ },
+ "afar-thanks": {
+  "k": "title",
+  "t": "Tommy & Jeyan",
+  "sub": "Thank you for your love"
+ },
+ "cousins": {
+  "k": "title",
+  "t": "Botabara Cousins",
+  "sub": "“I’m Yours” · Jason Mraz"
+ },
+ "family": {
+  "k": "title",
+  "t": "Messages from the Family"
+ },
+ "fog": {
+  "k": "title",
+  "t": "Dr. Sherwin Tommy P. Botabara",
+  "kick": "Father of the Groom"
+ },
+ "mob": {
+  "k": "title",
+  "t": "Mrs. Olivia C. Santioque",
+  "kick": "Mother of the Bride"
+ },
+ "couple-msg": {
+  "k": "title",
+  "t": "A Message from",
+  "sub": "Tommy & Jeyan"
+ },
+ "sde-title": {
+  "k": "title",
+  "t": "Same-Day Edit",
+  "sub": "by ALCEEO"
+ },
+ "sde": {
+  "k": "video",
+  "t": "Same-Day Edit"
+ },
+ "vote-1": {
+  "k": "wall"
+ },
+ "vote-2": {
+  "k": "wall"
+ },
+ "gratitude": {
+  "k": "title",
+  "t": "With Gratitude",
+  "sub": "Thank you to our families, sponsors & suppliers"
+ },
+ "winners": {
+  "k": "wall"
+ },
+ "guest-film": {
+  "k": "video",
+  "t": "Through Your Eyes"
+ },
+ "thanks-tj": {
+  "k": "title",
+  "t": "A Heartfelt Thank You",
+  "sub": "from Tommy & Jeyan"
+ },
+ "thanks": {
+  "k": "title",
+  "t": "Thank You"
+ },
+ "closing-prayer": {
+  "k": "title",
+  "t": "Closing Prayer",
+  "sub": "Joval C. Santioque"
+ },
+ "surprise": {
+  "k": "title",
+  "t": "One last surprise number…"
+ },
+ "surprise-you": {
+  "k": "title",
+  "t": "It’s you!",
+  "sub": "Everyone, to the dance floor"
+ },
+ "party-title": {
+  "k": "title",
+  "t": "The Grand After Party",
+  "kick": "Part 3",
+  "sub": "Cheers. Music. Dance."
+ },
+ "party": {
+  "k": "mono"
+ },
+ "final": {
+  "k": "title",
+  "t": "Thank you for celebrating with us",
+  "sub": "Tommy & Jeyan"
+ }
+}

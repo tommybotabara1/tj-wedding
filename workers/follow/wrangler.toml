@@ -1,0 +1,29 @@
+# The "Follow along" page's server (docs/live/): passes the LED show's current
+# slide to guests' phones. Separate from tj-photo-upload on purpose, so the
+# photo wall and the show keep running whatever happens here.
+name = "tj-follow"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+workers_dev = false
+routes = [
+  { pattern = "live.tomyjeyan.com", custom_domain = true }
+]
+
+# Secret: ADMIN_PASSWORD, the photo control password. This server uses it to
+# listen to the show's relay as one more phone. It never sends a command.
+#   npx wrangler secret put ADMIN_PASSWORD
+
+[vars]
+RELAY_URL = "https://upload.tomyjeyan.com/show/ws"
+
+[[services]]
+binding = "PHOTO"
+service = "tj-photo-upload"
+
+[[durable_objects.bindings]]
+name = "FOLLOW"
+class_name = "Follow"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Follow"]
