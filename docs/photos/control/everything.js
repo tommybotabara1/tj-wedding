@@ -63,6 +63,21 @@ function wallSection(s, ui) {
   return sec('On the wall now', rows ? '<ul class="rows stack">' + rows + '</ul>' : '<p class="muted">Nothing on the wall yet.</p>');
 }
 
+/* What the operator hid, each with a way back. Show again also overrides the
+   photo check, so a held one says it was held. */
+export function hiddenSection(s) {
+  if (!s.hidden) return ''; // a server from before this list
+  const n = s.counts.hidden;
+  const rows = s.hidden.map((e) => '<li>' + thumb(e) + '<span class="who">' + who(e) +
+    (e.state === 'held' ? '<small>Held back by the check' + (e.note ? ': ' + esc(e.note) : '') + '</small>' : '') +
+    (e.ready ? '' : '<small>' + esc("No preview, so it can't go on the wall yet") + '</small>') + '</span>' +
+    '<span class="btns">' + btn('Show again', { do: 'act', arg: act({ action: 'show', entry: e.id }), kind: 'primary', k: 'sa:' + e.id }) + '</span></li>').join('');
+  return sec('Hidden (' + n + ')', rows
+    ? '<p class="muted">Off the wall and out of the contest. Show again puts it back on the wall.' +
+      (n > s.hidden.length ? ' These are the newest ' + s.hidden.length + ' of ' + n + '.' : '') + '</p><ul class="rows stack">' + rows + '</ul>'
+    : '<p class="muted">Nothing is hidden.</p>');
+}
+
 function switchesSection(s) {
   const c = s.settings;
   const set = (v) => act({ action: 'settings', contest: v });
@@ -125,6 +140,6 @@ function logSection(s) {
 }
 
 export function renderEverything(s, ui, now) {
-  return screenSection(s) + momentsSection(s, ui) + waitingSection(s) + wallSection(s, ui) + switchesSection(s) +
+  return screenSection(s) + momentsSection(s, ui) + waitingSection(s) + wallSection(s, ui) + hiddenSection(s) + switchesSection(s) +
     healthSection(s, now) + practiceSection(s, ui) + resetSection(s, ui) + logSection(s);
 }

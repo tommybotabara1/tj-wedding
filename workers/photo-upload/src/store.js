@@ -199,6 +199,15 @@ export function recentEntries(db, limit) {
   );
 }
 
+// What the operator hid, newest first. Its own query, so one hidden early in
+// the night is still found after hundreds of newer uploads.
+export function hiddenEntries(db) {
+  return all(
+    db,
+    "SELECT * FROM entries WHERE removed_at IS NULL AND drive_id IS NOT NULL AND operator = 'hidden' ORDER BY created_at DESC, id DESC",
+  );
+}
+
 // A moment's best-scored sent entries (not removed, original landed), the
 // operator's candidates for a shortlist. Capped: a busy moment has hundreds.
 export function momentEntries(db, momentId, limit = 60) {

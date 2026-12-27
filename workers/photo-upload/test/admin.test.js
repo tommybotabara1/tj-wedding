@@ -74,7 +74,7 @@ describe('control-page API', () => {
     expect(st.settings).toEqual({ contest: 'auto', open: true, skipCheck: false, practice: false, resetLockedUntil: Date.parse('2026-12-27T22:00:00Z') });
     expect(st.screen).toEqual({ mode: 'wall', moment: null });
     expect(st.moments).toHaveLength(6);
-    expect(st.counts).toEqual({ sent: 1, onWall: 1, waiting: 0 });
+    expect(st.counts).toEqual({ sent: 1, onWall: 1, waiting: 0, hidden: 0 });
     expect(st.gemini).toEqual({ lastOk: null, lastError: null });
     expect(st.wall).toHaveLength(1);
     expect(st.log).toEqual([]);
@@ -90,6 +90,33 @@ describe('control-page API', () => {
     expect(st.waiting.map((w) => w.id).sort()).toEqual(['err', 'held', 'old']);
     expect(st.waiting.find((w) => w.id === 'held')).toMatchObject({ state: 'held', note: 'blurry' });
     expect(st.counts.waiting).toBe(3);
+  });
+
+  it('hidden lists what the operator hid, not removed ones, and show puts it back on the wall', async () => {
+    await mk('fine', { created_at: NOW - 3000 });
+    await mk('held', { check_state: 'held', note: 'blurry', created_at: NOW - 2000 });
+    await mk('gone', { operator: 'hidden', removed_at: NOW });
+    await mk('up');
+    await act({ action: 'hide', entry: 'fine' });
+    await act({ action: 'hide', entry: 'held' });
+    let st = await state();
+    expect(st.hidden.map((h) => h.id)).toEqual(['held', 'fine']);
+    expect(st.hidden[0]).toMatchObject({ state: 'held', note: 'blurry', ready: true });
+    expect(st.counts.hidden).toBe(2);
+    expect(st.wall.map((w) => w.id)).toEqual(['up']);
+    await act({ action: 'show', entry: 'held' });
+    st = await state();
+    expect(st.hidden.map((h) => h.id)).toEqual(['fine']);
+    expect(st.wall.map((w) => w.id).sort()).toEqual(['held', 'up']);
+  });
+
+  it('a photo hidden early is still listed after hundreds of newer ones; the list is capped but counts all', async () => {
+    for (let i = 0; i < 105; i++) await mk('h' + i, { operator: 'hidden', created_at: NOW - 900000 + i });
+    for (let i = 0; i < 300; i++) await mk('n' + i, { created_at: NOW - 1000 });
+    const st = await state();
+    expect(st.hidden).toHaveLength(100);
+    expect(st.hidden[0].id).toBe('h104');
+    expect(st.counts.hidden).toBe(105);
   });
 
   it('actions are guarded by phase', async () => {

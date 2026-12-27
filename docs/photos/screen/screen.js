@@ -7,6 +7,7 @@ import { apiBase, norm, call, mediaUrl } from '../lib/api.js';
 const PW_KEY = 'tj-photos-pw';
 const POLL_MS = 5000;
 const ROTATE_MS = 8000;
+const VIDEO_MAX_MS = 30000; // a long video gives way to the next photo after this
 const FEATURED = 12;
 const GRID = 12;
 const BASE = apiBase(location);
@@ -38,6 +39,7 @@ let state = null;       // last good /screen body
 let shownKey = '';      // what the stage is showing
 let rotateIdx = 0;
 let rotateTimer = 0;
+let playingId = '';     // the video in the wall's big spot: it stays there while it plays
 let pollTimer = 0;
 let polling = false;
 let feed = null;        // last good /screen body, before the voting turn is worked out
@@ -74,6 +76,7 @@ function tile(item, opts) {
     const v = document.createElement('video');
     v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
     v.setAttribute('muted', '');
+    v.dataset.id = item.id;
     v.poster = src(item.copy);
     v.src = src(item.orig);
     t.appendChild(v);
@@ -114,7 +117,9 @@ function renderWall() {
   } else {
     const feat = items.slice(0, FEATURED);
     rotateIdx = rotateIdx % feat.length;
-    const f = tile(feat[rotateIdx]);
+    const f = tile(feat[rotateIdx], { video: feat[rotateIdx].id !== playingId }); // already playing: draw() keeps the one that's up
+    const v = f.querySelector('video');
+    if (v) v.loop = false; // when it ends, the wall moves on
     f.classList.add('feature');
     root.appendChild(f);
     const grid = el('div', 'grid');
@@ -300,12 +305,27 @@ function urlsOf(s) {
   return (s.wall || []).slice(0, FEATURED + GRID).map((x) => x.copy);
 }
 
+/* New photos shift everyone down the list; keep pointing at the video that is playing. */
+function holdVideo(s) {
+  if (!playingId) return;
+  const i = (s.wall || []).slice(0, FEATURED).findIndex((x) => x.id === playingId);
+  if (i < 0) playingId = ''; else rotateIdx = i;
+}
+
+/* Swap the stage. Videos going off are emptied, or they'd keep downloading unseen. */
+function putUp(node) {
+  const old = [...stage.querySelectorAll('video')];
+  stage.replaceChildren(node);
+  old.forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); });
+}
+
 let drawing = 0;
 let drawingKey = ''; // the key being preloaded right now, if any
 async function draw() {
   const s = state;
   if (!s) return;
   const mode = modeOf(s);
+  if (mode === 'wall') holdVideo(s);
   const key = keyOf(s) + (mode === 'wall' ? '#' + rotateIdx : '');
   if (key === shownKey) { drawing++; drawingKey = ''; return; } // what's up is already right: drop any older draw
   // The same photos are already loading. Starting again would cancel that load
@@ -319,26 +339,51 @@ async function draw() {
   await preload(urlsOf(s).map(src));
   if (ticket !== drawing) return;
   drawingKey = '';
+  if (mode === 'wall') holdVideo(state);
+  const holding = mode === 'wall' && playingId && stage.querySelector('#wall .feature video');
   const node = mode === 'lanterns' ? renderLanterns() : mode === 'champion' ? renderChampion() : mode === 'rowcheck' ? renderRowCheck() : mode === 'rowwinner' ? renderRowWinner() : mode === 'shortlist' ? renderShortlist() : mode === 'winner' ? renderWinner() : renderWall();
   // A changed name or count updates in place; only a new view fades in.
   if (stage.firstChild && stage.firstChild.id === node.id && node.id === 'lanterns') node.style.animation = 'none';
   // Same guest, one photo changed: no second flash.
   if (node.id === 'rowcheck' && stage.firstChild && stage.firstChild.id === node.id && stage.firstChild.dataset.who === node.dataset.who) node.classList.add('still');
-  stage.replaceChildren(node);
   shownKey = key;
-  startRotation(mode);
+  if (holding) {
+    // A new photo came in mid-video: change the small ones, leave the video playing.
+    stage.querySelector('#wall .grid').replaceWith(node.querySelector('.grid'));
+  } else {
+    putUp(node);
+    startRotation(mode);
+  }
   tell('ready');
 }
 
+/* A photo stays 8 s. A video stays until it ends, or VIDEO_MAX_MS; one that hasn't
+   started in 8 s (slow internet, a format this computer can't play) is passed over. */
 function startRotation(mode) {
-  clearInterval(rotateTimer);
+  clearTimeout(rotateTimer);
+  playingId = '';
   if (mode !== 'wall') return;
-  rotateTimer = setInterval(() => {
+  const v = stage.querySelector('.feature video');
+  const next = () => {
+    clearTimeout(rotateTimer);
     const n = Math.min(FEATURED, state && state.wall ? state.wall.length : 0);
-    if (n < 2) return;
+    if (n < 2) { // nothing to move on to: play it again
+      if (v) { v.currentTime = 0; v.play().catch(() => {}); }
+      rotateTimer = setTimeout(next, v ? VIDEO_MAX_MS : ROTATE_MS);
+      return;
+    }
+    playingId = '';
     rotateIdx = (rotateIdx + 1) % n;
     draw();
-  }, ROTATE_MS);
+  };
+  rotateTimer = setTimeout(next, ROTATE_MS);
+  if (!v) return;
+  playingId = v.dataset.id;
+  v.addEventListener('playing', () => {
+    clearTimeout(rotateTimer);
+    rotateTimer = setTimeout(next, VIDEO_MAX_MS);
+  }, { once: true });
+  v.addEventListener('ended', () => { if (v.isConnected) next(); });
 }
 
 /* ---------- voting cues: take turns through the moments being voted on ---------- */

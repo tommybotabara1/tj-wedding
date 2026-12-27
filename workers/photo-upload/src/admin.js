@@ -9,13 +9,14 @@ import { trashEntry } from './entries.js';
 import { ranking, screenNow, LANTERNS } from './lanterns.js';
 import {
   listMoments, getMoment, updateMoment, getSettings, putSetting, setOperator, voteCounts, addLog, recentLog,
-  practiceEntries, deletePractice, resetEntries, resetContest, momentEntryCounts, deleteEntry, updateMomentIf, recentEntries, momentEntries, entriesByIds, getEntry,
+  practiceEntries, deletePractice, resetEntries, resetContest, momentEntryCounts, deleteEntry, updateMomentIf, recentEntries, hiddenEntries, momentEntries, entriesByIds, getEntry,
 } from './store.js';
 
 const SCAN = 300;            // newest entries to look through
 const WALL_SIZE = 30;
 const CANDIDATES = 30;
 const WAITING_SHOWN = 30;    // the true total is in counts.waiting
+const HIDDEN_SHOWN = 100;    // the true total is in counts.hidden
 const PRACTICE_BEFORE = 6 * 3600_000;   // practice is refused from here...
 const PRACTICE_AFTER = 30 * 3600_000;   // ...until here, around the opening time
 const PENDING_MS = 5 * 60 * 1000;
@@ -95,6 +96,10 @@ export async function state(env, svc, origin) {
   const waiting = [];
   for (const e of waitingRows.slice(0, WAITING_SHOWN)) waiting.push(await extra(e, { state: e.check_state, note: e.note }));
 
+  const hiddenRows = await hiddenEntries(db);
+  const hidden = [];
+  for (const e of hiddenRows.slice(0, HIDDEN_SHOWN)) hidden.push(await extra(e, { state: e.check_state, note: e.note, ready: !!e.copy_id }));
+
   const onWallRows = rows.filter((e) => onWall(e, settings));
   const wall = [];
   for (const e of onWallRows.slice(0, WALL_SIZE)) wall.push(await item(e));
@@ -111,7 +116,8 @@ export async function state(env, svc, origin) {
     moments: out,
     waiting,
     wall,
-    counts: { sent: rows.length, onWall: onWallRows.length, waiting: waitingRows.length },
+    hidden,
+    counts: { sent: rows.length, onWall: onWallRows.length, waiting: waitingRows.length, hidden: hiddenRows.length },
     lanterns: lanternState(settings, ranked),
     gemini: { lastOk: settings.geminiOk, lastError: settings.geminiErr },
     log: await recentLog(db, 10),
