@@ -16,7 +16,8 @@
  *   POST /vote   {device,moment,entry}  → {ok, myVote}
  *   POST /lanterns {device,guest}       → {place, left, closed}  Light the Lanterns: this card's place
  *   GET  /screen                        → {mode, moment, wall, lanterns}  the big screen's feed (?board=1: lanterns always)
- *   GET  /m/<id>/<copy|orig>?e=&s=      signed media link (no password header)
+ *   GET  /gallery?from=N                → {items, next, total, top, lanterns}  every photo, and the results
+ *   GET  /m/<id>/<copy|orig|thumb>?e=&s=      signed media link (no password header)
  *   GET  /admin/state, POST /admin/act  X-Admin-Password         the control page
  *   GET  /admin/songs                   X-Admin-Password → {key}  opens the LED show's encrypted songs
  *
@@ -124,6 +125,7 @@ export async function handle(request, env, ctx, svc) {
     if (path === '/contest' && request.method === 'GET') return json(await pub.contest(request, env, svc), 200, origin);
     if (path === '/vote' && request.method === 'POST') return json(await pub.vote(request, env, svc), 200, origin);
     if (path === '/lanterns' && request.method === 'POST') return json(await myPlace(request, env, svc), 200, origin);
+    if (path === '/gallery' && request.method === 'GET') return json(await pub.gallery(request, env, svc), 200, origin);
     if (path === '/screen' && request.method === 'GET') return json(await pub.screen(request, env, svc), 200, origin);
 
     throw new Fail(404, 'not-found');

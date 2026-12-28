@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   gemini_ok: '',
   gemini_err: '',
   lanterns: '',
+  results: '',
 };
 
 const ENTRY_COLUMNS = [
@@ -60,6 +61,15 @@ export async function getSettings(db) {
     geminiErr: num(s.gemini_err),
     lanterns: parseLanterns(s.lanterns),
   };
+}
+
+/* The final results on the gallery page, or null. Set once after the wedding
+   (one SQL insert, not in git), and kept here because the repo is public:
+   {top: {momentId: [entry ids]}, lanterns: {most: {name, count, total}, five: [{name, rowAt}]},
+    names: {name as typed: name as shown}} */
+export async function getResults(db) {
+  const row = await one(db, "SELECT value FROM settings WHERE key = 'results'");
+  try { return JSON.parse(row.value) || null; } catch { return null; }
 }
 
 export async function putSetting(db, key, value) {
@@ -288,6 +298,7 @@ export async function resetContest(db) {
     set('practice', '0'),
     set('snapshot', ''),
     set('lanterns', ''),
+    set('results', ''),
   ]);
 }
 

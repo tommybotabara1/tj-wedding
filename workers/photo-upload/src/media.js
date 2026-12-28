@@ -2,13 +2,15 @@
    /m/<id>/<kind>?e=<exp>&s=<sig>; the signature is the only credential, so an
    image or video element can load them with no password header. Links last
    between 6 and 7 hours (to the next whole hour, plus 6 h) and a removed entry
-   stops serving at once, whatever the link says. */
+   stops serving at once, whatever the link says.
+   'thumb' is the copy made smaller (the gallery's grid), so a copy's link opens it too. */
 
 import { corsHeaders, json } from './http.js';
 import { getEntry } from './store.js';
 
 const HOUR = 3600;
 const KINDS = ['copy', 'orig'];
+const THUMB_PX = 480;
 
 function b64url(buf) {
   let bin = '';
@@ -60,25 +62,29 @@ export async function serveMedia(request, env, svc, ctx) {
   const url = new URL(request.url);
   const notFound = () => json({ ok: false, error: 'not-found' }, 404, origin);
 
-  const m = url.pathname.match(/^\/m\/([^/]+)\/(copy|orig)$/);
+  const m = url.pathname.match(/^\/m\/([^/]+)\/(copy|orig|thumb)$/);
   if (!m) return notFound();
   const [, id, kind] = m;
 
-  const ok = await verifyMedia(env.MEDIA_KEY, id, kind, url.searchParams.get('e'), url.searchParams.get('s'), svc.now());
+  const ok = await verifyMedia(env.MEDIA_KEY, id, kind === 'thumb' ? 'copy' : kind, url.searchParams.get('e'), url.searchParams.get('s'), svc.now());
   if (!ok) return notFound();
 
   const entry = await getEntry(svc.db, id);
   if (!entry || entry.removed_at) return notFound();
 
-  if (kind === 'copy') {
+  if (kind !== 'orig') {
     if (!entry.copy_id) return notFound();
-    const cacheKey = new Request(`${url.origin}/m/${id}/copy`);
+    const cacheKey = new Request(`${url.origin}/m/${id}/${kind}`);
     const cached = await caches.default.match(cacheKey);
     if (cached) return withCors(cached, origin);
 
-    const up = await svc.google.media(entry.copy_id);
-    if (!up.ok) return notFound();
-    const stored = new Response(await up.arrayBuffer(), {
+    let bytes = kind === 'thumb' ? await svc.google.thumbnail(entry.copy_id, THUMB_PX) : null;
+    if (!bytes) { // the copy itself, or Drive has no thumbnail of it
+      const up = await svc.google.media(entry.copy_id);
+      if (!up.ok) return notFound();
+      bytes = await up.arrayBuffer();
+    }
+    const stored = new Response(bytes, {
       status: 200,
       headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' },
     });

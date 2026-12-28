@@ -187,7 +187,7 @@ export function makeGoogle(env, fetchImpl = fetch) {
   }
 
   // Drive's own thumbnail; null while Drive hasn't made one yet.
-  async function thumbnail(id) {
+  async function thumbnail(id, size = 1600) {
     const t = await token();
     const meta = await toDrive(apiBase() + '/' + encodeURIComponent(id) + '?fields=thumbnailLink&supportsAllDrives=true', {
       headers: { 'Authorization': 'Bearer ' + t },
@@ -195,8 +195,8 @@ export function makeGoogle(env, fetchImpl = fetch) {
     if (!meta.ok) return null;
     const { thumbnailLink } = await meta.json();
     if (!thumbnailLink) return null;
-    // Drive's link is a small size (=s220); ask for 1600 px so Gemini can see.
-    const big = /=s\d+$/.test(thumbnailLink) ? thumbnailLink.replace(/=s\d+$/, '=s1600') : thumbnailLink + '=s1600';
+    // Drive's link is a small size (=s220); ask for 1600 px so Gemini can see, or less for the gallery's grid.
+    const big = /=s\d+$/.test(thumbnailLink) ? thumbnailLink.replace(/=s\d+$/, '=s' + size) : thumbnailLink + '=s' + size;
     const img = await toDrive(big, { headers: { 'Authorization': 'Bearer ' + t } });
     if (!img.ok) return null;
     return new Uint8Array(await img.arrayBuffer());

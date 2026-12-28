@@ -6,10 +6,12 @@ import { Fail, clean } from './http.js';
 import { mediaUrl } from './media.js';
 import { cardFor, promptOf } from '../../../docs/photos/lib/card.js';
 import { contestOpen, onWall, tally, opensAt } from './contest.js';
-import { listMoments, getMoment, entriesByIds, recentEntries, voteCounts, myVotes, castVote, getSettings, lanternEntries } from './store.js';
+import { listMoments, getMoment, entriesByIds, recentEntries, voteCounts, myVotes, castVote, getSettings, getResults, lanternEntries } from './store.js';
 import { board, ranking, screenNow, cardId } from './lanterns.js';
 
 const WALL_SIZE = 40;
+const GALLERY_PAGE = 120; // a page's links are signed one by one, so not all at once
+const GALLERY_MAX = 5000;
 const WALL_SCAN = 120; // newest rows to look through; some will be held or hidden
 
 // Item: {id, n?, kind, guest, moment: title|null, copy, orig}.
@@ -151,4 +153,38 @@ export async function screen(request, env, svc) {
     }
   }
   return { mode, moment, wall, lanterns, at: now };
+}
+
+/* Everything the guests sent that is fit to show, newest first, a page at a
+   time: GET /gallery?from=0. The first page also brings the final results. */
+export async function gallery(request, env, svc) {
+  const url = new URL(request.url);
+  const from = Math.max(0, parseInt(url.searchParams.get('from'), 10) || 0);
+  const now = svc.now();
+  const [settings, results, moments, recent] = await Promise.all([
+    getSettings(svc.db), getResults(svc.db), listMoments(svc.db), recentEntries(svc.db, GALLERY_MAX),
+  ]);
+  const rows = recent.filter((e) => !e.practice && onWall(e, settings));
+  const titles = new Map(moments.map((m) => [m.id, m.title]));
+  const names = new Map(Object.entries((results && results.names) || {}));
+  const item = (e) => toItem({ ...e, guest: names.get(e.guest) ?? e.guest }, titles.get(e.moment) || null, url.origin, env, now);
+
+  const end = from + GALLERY_PAGE;
+  const photos = rows.filter((e) => e.kind === 'photo').length;
+  const out = {
+    total: rows.length, photos, videos: rows.length - photos,
+    items: await Promise.all(rows.slice(from, end).map(item)),
+    next: end < rows.length ? end : null,
+  };
+  if (from === 0) {
+    const byId = new Map(rows.map((e) => [e.id, e]));
+    // A photo taken back or hidden since then drops out, and the rest move up.
+    const top = (results && results.top) || {};
+    out.top = (await Promise.all(moments.map(async (m) => ({
+      id: m.id, title: m.title,
+      items: await Promise.all((top[m.id] || []).map((id) => byId.get(id)).filter(Boolean).map(item)),
+    })))).filter((m) => m.items.length);
+    out.lanterns = (results && results.lanterns) || null;
+  }
+  return out;
 }

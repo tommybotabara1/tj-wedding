@@ -197,7 +197,7 @@ export function createUploader(env) {
     box.className = 'ask';
     box.setAttribute('role', 'group');
     const msg = document.createElement('span');
-    msg.textContent = 'Remove this? It comes off the screen and out of the contest.';
+    msg.textContent = 'Remove this? It comes out of the gallery too.';
     const yes = button('mini danger', 'Remove', () => removeItem(it.local, li));
     const keep = button('mini', 'Keep', () => {
       resetActions(li);
@@ -251,7 +251,7 @@ export function createUploader(env) {
           render(cur);
           ask(cur, li);
           li.querySelector('.ask span').textContent = "Couldn't remove it. Check your signal and try again. " +
-            'Remove this? It comes off the screen and out of the contest.';
+            'Remove this? It comes out of the gallery too.';
         }
       });
   }
