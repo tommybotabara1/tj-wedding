@@ -7,7 +7,7 @@ import { apiBase, call } from '../lib/api.js';
 import { esc, btn, clock } from './common.js';
 import { renderRunSheet, renderShowPanel, picksFor } from './runsheet.js';
 import { renderEverything, resetReady } from './everything.js';
-import { renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState } from './photos.js';
+import { renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState } from './photos.js?v=2';
 import { renderLanterns, rowAlert, rowCheck, rowKey, waitingRows } from './lanterns.js';
 
 const PW_KEY = 'tj-photos-admin';
@@ -290,8 +290,9 @@ const showHide = (action, id) => exclusive(async () => {
   const r = await post({ action, entry: id });
   if (!r.ok) { await failed(r); return; }
   if (ui.big === id) { ui.big = ''; setTimeout(() => scrollTo(0, scrollBack)); }
-  note(action === 'show' ? 'Guests can see it now.' : 'Hidden from guests.');
   await loadHidden();
+  const p = ui.shown.find((x) => x.id === id);
+  note(action === 'hide' ? 'Hidden from guests.' : p && !p.ready ? 'Guests will see it once its preview picture is ready.' : 'Guests can see it now.');
 });
 
 /* ---------- taps ---------- */

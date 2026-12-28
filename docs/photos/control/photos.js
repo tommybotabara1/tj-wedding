@@ -7,6 +7,8 @@ import { esc, btn, thumb } from './common.js';
 const BASE = apiBase(location);
 const MAX = 5;
 const guest = (p) => p.guest || 'A guest';
+// Shown by the operator, but the site has no picture to put in the gallery.
+const NOT_YET = "No preview picture yet, so guests can't see it";
 const many = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
 
 /* Why guests can't see it, in a few words. */
@@ -39,8 +41,8 @@ function hiddenView(ui) {
     ? '<p class="muted">Guests can\'t see these. Tap a photo to see it big.</p><ul class="grid2">' +
       ui.gone.map((p) => card(p, reason(p), btn('Show to guests', { do: 'ph-show', arg: p.id, kind: 'primary' }))).join('') + '</ul>'
     : '<p class="muted">Nothing is hidden. Guests can see every photo.</p>';
-  return gone + (ui.shown.length ? '<h2>Shown by you</h2><p class="muted">Guests can see these because you said so.</p><ul class="grid2">' +
-    ui.shown.map((p) => card(p, p.square ? p.square.label : p.moment || 'Plain share', btn('Hide again', { do: 'ph-hide', arg: p.id }))).join('') + '</ul>' : '');
+  return gone + (ui.shown.length ? '<h2>Shown by you</h2><p class="muted">You put these in the gallery yourself.</p><ul class="grid2">' +
+    ui.shown.map((p) => card(p, p.ready ? (p.square ? p.square.label : p.moment || 'Plain share') : NOT_YET, btn('Hide again', { do: 'ph-hide', arg: p.id }))).join('') + '</ul>' : '');
 }
 
 /* One photo or video filling the screen, with what showing it would do. */
@@ -57,9 +59,9 @@ export function renderBig(ui) {
   const from = p.square ? 'Light the Lanterns: “' + p.square.label + '”' : p.moment || 'Plain share';
   const where = 'the gallery' + (p.square ? ' and on the lantern card' : '');
   return top((i + 1) + ' of ' + all.length) + '<div class="bigpic">' + media + '</div><div class="bigsay"><h2>' + esc(guest(p)) + '</h2><p>' + esc(from) + '</p>' +
-    (up ? '<p class="ok">Guests can see this one.</p>'
+    (up ? (p.ready ? '<p class="ok">Guests can see this one.</p>' : '<p class="flag">' + NOT_YET + '.</p>')
       : '<p class="muted">' + esc(reason(p)) + (p.note && p.state === 'held' ? '. The check said: “' + esc(p.note) + '”' : '.') + '</p>' +
-        '<p class="muted">If you show it, every guest can see it in ' + where + '. You can hide it again anytime.</p>') +
+        '<p class="muted">If you show it, every guest can see it in ' + where + (p.ready ? '' : ' once its preview picture is ready') + '. You can hide it again anytime.</p>') +
     '<div class="btns">' + (up ? btn('Hide again', { do: 'ph-hide', arg: p.id }) : btn('Show to guests', { do: 'ph-show', arg: p.id, kind: 'primary' })) + '</div>' +
     '<div class="btns">' + btn('‹ Back', { do: 'big', arg: i ? all[i - 1].id : '', disabled: !i, k: 'big-prev' }) +
     btn('Next ›', { do: 'big', arg: i < all.length - 1 ? all[i + 1].id : '', disabled: i === all.length - 1, k: 'big-next' }) + '</div></div>';

@@ -41,6 +41,14 @@ test('the big view plays a video, says where it was sent, and steps through the 
   assert.match(renderBig({ ...ui, big: 'gone' }), /not in the list/);
 });
 
+test('one shown by hand with no picture yet never claims guests can see it', () => {
+  const ui = UI({ gone: [P('h', { ready: false, state: 'pending' })], shown: [P('y', { ready: false })] });
+  assert.match(renderPhotos(S(), ui), /guests can(&#39;|')t see it/);
+  assert.match(renderBig({ ...ui, big: 'y' }), /guests can(&#39;|')t see it/);
+  assert.doesNotMatch(renderBig({ ...ui, big: 'y' }), /Guests can see this one/);
+  assert.match(renderBig({ ...ui, big: 'h' }), /once its preview picture is ready/);
+});
+
 test('voting: numbers follow what will be saved, and lost votes are said out loud', () => {
   const plain = renderPhotos(S(), UI({ part: 'vote' }));
   assert.match(plain, /2 votes[\s\S]*1 vote</);
