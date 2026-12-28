@@ -2,14 +2,15 @@
    is one small function in ACTIONS that does its work and returns the line
    for the log; act() then writes the log and answers with the new state. */
 
-import { Fail, clean, secretMatches } from './http.js';
+import { cardFor, promptOf } from '../../../docs/photos/lib/card.js';
+import { Fail, clean, secretMatches, sha256hex } from './http.js';
 import { toItem, liveShortlist, winnerItem, cardPhotos } from './public.js';
 import { contestOpen, opensAt, onWall, eligible, rankShortlist, tally, assertPhase } from './contest.js';
 import { trashEntry } from './entries.js';
 import { ranking, screenNow, LANTERNS } from './lanterns.js';
 import {
   listMoments, getMoment, updateMoment, getSettings, putSetting, setOperator, voteCounts, addLog, recentLog,
-  practiceEntries, deletePractice, resetEntries, resetContest, momentEntryCounts, deleteEntry, updateMomentIf, recentEntries, hiddenEntries, momentEntries, entriesByIds, getEntry,
+  practiceEntries, deletePractice, resetEntries, resetContest, momentEntryCounts, deleteEntry, updateMomentIf, recentEntries, hiddenEntries, shownEntries, waitingEntries, swapShortlist, momentEntries, entriesByIds, getEntry,
 } from './store.js';
 
 const SCAN = 300;            // newest entries to look through
@@ -85,14 +86,12 @@ export async function state(env, svc, origin) {
     }
 
     out.push({
-      id: m.id, title: m.title, phase: m.phase, entryCount: counts[m.id] || 0, shortlist, proposed, candidates, tally: t,
+      id: m.id, title: m.title, phase: m.phase, entryCount: counts[m.id] || 0, shortlist, shortlistIds: m.shortlist, proposed, candidates, tally: t,
       winner: await winnerItem(env, svc, m, live, origin, now),
     });
   }
 
-  const waitingRows = rows.filter((e) =>
-    e.operator !== 'hidden' && e.operator !== 'shown' &&
-    (e.check_state === 'held' || e.check_state === 'error' || (e.check_state === 'pending' && e.created_at < now - PENDING_MS)));
+  const waitingRows = await waitingEntries(db, now - PENDING_MS);
   const waiting = [];
   for (const e of waitingRows.slice(0, WAITING_SHOWN)) waiting.push(await extra(e, { state: e.check_state, note: e.note }));
 
@@ -140,6 +139,57 @@ export async function lanternPhotos(request, env, svc, origin) {
   try { body = await request.json(); } catch { throw bad(); }
   if (!body || typeof body.card !== 'string') throw bad();
   return { photos: await cardPhotos(env, svc, await getSettings(svc.db), body.card, origin) };
+}
+
+/* The Photos tab's lists, fetched only when it is open: POST /admin/photos
+   {list: 'hidden'}            everything guests can't see, newest first → also {shown}: what the operator put up
+   {list: 'moment', moment}    → also {was, current}: what is up for the vote now;
+                                 photos: the rest sent for that moment, best first
+   {list: 'all', from}         everything guests can see, newest first → next
+   Each photo: Item + {state, hidden, note, ready, phone, square: {label, ask}|null}.
+   phone is a one-way mark, only good for telling that two photos share a phone. */
+const PHOTOS_PAGE = 60;
+export async function photos(request, env, svc, origin) {
+  let body;
+  try { body = await request.json(); } catch { throw bad(); }
+  if (!body || typeof body !== 'object') throw bad();
+  const now = svc.now();
+  const db = svc.db;
+  const titles = new Map((await listMoments(db)).map((m) => [m.id, m.title]));
+  const show = async (e, more) => {
+    const p = e.square == null ? null : promptOf(cardFor(e.guest)[e.square]);
+    return {
+      ...(await toItem(e, titles.get(e.moment) || null, origin, env, now)),
+      state: e.check_state, hidden: e.operator === 'hidden', note: e.note, ready: !!e.copy_id,
+      phone: (await sha256hex('phone:' + e.device)).slice(0, 12),
+      square: p ? { label: p.label.replace(/\u00AD/g, ''), ask: p.ask } : null, ...more,
+    };
+  };
+  const all = (rows) => Promise.all(rows.map((e) => show(e)));
+
+  if (body.list === 'hidden') {
+    const rows = [...await waitingEntries(db, now - PENDING_MS), ...await hiddenEntries(db)]
+      .sort((a, b) => b.created_at - a.created_at || (a.id < b.id ? 1 : -1));
+    return { photos: await all(rows), shown: await all(await shownEntries(db)), next: null };
+  }
+  const settings = await getSettings(db);
+  const fits = (e) => onWall(e, settings) && eligible(e);
+  if (body.list === 'moment') {
+    const m = await momentOf(db, body);
+    const { live, gone } = await liveShortlist(svc, m);
+    const t = tally(m.shortlist, await voteCounts(db, m.id), gone);
+    const up = new Set(live.map((x) => x.entry.id));
+    const rest = (await momentEntries(db, m.id)).filter((e) => !up.has(e.id) && fits(e));
+    return {
+      was: m.shortlist,
+      current: await Promise.all(live.map((x) => show(x.entry, { votes: t.counts[x.entry.id] || 0 }))),
+      photos: await all(rest), next: null,
+    };
+  }
+  if (body.list !== 'all') throw bad();
+  const from = Number.isInteger(body.from) && body.from > 0 ? body.from : 0;
+  const rows = (await recentEntries(db, 5000)).filter(fits);
+  return { photos: await all(rows.slice(from, from + PHOTOS_PAGE)), next: from + PHOTOS_PAGE < rows.length ? from + PHOTOS_PAGE : null };
 }
 
 /* ---------- actions ---------- */
@@ -195,6 +245,19 @@ async function guarded(svc, m, allowed, fields) {
   if (!(await updateMomentIf(svc.db, m.id, allowed, fields))) throw new Fail(409, 'wrong-phase');
 }
 
+/* The photos of a vote: 1 to 5 real ones, one per phone. Held, unchecked or
+   hidden photos stay off it unless the operator Showed them first (or is
+   showing them now: `show`). */
+async function shortlistRows(svc, ids, show = []) {
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 5 || new Set(ids).size !== ids.length) throw bad();
+  if (!ids.every((id) => typeof id === 'string')) throw bad();
+  const rows = await entriesByIds(svc.db, ids);
+  if (rows.length !== ids.length || !rows.every(usable)) throw bad();
+  if (!rows.every((e) => eligible(e) || show.includes(e.id))) throw new Fail(400, 'not-eligible');
+  if (new Set(rows.map((e) => e.device)).size !== rows.length) throw new Fail(400, 'one-per-phone');
+  return rows;
+}
+
 const CLEAR_BATCH = 6; // practice rows per call, to stay under the free plan's 50 D1 queries per request
 
 const ACTIONS = {
@@ -219,15 +282,24 @@ const ACTIONS = {
     const m = await momentOf(svc.db, body);
     assertPhase(m, ['entries', 'closed']);
     const ids = body.shortlist;
-    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 5 || new Set(ids).size !== ids.length) throw bad();
-    if (!ids.every((id) => typeof id === 'string')) throw bad();
-    const rows = await entriesByIds(svc.db, ids);
-    if (rows.length !== ids.length || !rows.every(usable)) throw bad();
-    // Held, unchecked or hidden photos stay off the shortlist unless the operator Showed them first.
-    if (!rows.every(eligible)) throw new Fail(400, 'not-eligible');
-    if (new Set(rows.map((e) => e.device)).size !== rows.length) throw new Fail(400, 'one-per-phone');
+    await shortlistRows(svc, ids);
     await guarded(svc, m, ['entries', 'closed'], { phase: 'voting', shortlist: ids });
     return 'Open voting: ' + m.title;
+  },
+
+  // Change a vote's photos while it stays open. `was` is the list the operator
+  // was looking at; `show` names the hidden photos to put in front of guests.
+  async 'edit-voting'({ svc, body }) {
+    const m = await momentOf(svc.db, body);
+    assertPhase(m, ['voting']);
+    const { shortlist: ids, was, show = [] } = body;
+    if (!Array.isArray(was) || !Array.isArray(show)) throw bad();
+    const rows = await shortlistRows(svc, ids, show);
+    const fresh = rows.filter((e) => !m.shortlist.includes(e.id));
+    if (!fresh.every((e) => e.copy_id)) throw new Fail(400, 'not-eligible'); // nothing to show for it yet
+    const unhide = rows.filter((e) => !eligible(e)).map((e) => e.id);
+    if (!(await swapShortlist(svc.db, m.id, was, ids, unhide))) throw new Fail(409, 'wrong-phase');
+    return 'Voting photos: ' + m.title + ' (' + fresh.length + ' added, ' + was.filter((id) => !ids.includes(id)).length + ' removed)';
   },
 
   async 'close-voting'({ svc, body }) {

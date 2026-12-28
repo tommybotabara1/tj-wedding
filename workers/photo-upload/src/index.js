@@ -20,6 +20,7 @@
  *   GET  /card?id=N                     → {name, count, rowAt, prize, squares}  one Light the Lanterns card
  *   GET  /m/<id>/<copy|orig|thumb>?e=&s=      signed media link (no password header)
  *   GET  /admin/state, POST /admin/act  X-Admin-Password         the control page
+ *   POST /admin/photos {list,moment,from} X-Admin-Password       its Photos tab: hidden, a moment's, or all
  *   GET  /admin/songs                   X-Admin-Password → {key}  opens the LED show's encrypted songs
  *
  * Every guest call carries the guests' password in X-Photo-Password, checked
@@ -96,6 +97,7 @@ export async function handle(request, env, ctx, svc) {
       if (path === '/admin/state' && request.method === 'GET') return json(await admin.state(env, svc, origin2), 200, origin);
       if (path === '/admin/act' && request.method === 'POST') return json(await admin.act(request, env, svc, origin2), 200, origin);
       if (path === '/admin/lantern' && request.method === 'POST') return json(await admin.lanternPhotos(request, env, svc, origin2), 200, origin);
+      if (path === '/admin/photos' && request.method === 'POST') return json(await admin.photos(request, env, svc, origin2), 200, origin);
       if (path === '/admin/songs' && request.method === 'GET') {
         if (!env.SONGS_KEY) throw new Fail(503, 'not-configured');
         return json({ key: env.SONGS_KEY }, 200, origin);

@@ -7,6 +7,7 @@ import { apiBase, call } from '../lib/api.js';
 import { esc, btn, clock } from './common.js';
 import { renderRunSheet, renderShowPanel, picksFor } from './runsheet.js';
 import { renderEverything, resetReady } from './everything.js';
+import { renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState } from './photos.js';
 import { renderLanterns, rowAlert, rowCheck, rowKey, waitingRows } from './lanterns.js';
 
 const PW_KEY = 'tj-photos-admin';
@@ -43,7 +44,8 @@ let noteTimer = 0;
 let shownAt = 0;       // when this phone put a row on the big screen
 
 // View state. Everything the screen shows is state + ui, so a redraw loses nothing.
-const ui = { tab: 'run', confirm: null, review: null, addFor: null, picks: {}, open: {}, tie: {}, clearing: null, clearFail: false, resetText: '', resetting: null, resetFail: false, lphotos: '', lshots: null, check: '', cshots: null, bad: false, later: {} };
+const ui = { tab: 'run', confirm: null, review: null, addFor: null, picks: {}, open: {}, tie: {}, clearing: null, clearFail: false, resetText: '', resetting: null, resetFail: false, lphotos: '', lshots: null, check: '', cshots: null, bad: false, later: {},
+  part: 'hidden', gone: null, shown: [], big: '', edit: null, pick: null };
 
 const api = (method, path, json) => call(BASE, method, path, { admin, json, timeout: method === 'GET' ? 8000 : 0 });
 
@@ -228,10 +230,106 @@ async function loadRow(card) {
   draw();
 }
 
+/* ---------- the Photos tab: lists fetched only while it is open ---------- */
+
+let scrollBack = 0; // where the page was before a big photo or the picker covered it
+const cover = () => { if (!ui.big && !ui.pick) scrollBack = scrollY; };
+const uncover = () => { draw(); scrollTo(0, scrollBack); };
+
+async function loadHidden() {
+  const r = await api('POST', '/admin/photos', { list: 'hidden' });
+  if (r.ok) { ui.gone = r.body.photos; ui.shown = r.body.shown; }
+  else if (r.status === 403) { lock("That password didn't work."); return; }
+  else { note("Couldn't load the hidden photos. Try again."); if (!ui.gone) ui.gone = 'failed'; }
+  draw();
+}
+
+// One of the picker's lists; "all" comes a page at a time.
+async function loadPick(tab) {
+  const p = ui.pick;
+  if (!p || p.loading[tab]) return;
+  p.loading[tab] = true;
+  draw();
+  const r = await api('POST', '/admin/photos', { list: tab, moment: p.moment, from: tab === 'all' ? p.next || 0 : 0 });
+  if (ui.pick !== p) return;
+  p.loading[tab] = false;
+  if (!r.ok) { note("Couldn't load the photos. Try again."); draw(); return; }
+  const have = new Set((p.lists[tab] || []).map((x) => x.id));
+  p.lists[tab] = [...(p.lists[tab] || []), ...r.body.photos.filter((x) => !have.has(x.id)).map((x) => ({ ...x, off: tab === 'hidden' }))];
+  if (tab === 'all') p.next = r.body.next;
+  if (tab === 'moment') p.phones = Object.fromEntries(r.body.current.map((x) => [x.id, x.phone]));
+  if (tab === 'moment' && ui.edit) ui.edit.phones = p.phones;
+  draw();
+}
+
+// The changes being made to one moment's vote. Nothing is sent until Save.
+function editing(id) {
+  if (ui.edit && ui.edit.moment === id) return ui.edit;
+  const m = S.moments.find((x) => x.id === id);
+  if (ui.edit) { note('Save or cancel your changes to ' + S.moments.find((x) => x.id === ui.edit.moment).title + ' first.'); return null; }
+  if (!m || m.phase !== 'voting') return null;
+  return (ui.edit = { moment: id, was: m.shortlistIds, items: m.shortlist, out: [], add: [] });
+}
+const tidyEdit = () => { if (ui.edit && !ui.edit.out.length && !ui.edit.add.length) ui.edit = null; };
+
+const saveEdit = () => exclusive(async () => {
+  const e = ui.edit;
+  if (!e || !nextIds(e).length) return;
+  const show = e.add.filter((x) => x.off).map((x) => x.id);
+  const r = await post({ action: 'edit-voting', moment: e.moment, shortlist: nextIds(e), was: e.was, show });
+  if (r.ok) { ui.edit = null; note('Saved. Guests see the new photos within a minute.'); if (show.length) loadHidden(); return; }
+  if (r.status === 409) { ui.edit = null; note('The voting changed on another phone, so this was not saved. Please check it and try again.'); await refresh(); return; }
+  if (r.status === 400) {
+    note(r.body && r.body.error === 'one-per-phone' ? 'Not saved: two of these came from one phone.' : "Not saved: one of these photos can't be used any more. Take it out and try again.");
+    return;
+  }
+  await failed(r);
+});
+
+const showHide = (action, id) => exclusive(async () => {
+  const r = await post({ action, entry: id });
+  if (!r.ok) { await failed(r); return; }
+  if (ui.big === id) { ui.big = ''; setTimeout(() => scrollTo(0, scrollBack)); }
+  note(action === 'show' ? 'Guests can see it now.' : 'Hidden from guests.');
+  await loadHidden();
+});
+
 /* ---------- taps ---------- */
 
 const HANDLERS = {
-  tab: (a) => { ui.tab = a; },
+  tab: (a) => { ui.tab = a; if (a === 'pho') loadHidden(); },
+  part: (a) => { ui.part = a; if (a === 'hidden') loadHidden(); },
+  'load-hidden': () => { ui.gone = null; loadHidden(); },
+  'ph-show': (a) => showHide('show', a),
+  'ph-hide': (a) => showHide('hide', a),
+  big: (a) => { cover(); ui.big = a; draw(); scrollTo(0, 0); },
+  'big-close': () => { ui.big = ''; uncover(); },
+  'ed-out': (a) => { const [m, id] = a.split('|'); const e = editing(m); if (e) e.out.push(id); },
+  'ed-back': (a) => {
+    const no = undoBlock(ui.edit, a);
+    if (no) { note(no); return; }
+    ui.edit.out = ui.edit.out.filter((x) => x !== a); ui.edit.add = ui.edit.add.filter((x) => x.id !== a);
+    tidyEdit();
+  },
+  'ed-cancel': () => { ui.edit = null; },
+  'ed-save': saveEdit,
+  'pk-open': (a) => {
+    if (!editing(a)) return;
+    cover();
+    ui.pick = { moment: a, tab: 'moment', lists: {}, loading: {}, next: 0, phones: {}, sel: [] };
+    loadPick('moment');
+    scrollTo(0, 0);
+  },
+  'pk-tab': (a) => { ui.pick.tab = a; if (!ui.pick.lists[a]) loadPick(a); },
+  'pk-more': () => loadPick('all'),
+  'pk-tap': (a) => {
+    const p = ui.pick;
+    if (p.sel.some((x) => x.id === a)) { p.sel = p.sel.filter((x) => x.id !== a); return; }
+    const it = p.lists[p.tab].find((x) => x.id === a);
+    if (it && !blockOf(ui, it)) p.sel.push(it);
+  },
+  'pk-close': () => { ui.pick = null; tidyEdit(); uncover(); },
+  'pk-add': () => { ui.edit.add.push(...ui.pick.sel); ui.pick = null; uncover(); },
   act: (a) => act(JSON.parse(a)),
   'reveal-go': (a) => { ui.confirm = null; return reveal(a); },
   win: (a) => { const [m, w] = a.split('|'); return reveal(m, w); },
@@ -287,6 +385,11 @@ document.addEventListener('keydown', (e) => {
   if (e.target.id === 'reset-in' && e.key === 'Enter' && resetReady(ui) && !busy) { e.preventDefault(); resetAll(); }
 });
 
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || busy || !(ui.big || ui.pick)) return;
+  HANDLERS[ui.big ? 'big-close' : 'pk-close']();
+});
+
 /* ---------- drawing ---------- */
 
 function gate() {
@@ -324,11 +427,13 @@ function banner(s) {
 
 function frame(s) {
   const last = s.log[0];
+  if (ui.tab === 'pho' && ui.big) return renderBig(ui);
+  if (ui.tab === 'pho' && ui.pick) return renderPicker(s, ui);
   if (PART) {
     return (s.settings.practice ? '<div class="practice" role="status"><b>Practice: nothing here is real.</b></div>' : '') +
       (offline ? '<p class="off" role="status">Can\'t reach the server. Showing the last update.</p>' : '') + '<main>' + renderShowPanel(s, ui, PART) + '</main>';
   }
-  const tabs = [['run', 'Run sheet'], ['lan', 'Lanterns'], ['all', 'Everything']].map(([id, l]) =>
+  const tabs = [['run', 'Run sheet'], ['lan', 'Lanterns'], ['pho', 'Photos'], ['all', 'Everything']].map(([id, l]) =>
     '<button type="button" role="tab" class="tab" data-do="tab" data-arg="' + id + '" data-k="tab:' + id + '" aria-selected="' + (ui.tab === id) + '">' + l + '</button>').join('');
   const top = '<div id="top">' + banner(s) + '<div class="bar"><span class="me">Running: <b>' + esc(operator) + '</b></span>' +
     '<button type="button" class="link" data-do="name" data-k="name">Change</button></div>' +
@@ -336,7 +441,7 @@ function frame(s) {
     (offline ? '<p class="off" role="status">Can\'t reach the server. Showing the last update.</p>' : '') +
     rowAlert(s, ui) + '</div>';
   const lastLine = last ? '<p class="last">Last: ' + esc(last.by) + ' · ' + esc(last.what) + ' · ' + esc(clock(last.at)) + '</p>' : '';
-  const view = ui.tab === 'run' ? renderRunSheet(s, ui) : ui.tab === 'lan' ? renderLanterns(s, ui) : renderEverything(s, ui, Date.now());
+  const view = ui.tab === 'run' ? renderRunSheet(s, ui) : ui.tab === 'lan' ? renderLanterns(s, ui) : ui.tab === 'pho' ? renderPhotos(s, ui) : renderEverything(s, ui, Date.now());
   return top + '<main role="tabpanel">' + rowCheck(s, ui) + lastLine + view + '</main>';
 }
 
@@ -347,7 +452,8 @@ function draw() {
   if (document.activeElement && document.activeElement.id === 'reset-in') return;
   // Signed photo links change on every poll; leave them out so an unchanged screen isn't redrawn.
   hearRows();
-  const sig = JSON.stringify([S, ui, offline, operator, Math.floor(Date.now() / 60000)], (k, v) => (k === 'copy' || k === 'orig') ? undefined : v);
+  // A big photo or the picker isn't redrawn by a poll: a playing video would start over.
+  const sig = JSON.stringify([ui.tab === 'pho' ? photosState(S, ui) : S, ui, offline, operator, ui.tab === 'pho' ? 0 : Math.floor(Date.now() / 60000)], (k, v) => (k === 'copy' || k === 'orig' || k === 'phones') ? undefined : v);
   tellStatus('ready');
   if (sig === drawn) return;
   drawn = sig;

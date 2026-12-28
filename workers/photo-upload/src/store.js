@@ -136,6 +136,19 @@ export async function updateMomentIf(db, id, allowed, fields) {
   return r.meta.changes > 0;
 }
 
+// Swaps the photos of a vote that stays open: writes only while the list is
+// still `was`. The photos in `show` go up for guests in the same batch, and
+// only if the swap went through. Returns true if it wrote.
+export async function swapShortlist(db, id, was, next, show) {
+  const to = JSON.stringify(next);
+  const [r] = await db.batch([
+    db.prepare("UPDATE moments SET shortlist = ? WHERE id = ? AND phase = 'voting' AND json(shortlist) = json(?)")
+      .bind(to, id, JSON.stringify(was)),
+    ...show.map((e) => db.prepare("UPDATE entries SET operator = 'shown' WHERE id = ? AND changes() > 0").bind(e)),
+  ]);
+  return r.meta.changes > 0;
+}
+
 /* ---------- entries ---------- */
 
 export async function createEntry(db, row) {
@@ -215,6 +228,26 @@ export function hiddenEntries(db) {
   return all(
     db,
     "SELECT * FROM entries WHERE removed_at IS NULL AND drive_id IS NOT NULL AND operator = 'hidden' ORDER BY created_at DESC, id DESC",
+  );
+}
+
+// What the operator put in front of guests by hand, newest first.
+export function shownEntries(db) {
+  return all(
+    db,
+    "SELECT * FROM entries WHERE removed_at IS NULL AND drive_id IS NOT NULL AND operator = 'shown' ORDER BY created_at DESC, id DESC LIMIT 100",
+  );
+}
+
+// What the photo check kept from guests and the operator hasn't decided on:
+// held, failed, or still unchecked since `before`. Newest first, however old.
+export function waitingEntries(db, before) {
+  return all(
+    db,
+    `SELECT * FROM entries WHERE removed_at IS NULL AND drive_id IS NOT NULL AND operator IS NULL
+       AND (check_state IN ('held', 'error') OR (check_state = 'pending' AND created_at < ?))
+     ORDER BY created_at DESC, id DESC`,
+    before,
   );
 }
 
