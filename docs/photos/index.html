@@ -279,6 +279,12 @@ dialog.viewer::backdrop{ background:var(--night-deep); }
 .arrow svg{ width:22px; height:22px; }
 .arrow:hover{ background:rgba(244,237,221,.12); }
 .arrow:disabled{ opacity:.3; cursor:default; background:none; }
+.v-vote{ padding:0 16px; }
+.v-vote:has(.btn:not([hidden])){ padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px)); }
+.v-vote .btn{ margin:0 auto; }
+.v-vote .btn.done{ background:var(--sage-deep); border-color:var(--sage-deep); opacity:1; }
+.v-msg{ margin:0 0 10px; font-size:14px; line-height:1.5; text-align:center; }
+.v-msg:empty{ display:none; }
 .v-top .mini{ color:var(--moon); border-color:rgba(244,237,221,.5); }
 .v-top .mini:hover{ background:rgba(244,237,221,.12); }
 dialog.viewer :focus-visible{ outline-color:var(--lan-core); }
@@ -326,6 +332,12 @@ html.viewing{ overflow:hidden; }
 .by{ margin:6px 0 0; font-size:12px; line-height:1.3; font-weight:400; color:var(--soft); overflow-wrap:anywhere; }
 .by.one{ font-size:14.5px; color:var(--ink); }
 .rest{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin-top:10px; }
+
+.votes{ display:inline-flex; margin:8px auto 0; padding:7px 14px; border-radius:999px; background:var(--sage-deep); color:#fff; font-size:13px; font-weight:500; line-height:1.7; }
+.mine{ margin:10px 0 0; font-family:var(--serif); font-style:italic; font-size:19px; line-height:1.3; color:var(--rose-deep); }
+.ph.picked{ box-shadow:0 0 0 3px var(--rose-deep); }
+.ph .tick{ position:absolute; right:7px; top:7px; width:26px; height:26px; border-radius:50%; background:var(--rose-deep); display:flex; align-items:center; justify-content:center; }
+.ph .tick svg{ width:16px; height:16px; }
 
 .seg{ display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 12px; justify-content:center; }
 .seg button{ min-height:44px; padding:0 16px; border-radius:999px; border:1px solid rgba(46,43,39,.26); background:transparent; color:var(--ink); font:500 13px/1 var(--sans); cursor:pointer; touch-action:manipulation; }
@@ -435,7 +447,8 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
 
         <section class="block" id="top" aria-labelledby="top-h">
           <h2 id="top-h">Top 5 per moment</h2>
-          <p class="sub">The best-scored photos sent for each of the six moments.</p>
+          <p class="sub" id="top-sub"></p>
+          <p class="votes" id="voting-open" hidden>Voting is open</p>
           <div id="cats"></div>
         </section>
 
@@ -463,6 +476,10 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
           <p aria-live="polite"><span id="viewer-who"></span><small id="viewer-moment"></small></p>
           <button class="arrow" type="button" id="viewer-next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
+        <div class="v-vote">
+          <p class="v-msg" id="vote-err" role="alert"></p>
+          <button class="btn" type="button" id="viewer-vote" hidden>Vote for this one</button>
+        </div>
       </dialog>
     </div>
   </article>
@@ -479,6 +496,6 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
      Written by tools/set_photo_album.py; don't edit by hand. -->
 <script type="application/json" id="vault">{"v":1,"iter":210000,"salt":"SYE4ccfJ+b67XvEW24ojBA==","iv":"ou0UhHZT2HboTvgt","ct":"cgRfdxU1HCz7tpAqbpx2gG7Hch1uLt8zFz33a5R6NpGH1wnxBsCwCvKq0WICEQrIY5GMsyElTxkrJpFvfYg96J1aqTPGqiQ="}</script>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

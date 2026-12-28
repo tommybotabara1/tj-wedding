@@ -1,11 +1,14 @@
-/* The gallery: the Light the Lanterns winners, the top five per moment, every
-   photo and video the guests sent, and the full-screen viewer. All of it comes
-   from the Worker's GET /gallery, a page at a time. */
+/* The gallery: the Light the Lanterns winners, the top five per moment (or its
+   vote, while one is open), every photo and video the guests sent, and the
+   full-screen viewer. The photos come from the Worker's GET /gallery, a page at a
+   time; voting from GET /contest, asked again every minute the page is visible. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { shownName, clockTime, thumbUrl, addNew, step } from './lib/gallery-ui.js';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard } from './lib/gallery-ui.js';
 
 const ICON_PLAY = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(5,4,3,.55)"/><path d="M9.8 7.8v8.4l6.6-4.2z" fill="#fff"/></svg>';
+const POLL_MS = 60000;
+const ICON_TICK = '<span class="tick"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>';
 const STALE_MS = 5 * 3600 * 1000; // the photo links last at least 6 hours
 
 const el = (tag, cls, text) => {
@@ -16,28 +19,32 @@ const el = (tag, cls, text) => {
 };
 const describe = (it) => (it.kind === 'video' ? 'Video' : 'Photo') + ' by ' + shownName(it.guest) + (it.moment ? ', ' + it.moment : '');
 
-/* env: {base, getPassword(), $(id), onTitles()} */
-export function createGallery({ base, getPassword, $, onTitles }) {
+/* env: {base, device, getPassword(), $(id), onTitles()} */
+export function createGallery({ base, device, getPassword, $, onTitles }) {
   let items = [];       // every photo loaded so far, newest first
   let counts = { total: 0, photos: 0, videos: 0 };
   let kind = '';        // the filter: '', 'photo' or 'video'
   let loadedAt = 0;
   let run = 0;          // a newer load() makes an older one stop
   let titles = new Map();
-  let viewing = null;   // {list, i, from: the button it was opened from}
+  let top = [];         // the saved top five per moment
+  let moments = [];     // the contest's moments: phase, shortlist, my vote
+  let drawn = '';       // what the Top 5 section shows now, so a poll redraws only a change
+  let viewing = null;   // {list, i, from: the button it was opened from, vote: moment id or ''}
 
   const src = (it) => mediaUrl(base, it.copy);
   const filtered = () => (kind ? items.filter((it) => it.kind === kind) : items);
 
-  function tile(it, open, n) {
+  function tile(it, open, n, big) {
     const b = el('button', 'ph');
     b.type = 'button';
+    if (big) b.classList.add('big');
     b.setAttribute('aria-label', (n ? 'Number ' + n + '. ' : '') + describe(it));
     const img = new Image();
     img.alt = '';
     img.loading = 'lazy';
     img.decoding = 'async';
-    img.src = n === 1 ? src(it) : thumbUrl(src(it));
+    img.src = big ? src(it) : thumbUrl(src(it));
     b.appendChild(img);
     if (n) b.appendChild(el('b', 'num', n));
     if (it.kind === 'video') b.insertAdjacentHTML('beforeend', ICON_PLAY);
@@ -60,21 +67,37 @@ export function createGallery({ base, getPassword, $, onTitles }) {
     }));
   }
 
-  function drawTop(top) {
-    $('top').hidden = !top.length;
-    $('go-top').hidden = !top.length;
-    $('cats').replaceChildren(...top.map((m) => {
+  function drawTop() {
+    const board = topBoard(top, moments);
+    const key = JSON.stringify(board.map((m) => [m.id, m.voting, m.myVote, m.items.map((it) => it.id + it.copy)]));
+    if (key === drawn) return;
+    drawn = key;
+    const voting = board.some((m) => m.voting);
+    $('top').hidden = $('go-top').hidden = !board.length;
+    $('go-top').textContent = voting ? 'Vote' : 'Top 5';
+    $('top-h').textContent = voting ? 'Vote for your favorites' : 'Top 5 per moment';
+    $('top-sub').textContent = voting ? 'The top photos of each moment. Tap one to see it bigger, then vote. One vote per moment.'
+      : 'The best-scored photos sent for each of the six moments.';
+    $('voting-open').hidden = !voting;
+    $('cats').replaceChildren(...board.map((m) => {
       const cat = el('section', 'cat');
       cat.appendChild(el('h3', '', m.title));
       const rest = el('div', 'rest');
       m.items.forEach((it, i) => {
         const box = i ? el('div') : cat;
-        const b = tile(it, (from) => openViewer(m.items, i, from), i + 1);
-        if (!i) b.classList.add('big');
+        const b = tile(it, (from) => openViewer(m.items, i, from, m.voting ? m.id : ''), it.n, !i);
+        b.dataset.id = it.id;
+        if (m.myVote === it.id) {
+          b.classList.add('picked');
+          b.insertAdjacentHTML('beforeend', ICON_TICK);
+          b.setAttribute('aria-label', b.getAttribute('aria-label') + ', your vote');
+        }
         box.append(b, el('p', i ? 'by' : 'by one', shownName(it.guest)));
         if (i) rest.appendChild(box);
       });
       if (rest.childElementCount) cat.appendChild(rest);
+      const mine = m.items.find((it) => it.id === m.myVote);
+      if (mine) cat.appendChild(el('p', 'mine', 'You voted for #' + mine.n));
       return cat;
     }));
   }
@@ -114,10 +137,11 @@ export function createGallery({ base, getPassword, $, onTitles }) {
       if (from === 0) {
         loadedAt = Date.now();
         counts = r.body;
-        titles = new Map(r.body.top.map((m) => [m.id, m.title]));
+        r.body.top.forEach((m) => titles.set(m.id, m.title));
         onTitles();
         drawLanterns(r.body.lanterns);
-        drawTop(r.body.top);
+        top = r.body.top;
+        drawTop();
         drawCounts();
         $('results').hidden = false;
         $('grid').replaceChildren();
@@ -133,8 +157,61 @@ export function createGallery({ base, getPassword, $, onTitles }) {
   }
 
   $('all-retry').addEventListener('click', load);
+
+  /* ---------- voting ---------- */
+
+  let pollTimer = 0;
+  async function poll() {
+    clearTimeout(pollTimer);
+    if (document.hidden) return; // the visibilitychange below asks again
+    const r = await call(base, 'GET', '/contest?device=' + encodeURIComponent(device), { password: getPassword(), timeout: 8000 });
+    if (r.ok && Array.isArray(r.body.moments)) {
+      moments = r.body.moments;
+      moments.forEach((m) => titles.set(m.id, m.title));
+      if (loadedAt) drawTop();
+      if (viewing) syncVote();
+    }
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(poll, POLL_MS);
+  }
+
+  const momentOf = (id) => moments.find((m) => m.id === id);
+
+  function syncVote(error) {
+    const m = viewing.vote && momentOf(viewing.vote);
+    const it = viewing.list[viewing.i];
+    const b = $('viewer-vote');
+    const mine = !!m && m.myVote === it.id;
+    b.hidden = !m || m.phase !== 'voting';
+    b.disabled = mine;
+    b.classList.toggle('done', mine);
+    b.textContent = mine ? 'You voted for this one' : 'Vote for this one';
+    $('vote-err').textContent = error || '';
+  }
+
+  async function cast() {
+    const id = viewing.vote;
+    const entry = viewing.list[viewing.i].id;
+    $('viewer-vote').disabled = true;
+    const r = await call(base, 'POST', '/vote', { password: getPassword(), json: { moment: id, entry, device }, timeout: 15000 });
+    const m = momentOf(id);
+    if (r.ok && m) { m.myVote = entry; drawTop(); }
+    const code = r.body && r.body.error;
+    if (viewing) {
+      syncVote(r.ok ? '' : code === 'voting-closed' ? 'Voting just closed for this one.'
+        : code === 'not-on-shortlist' ? 'That one was taken off the list. Pick another.'
+          : "Couldn't send your vote. Check your signal and try again.");
+    }
+    if (code === 'voting-closed' || code === 'not-on-shortlist') {
+      const keep = $('vote-err').textContent;
+      await poll();
+      if (viewing) $('vote-err').textContent = keep;
+    }
+  }
+  $('viewer-vote').addEventListener('click', cast);
   // A page left open past the links' life gets new ones when it's looked at again.
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && loadedAt) poll();
     if (!document.hidden && loadedAt && Date.now() - loadedAt > STALE_MS && !$('viewer').open) load();
   });
 
@@ -176,6 +253,7 @@ export function createGallery({ base, getPassword, $, onTitles }) {
     $('viewer-n').textContent = (viewing.i + 1) + ' of ' + viewing.list.length;
     $('viewer-who').textContent = shownName(it.guest);
     $('viewer-moment').textContent = it.moment || '';
+    syncVote();
     $('viewer-prev').disabled = viewing.i === 0;
     $('viewer-next').disabled = viewing.i === viewing.list.length - 1;
     if (it.kind === 'video') {
@@ -202,8 +280,8 @@ export function createGallery({ base, getPassword, $, onTitles }) {
     }
   }
 
-  function openViewer(list, i, from) {
-    viewing = { list, i, from };
+  function openViewer(list, i, from, vote = '') {
+    viewing = { list, i, from, vote };
     draw();
     viewer.showModal();
     document.documentElement.classList.add('viewing');
@@ -222,7 +300,10 @@ export function createGallery({ base, getPassword, $, onTitles }) {
     stopVideo();
     stage.replaceChildren();
     document.documentElement.classList.remove('viewing');
-    if (viewing && viewing.from.isConnected) viewing.from.focus({ preventScroll: true });
+    // A vote redraws the section, so the photo it was opened from may be a new button.
+    const id = viewing && viewing.from.dataset.id;
+    const back = !viewing ? null : viewing.from.isConnected ? viewing.from : [...$('cats').querySelectorAll('.ph')].find((b) => b.dataset.id === id);
+    if (back) back.focus({ preventScroll: true });
     viewing = null;
   });
   $('viewer-close').addEventListener('click', () => viewer.close());
@@ -245,5 +326,5 @@ export function createGallery({ base, getPassword, $, onTitles }) {
     touch = null;
   }, { passive: true });
 
-  return { load, titleOf: (id) => titles.get(id) || '' };
+  return { load: () => { load(); poll(); }, titleOf: (id) => titles.get(id) || '' };
 }

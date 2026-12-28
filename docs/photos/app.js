@@ -74,7 +74,7 @@ const device = deviceId(store);
 const getPassword = () => password;
 const getGuest = () => guest.value.trim();
 
-const gallery = createGallery({ base, getPassword, $, onTitles: () => uploader.refreshTitles() });
+const gallery = createGallery({ base, device, getPassword, $, onTitles: () => uploader.refreshTitles() });
 
 const uploader = createUploader({
   base, device, storage: store, getPassword, getGuest,
