@@ -367,6 +367,10 @@ button.q{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .by{ margin:6px 0 0; font-size:12px; line-height:1.3; font-weight:400; color:var(--soft); overflow-wrap:anywhere; }
 .by.one{ font-size:14.5px; color:var(--ink); }
 .rest{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin-top:10px; }
+/* The vote: all the same size, two in a row, a fifth one in the middle. */
+.ballot{ display:flex; flex-wrap:wrap; justify-content:center; gap:14px 10px; }
+.ballot > div{ width:calc(50% - 5px); }
+.ballot .by{ font-size:13.5px; color:var(--ink); }
 
 .votes{ display:inline-flex; margin:8px auto 0; padding:7px 14px; border-radius:999px; background:var(--sage-deep); color:#fff; font-size:13px; font-weight:500; line-height:1.7; }
 .mine{ margin:10px 0 0; font-family:var(--serif); font-style:italic; font-size:19px; line-height:1.3; color:var(--rose-deep); }
@@ -551,6 +555,6 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
      Written by tools/set_photo_album.py; don't edit by hand. -->
 <script type="application/json" id="vault">{"v":1,"iter":210000,"salt":"SYE4ccfJ+b67XvEW24ojBA==","iv":"ou0UhHZT2HboTvgt","ct":"cgRfdxU1HCz7tpAqbpx2gG7Hch1uLt8zFz33a5R6NpGH1wnxBsCwCvKq0WICEQrIY5GMsyElTxkrJpFvfYg96J1aqTPGqiQ="}</script>
 
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

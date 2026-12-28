@@ -84,18 +84,20 @@ export function createGallery({ base, device, getPassword, $, onTitles }) {
     $('cats').replaceChildren(...board.map((m) => {
       const cat = el('section', 'cat');
       cat.appendChild(el('h3', '', m.title));
-      const rest = el('div', 'rest');
+      // While voting, every photo is the same size, so none looks like the favorite.
+      const rest = el('div', m.voting ? 'ballot' : 'rest');
       m.items.forEach((it, i) => {
-        const box = i ? el('div') : cat;
-        const b = tile(it, (from) => openViewer(m.items, i, from, m.voting ? m.id : ''), it.n, !i);
+        const big = !i && !m.voting;
+        const box = big ? cat : el('div');
+        const b = tile(it, (from) => openViewer(m.items, i, from, m.voting ? m.id : ''), it.n, big);
         b.dataset.id = it.id;
         if (m.myVote === it.id) {
           b.classList.add('picked');
           b.insertAdjacentHTML('beforeend', ICON_TICK);
           b.setAttribute('aria-label', b.getAttribute('aria-label') + ', your vote');
         }
-        box.append(b, el('p', i ? 'by' : 'by one', shownName(it.guest)));
-        if (i) rest.appendChild(box);
+        box.append(b, el('p', big ? 'by one' : 'by', shownName(it.guest)));
+        if (!big) rest.appendChild(box);
       });
       if (rest.childElementCount) cat.appendChild(rest);
       const mine = m.items.find((it) => it.id === m.myVote);
