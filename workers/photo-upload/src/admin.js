@@ -8,8 +8,9 @@ import { toItem, liveShortlist, winnerItem, cardPhotos } from './public.js';
 import { contestOpen, opensAt, onWall, eligible, rankShortlist, tally, assertPhase } from './contest.js';
 import { trashEntry } from './entries.js';
 import { ranking, screenNow, LANTERNS } from './lanterns.js';
+import { markSquare, chooseWinners } from './cards.js';
 import {
-  listMoments, getMoment, updateMoment, getSettings, putSetting, setOperator, voteCounts, addLog, recentLog,
+  listMoments, getMoment, updateMoment, getSettings, getResults, putSetting, setOperator, voteCounts, addLog, recentLog,
   practiceEntries, deletePractice, resetEntries, resetContest, momentEntryCounts, deleteEntry, updateMomentIf, recentEntries, hiddenEntries, shownEntries, waitingEntries, swapShortlist, momentEntries, entriesByIds, getEntry,
 } from './store.js';
 
@@ -117,7 +118,7 @@ export async function state(env, svc, origin) {
     wall,
     hidden,
     counts: { sent: rows.length, onWall: onWallRows.length, waiting: waitingRows.length, hidden: hiddenRows.length },
-    lanterns: lanternState(settings, ranked),
+    lanterns: { ...lanternState(settings, ranked), final: !!((await getResults(db)) || {}).lanterns },
     gemini: { lastOk: settings.geminiOk, lastError: settings.geminiErr },
     log: await recentLog(db, 10),
   };
@@ -319,6 +320,10 @@ const ACTIONS = {
   },
 
   // A row's photos on the big screen, for everyone to check.
+  // After the wedding: a square on a saved card, and whether the winners follow.
+  'lantern-mark': ({ svc, body }) => markSquare(svc, body),
+  'lantern-winners': ({ svc, body }) => chooseWinners(svc, body),
+
   async 'lantern-check'({ svc, body }) {
     const s = await getSettings(svc.db);
     const { five } = await ranking(svc, s);

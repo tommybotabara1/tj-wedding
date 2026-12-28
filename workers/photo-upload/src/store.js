@@ -72,6 +72,20 @@ export async function getResults(db) {
   try { return JSON.parse(row.value) || null; } catch { return null; }
 }
 
+/* Changes the final results: fn(results) → the new ones. Written only if nobody
+   else changed them meanwhile; otherwise fn runs again on what is there now. */
+export async function editResults(db, fn) {
+  for (let i = 0; i < 5; i++) {
+    const row = await one(db, "SELECT value FROM settings WHERE key = 'results'");
+    let results = null;
+    try { results = JSON.parse(row.value); } catch { /* none saved */ }
+    const next = JSON.stringify(await fn(results));
+    const r = await db.prepare("UPDATE settings SET value = ? WHERE key = 'results' AND value = ?").bind(next, row ? row.value : '').run();
+    if (r.meta.changes > 0) return;
+  }
+  throw new Error('results-busy');
+}
+
 export async function putSetting(db, key, value) {
   await run(db, 'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, String(value));
 }

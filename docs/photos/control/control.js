@@ -8,7 +8,8 @@ import { esc, btn, clock } from './common.js';
 import { renderRunSheet, renderShowPanel, picksFor } from './runsheet.js';
 import { renderEverything, resetReady } from './everything.js';
 import { renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState } from './photos.js?v=2';
-import { renderLanterns, rowAlert, rowCheck, rowKey, waitingRows } from './lanterns.js';
+import { renderLanterns, rowAlert, rowCheck, rowKey, waitingRows } from './lanterns.js?v=2';
+import { renderCard } from './cards.js?v=1';
 
 const PW_KEY = 'tj-photos-admin';
 const OP_KEY = 'tj-photos-operator';
@@ -45,7 +46,7 @@ let shownAt = 0;       // when this phone put a row on the big screen
 
 // View state. Everything the screen shows is state + ui, so a redraw loses nothing.
 const ui = { tab: 'run', confirm: null, review: null, addFor: null, picks: {}, open: {}, tie: {}, clearing: null, clearFail: false, resetText: '', resetting: null, resetFail: false, lphotos: '', lshots: null, check: '', cshots: null, bad: false, later: {},
-  part: 'hidden', gone: null, shown: [], big: '', edit: null, pick: null };
+  part: 'hidden', gone: null, shown: [], big: '', edit: null, pick: null, cards: null, ck: null, ask: false, night: false };
 
 const api = (method, path, json) => call(BASE, method, path, { admin, json, timeout: method === 'GET' ? 8000 : 0 });
 
@@ -295,10 +296,73 @@ const showHide = (action, id) => exclusive(async () => {
   note(action === 'hide' ? 'Hidden from guests.' : p && !p.ready ? 'Guests will see it once its preview picture is ready.' : 'Guests can see it now.');
 });
 
+/* ---------- the Lanterns tab: the cards, once the game is over ---------- */
+
+let cardsRun = 0; // an older answer must not overwrite a newer one
+async function loadCards() {
+  const my = ++cardsRun;
+  const r = await api('POST', '/admin/cards', {});
+  if (my !== cardsRun) return;
+  if (r.status === 403) { lock("That password didn't work."); return; }
+  if (r.ok) ui.cards = r.body;
+  else if (!ui.cards) ui.cards = 'failed';
+  else note("Couldn't update the cards. Try again.");
+  draw();
+}
+
+async function openCard(id) {
+  const c = ui.cards.cards.find((x) => x.id === id);
+  if (!c) return;
+  scrollBack = scrollY;
+  const ck = ui.ck = { id, name: c.name || 'A guest', squares: null, at: null };
+  draw();
+  scrollTo(0, 0);
+  const r = await api('POST', '/admin/cards', { id });
+  if (ui.ck !== ck) return;
+  if (r.status === 403) { lock("That password didn't work."); return; }
+  if (r.ok) { ck.squares = r.body.squares; draw(); return; }
+  ui.ck = null;
+  note("Couldn't load that card. Try again.");
+  uncover();
+}
+
+const markSquare = (arg) => exclusive(async () => {
+  const [i, ok] = arg.split('|').map(Number);
+  const s = ui.ck.squares[i];
+  if (s.ok === !!ok) return;
+  const r = await post({ action: 'lantern-mark', entry: s.photo.id, ok: !!ok });
+  if (!r.ok) { await failed(r); return; }
+  s.ok = !!ok;
+  const had = ui.cards.winners && ui.cards.winners.key;
+  await loadCards();
+  const w = ui.cards.winners;
+  // The line above the buttons already says how it is marked; a note would cover them.
+  note(w && !w.kept && w.key !== had ? 'Saved. This would change the winners. Close the card to choose.' : '');
+});
+
+const chooseWinners = (a) => exclusive(async () => {
+  const w = ui.cards.winners;
+  if (!w) return;
+  const r = await post({ action: 'lantern-winners', use: a === 'use', key: w.key });
+  if (!r.ok) { await failed(r); await loadCards(); return; }
+  ui.ask = false;
+  await loadCards();
+  note(a === 'use' ? 'Saved. Guests see the new winners now.' : 'The winners stay as they are.');
+});
+
 /* ---------- taps ---------- */
 
 const HANDLERS = {
-  tab: (a) => { ui.tab = a; if (a === 'pho') loadHidden(); },
+  tab: (a) => { ui.tab = a; if (a === 'pho') loadHidden(); if (a === 'lan') loadCards(); },
+  'ck-load': () => { ui.cards = null; loadCards(); },
+  'ck-open': openCard,
+  'ck-sq': (a) => { note(''); ui.ck.at = a === '' ? null : Number(a); draw(); scrollTo(0, 0); },
+  'ck-mark': markSquare,
+  'ck-win': chooseWinners,
+  'ck-ask': () => { ui.ask = true; },
+  // From a photo back to its card, from the card back to the list.
+  'ck-close': () => { note(''); if (ui.ck.at != null) { ui.ck.at = null; draw(); scrollTo(0, 0); } else { ui.ck = null; uncover(); } },
+  night: () => { ui.night = !ui.night; },
   part: (a) => { ui.part = a; if (a === 'hidden') loadHidden(); },
   'load-hidden': () => { ui.gone = null; loadHidden(); },
   'ph-show': (a) => showHide('show', a),
@@ -368,7 +432,7 @@ const HANDLERS = {
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-do]');
-  if (!b || b.disabled || busy && b.dataset.do !== 'tab') return;
+  if (!b || b.disabled || busy && !['tab', 'ck-sq', 'ck-close'].includes(b.dataset.do)) return;
   const h = HANDLERS[b.dataset.do];
   if (!h) return;
   h(b.dataset.arg);
@@ -387,8 +451,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || busy || !(ui.big || ui.pick)) return;
-  HANDLERS[ui.big ? 'big-close' : 'pk-close']();
+  if (e.key !== 'Escape' || busy || !(ui.big || ui.pick || ui.ck)) return;
+  HANDLERS[ui.big ? 'big-close' : ui.pick ? 'pk-close' : 'ck-close']();
 });
 
 /* ---------- drawing ---------- */
@@ -430,6 +494,7 @@ function frame(s) {
   const last = s.log[0];
   if (ui.tab === 'pho' && ui.big) return renderBig(ui);
   if (ui.tab === 'pho' && ui.pick) return renderPicker(s, ui);
+  if (ui.tab === 'lan' && ui.ck) return renderCard(ui);
   if (PART) {
     return (s.settings.practice ? '<div class="practice" role="status"><b>Practice: nothing here is real.</b></div>' : '') +
       (offline ? '<p class="off" role="status">Can\'t reach the server. Showing the last update.</p>' : '') + '<main>' + renderShowPanel(s, ui, PART) + '</main>';
@@ -454,7 +519,8 @@ function draw() {
   // Signed photo links change on every poll; leave them out so an unchanged screen isn't redrawn.
   hearRows();
   // A big photo or the picker isn't redrawn by a poll: a playing video would start over.
-  const sig = JSON.stringify([ui.tab === 'pho' ? photosState(S, ui) : S, ui, offline, operator, ui.tab === 'pho' ? 0 : Math.floor(Date.now() / 60000)], (k, v) => (k === 'copy' || k === 'orig' || k === 'phones') ? undefined : v);
+  const ck = ui.tab === 'lan' && ui.ck;
+  const sig = JSON.stringify([ck ? 0 : ui.tab === 'pho' ? photosState(S, ui) : S, ui, offline, operator, ck || ui.tab === 'pho' ? 0 : Math.floor(Date.now() / 60000)], (k, v) => (k === 'copy' || k === 'orig' || k === 'phones') ? undefined : v);
   tellStatus('ready');
   if (sig === drawn) return;
   drawn = sig;

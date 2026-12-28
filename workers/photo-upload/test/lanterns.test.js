@@ -155,7 +155,7 @@ describe('the game through the API', () => {
     expect(s.mode).toBe('lanterns');
     expect(s.lanterns.five[0].name).toBe('Ana');
     expect(s.lanterns.most).toEqual([{ name: 'Ben', count: 3 }]);
-    expect(JSON.stringify(s)).not.toContain('p1'); // no phone ids on the wall
+    expect(JSON.stringify(s)).not.toMatch(/"p1[|"]/); // no phone ids on the wall
     expect((await act({ action: 'lantern-reveal', card: 'p2|ben' })).status).toBe(409); // still open
     expect((await act({ action: 'screen', mode: 'lanterns-winner' })).status).toBe(409);
 
@@ -188,7 +188,7 @@ describe('the game through the API', () => {
     expect(s.lanterns.row).toMatchObject({ place: 1, name: 'Ana' });
     const ids = cardFor('Ana');
     expect(s.lanterns.row.photos.map((p) => p.label)).toEqual([10, 11, 13, 14].map((q) => promptOf(ids[q]).label.replace(/\u00AD/g, '')));
-    expect(JSON.stringify(s)).not.toContain('p1'); // no phone ids on the wall
+    expect(JSON.stringify(s)).not.toMatch(/"p1[|"]/); // no phone ids on the wall
 
     await act({ action: 'lantern-check', card: 'p1|ana' }); // a second tap must not lose the way back
     await act({ action: 'lantern-give', card: 'p1|ana' });

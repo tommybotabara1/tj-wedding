@@ -2,6 +2,7 @@
    closing the game and revealing the winner. Pure: state to HTML. */
 import { esc, btn, act, clock, thumb } from './common.js';
 import { cardFor, promptOf, lineState } from '../lib/card.js';
+import { renderCards } from './cards.js?v=1';
 
 const act1 = (o) => ({ do: 'act', arg: act(o) });
 const label = (name, square) => ((promptOf(cardFor(name)[square]) || {}).label || 'Square').replace(/\u00AD/g, '');
@@ -28,7 +29,8 @@ function photosPanel(ui, c) {
 export const rowKey = (c) => c.card + '@' + c.rowAt;
 
 /* Rows waiting for a check, first lit first. An older server sends no `line`. */
-export const waitingRows = (s) => ((s.lanterns && s.lanterns.five) || []).filter((c) => c && !c.given && c.line);
+// Once the final winners are saved there is nothing left to check.
+export const waitingRows = (s) => ((s.lanterns && !s.lanterns.final && s.lanterns.five) || []).filter((c) => c && !c.given && c.line);
 
 const placeOf = (s, c) => s.lanterns.five.indexOf(c) + 1;
 const onScreen = (s, c) => s.screen.mode === 'lanterns-check' && s.screen.card === c.card;
@@ -106,6 +108,15 @@ function mostSection(L, ui) {
 }
 
 export function renderLanterns(s, ui) {
+  // Results saved: the cards come first, and the night's own controls are put away.
+  const cards = renderCards(ui);
+  const over = ui.cards && ui.cards.cards && ui.cards.cards.length;
+  if (!over) return cards + game(s, ui);
+  return cards + '<div class="btns">' + btn(ui.night ? 'Hide the wedding night controls' : 'Wedding night controls', { do: 'night' }) + '</div>' +
+    (ui.night ? '<p class="muted">These count every photo, also the ones marked wrong. They don\'t change what guests see on the photos page.</p>' + game(s, ui) : '');
+}
+
+function game(s, ui) {
   const L = s.lanterns;
   if (!L) return '<p class="muted">The leaderboard isn\'t on the server yet.</p>';
   const mode = s.screen.mode;

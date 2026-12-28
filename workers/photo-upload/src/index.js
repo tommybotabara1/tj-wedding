@@ -60,6 +60,7 @@ import { makeGemini } from './gemini.js';
 import { runCron } from './checks.js';
 import * as admin from './admin.js';
 import { myPlace } from './lanterns.js';
+import { adminCards } from './cards.js';
 
 export function makeSvc(env) {
   return {
@@ -97,6 +98,7 @@ export async function handle(request, env, ctx, svc) {
       if (path === '/admin/state' && request.method === 'GET') return json(await admin.state(env, svc, origin2), 200, origin);
       if (path === '/admin/act' && request.method === 'POST') return json(await admin.act(request, env, svc, origin2), 200, origin);
       if (path === '/admin/lantern' && request.method === 'POST') return json(await admin.lanternPhotos(request, env, svc, origin2), 200, origin);
+      if (path === '/admin/cards' && request.method === 'POST') return json(await adminCards(request, env, svc, origin2), 200, origin);
       if (path === '/admin/photos' && request.method === 'POST') return json(await admin.photos(request, env, svc, origin2), 200, origin);
       if (path === '/admin/songs' && request.method === 'GET') {
         if (!env.SONGS_KEY) throw new Fail(503, 'not-configured');
