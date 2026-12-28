@@ -4,10 +4,10 @@
 
 import { Fail, clean } from './http.js';
 import { mediaUrl } from './media.js';
-import { cardFor, promptOf } from '../../../docs/photos/lib/card.js';
+import { cardFor, promptOf, nameKey, FREE } from '../../../docs/photos/lib/card.js';
 import { contestOpen, onWall, tally, opensAt } from './contest.js';
 import { listMoments, getMoment, entriesByIds, recentEntries, voteCounts, myVotes, castVote, getSettings, getResults, lanternEntries } from './store.js';
-import { board, ranking, screenNow, cardId } from './lanterns.js';
+import { board, ranking, standings, screenNow, cardId } from './lanterns.js';
 
 const WALL_SIZE = 40;
 const GALLERY_PAGE = 120; // a page's links are signed one by one, so not all at once
@@ -155,6 +155,59 @@ export async function screen(request, env, svc) {
   return { mode, moment, wall, lanterns, at: now };
 }
 
+/* Every Light the Lanterns card once the results are saved, most lanterns first.
+   results.misses: photos that don't show what their square asked for, so they
+   don't count; results.until: the last photo that was looked at.
+   Each card's id is its first photo's: the real one holds the phone's.
+   → [{id, name, count, rowAt, prize: 'most' | 1-5 | null, line, rows}] */
+export async function finalCards(svc, results) {
+  if (!results || !results.lanterns) return [];
+  const misses = new Set(results.misses || []);
+  const rows = (await lanternEntries(svc.db, false)).filter((r) => !results.until || r.done_at <= results.until);
+  const good = new Map(standings(rows.filter((r) => !misses.has(r.id))).map((c) => [c.card, c]));
+  const mine = Map.groupBy(rows, (r) => cardId(r.device, r.guest));
+  const cards = [...mine].map(([card, list]) => {
+    const { count = 0, at = Infinity, rowAt = null, line = null } = good.get(card) || {};
+    return { id: list[0].id, name: (results.names || {})[list[0].guest] ?? list[0].guest, count, at, rowAt, line, prize: null, rows: list };
+  }).sort((a, b) => b.count - a.count || a.at - b.at || (a.id < b.id ? -1 : 1));
+  // Two phones can carry one name: the prize is on the card that did better.
+  const award = (name, prize) => {
+    const c = cards.find((x) => !x.prize && nameKey(x.name) === nameKey(name));
+    if (c) c.prize = prize;
+  };
+  award(results.lanterns.most.name, 'most');
+  results.lanterns.five.forEach((w, i) => award(w.name, i + 1));
+  return cards;
+}
+
+const cardLine = ({ id, name, count, rowAt, prize }) => ({ id, name, count, rowAt, prize });
+
+/* One card with its photos: GET /card?id=<its first photo>.
+   → {id, name, count, rowAt, prize, squares: 25 of {label, ask, line, item, sent, counts}}
+     item is null when nothing was sent, or (sent: true) when it can't be shown. */
+export async function lanternCard(request, env, svc) {
+  const url = new URL(request.url);
+  const [settings, results] = await Promise.all([getSettings(svc.db), getResults(svc.db)]);
+  const card = (await finalCards(svc, results)).find((c) => c.id === url.searchParams.get('id'));
+  if (!card) throw new Fail(404, 'not-found');
+  const misses = new Set(results.misses || []);
+  const entries = new Map((await entriesByIds(svc.db, card.rows.map((r) => r.id))).map((e) => [e.id, e]));
+  const squares = await Promise.all(cardFor(card.rows[0].guest).map(async (id, i) => {
+    const line = !!card.line && (id === FREE || card.line.includes(i));
+    if (id === FREE) return { free: true, line };
+    const { label, ask } = promptOf(id);
+    const sent = card.rows.filter((r) => r.square === i);
+    // The newest photo for the square that may be shown.
+    const e = sent.map((r) => entries.get(r.id)).filter((x) => x && onWall(x, settings)).pop();
+    return {
+      label: label.replace(/\u00AD/g, ''), ask, line, sent: sent.length > 0,
+      counts: sent.some((r) => !misses.has(r.id)),
+      item: e ? await toItem({ ...e, guest: card.name }, null, url.origin, env, svc.now()) : null,
+    };
+  }));
+  return { ...cardLine(card), squares };
+}
+
 /* Everything the guests sent that is fit to show, newest first, a page at a
    time: GET /gallery?from=0. The first page also brings the final results. */
 export async function gallery(request, env, svc) {
@@ -185,6 +238,7 @@ export async function gallery(request, env, svc) {
       items: await Promise.all((top[m.id] || []).map((id) => byId.get(id)).filter(Boolean).map(item)),
     })))).filter((m) => m.items.length);
     out.lanterns = (results && results.lanterns) || null;
+    out.cards = (await finalCards(svc, results)).map(cardLine);
   }
   return out;
 }

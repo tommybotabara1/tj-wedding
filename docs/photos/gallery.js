@@ -1,10 +1,11 @@
-/* The gallery: the Light the Lanterns winners, the top five per moment (or its
+/* The gallery: the Light the Lanterns winners and everyone's cards (lantern-card.js), the top five per moment (or its
    vote, while one is open), every photo and video the guests sent, and the
    full-screen viewer. The photos come from the Worker's GET /gallery, a page at a
    time; voting from GET /contest, asked again every minute the page is visible. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { shownName, clockTime, thumbUrl, addNew, step, topBoard } from './lib/gallery-ui.js';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard } from './lib/gallery-ui.js?v=3';
+import { createCards } from './lantern-card.js?v=3';
 
 const ICON_PLAY = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(5,4,3,.55)"/><path d="M9.8 7.8v8.4l6.6-4.2z" fill="#fff"/></svg>';
 const POLL_MS = 60000;
@@ -31,6 +32,7 @@ export function createGallery({ base, device, getPassword, $, onTitles }) {
   let moments = [];     // the contest's moments: phase, shortlist, my vote
   let drawn = '';       // what the Top 5 section shows now, so a poll redraws only a change
   let viewing = null;   // {list, i, from: the button it was opened from, vote: moment id or ''}
+  const cards = createCards({ base, getPassword, $, el, playIcon: ICON_PLAY, openViewer: (...a) => openViewer(...a) });
 
   const src = (it) => mediaUrl(base, it.copy);
   const filtered = () => (kind ? items.filter((it) => it.kind === kind) : items);
@@ -140,6 +142,7 @@ export function createGallery({ base, device, getPassword, $, onTitles }) {
         r.body.top.forEach((m) => titles.set(m.id, m.title));
         onTitles();
         drawLanterns(r.body.lanterns);
+        cards.drawBoard(r.body.cards || []);
         top = r.body.top;
         drawTop();
         drawCounts();
@@ -212,7 +215,7 @@ export function createGallery({ base, device, getPassword, $, onTitles }) {
   // A page left open past the links' life gets new ones when it's looked at again.
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && loadedAt) poll();
-    if (!document.hidden && loadedAt && Date.now() - loadedAt > STALE_MS && !$('viewer').open) load();
+    if (!document.hidden && loadedAt && Date.now() - loadedAt > STALE_MS && !$('viewer').open && !$('lcard').open) load();
   });
 
   const segs = [...document.querySelectorAll('.seg button')];
@@ -252,7 +255,9 @@ export function createGallery({ base, device, getPassword, $, onTitles }) {
     stopVideo();
     $('viewer-n').textContent = (viewing.i + 1) + ' of ' + viewing.list.length;
     $('viewer-who').textContent = shownName(it.guest);
-    $('viewer-moment').textContent = it.moment || '';
+    $('viewer-moment').textContent = (it.moment || '') + (it.missed ? ' · Not counted' : '');
+    $('viewer-ask').hidden = !it.ask;
+    $('viewer-ask').lastElementChild.textContent = it.ask || '';
     syncVote();
     $('viewer-prev').disabled = viewing.i === 0;
     $('viewer-next').disabled = viewing.i === viewing.list.length - 1;
@@ -297,9 +302,10 @@ export function createGallery({ base, device, getPassword, $, onTitles }) {
 
   // Runs however it was closed: the button, Esc or the phone's back gesture.
   viewer.addEventListener('close', () => {
+    if (viewer.open) return; // the event comes late: another photo is already open
     stopVideo();
     stage.replaceChildren();
-    document.documentElement.classList.remove('viewing');
+    document.documentElement.classList.toggle('viewing', $('lcard').open);
     // A vote redraws the section, so the photo it was opened from may be a new button.
     const id = viewing && viewing.from.dataset.id;
     const back = !viewing ? null : viewing.from.isConnected ? viewing.from : [...$('cats').querySelectorAll('.ph')].find((b) => b.dataset.id === id);

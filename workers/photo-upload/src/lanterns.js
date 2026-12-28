@@ -25,22 +25,19 @@ export function gameOpen(settings, now, env) {
 export const cardId = (device, guest) => device + '|' + nameKey(guest);
 
 /* rows: {id, device, guest, square, done_at}, oldest first.
-   game: settings.lanterns, {closedAt, given: [{card, device, name, rowAt, slot}], champion}
-   → {five: [5 slots, each null or {card, device, name, rowAt, line, count, given}],
-      line: the squares of the row that was finished first, without the free one
-      most: [{card, device, name, count, at}], best first, first-five phones left out} */
-export function rank(rows, game) {
+   → every card, in no special order: [{card, device, name, count, at, rowAt, line}],
+     line: the squares of the row that was finished first, without the free one */
+export function standings(rows, closedAt) {
   const cards = new Map();
   for (const r of rows) {
-    if (game.closedAt && r.done_at > game.closedAt) continue;
+    if (closedAt && r.done_at > closedAt) continue;
     const id = cardId(r.device, r.guest);
     let c = cards.get(id);
     if (!c) cards.set(id, c = { card: id, device: r.device, name: r.guest, lit: new Map() });
     // A square counts from its earliest photo: swapping the picture later costs nothing.
     if (!c.lit.has(r.square)) c.lit.set(r.square, r.done_at);
   }
-
-  const all = [...cards.values()].map((c) => {
+  return [...cards.values()].map((c) => {
     const when = (i) => (i === CENTER ? 0 : c.lit.has(i) ? c.lit.get(i) : Infinity);
     const ends = LINES.map((line) => Math.max(...line.map(when)));
     const rowAt = Math.min(...ends);
@@ -50,6 +47,13 @@ export function rank(rows, game) {
       at: Math.max(...c.lit.values()), rowAt: rowAt === Infinity ? null : rowAt, line,
     };
   });
+}
+
+/* rows: as above. game: settings.lanterns, {closedAt, given: [{card, device, name, rowAt, slot}], champion}
+   → {five: [5 slots, each null or {card, device, name, rowAt, line, count, given}],
+      most: [{card, device, name, count, at}], best first, first-five phones left out} */
+export function rank(rows, game) {
+  const all = standings(rows, game.closedAt);
   const byId = (a, b) => (a.card < b.card ? -1 : a.card > b.card ? 1 : 0);
 
   // One phone, one prize: only its best card is kept.

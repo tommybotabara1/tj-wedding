@@ -38,3 +38,12 @@ export function topBoard(top, moments) {
 }
 
 export const step = (i, d, n) => Math.min(n - 1, Math.max(0, i + d));
+
+/* A lantern card's prize, in words: 'most', a place from 1 to 5, or none. */
+export function prizeText(prize) {
+  if (prize === 'most') return 'Most lanterns prize';
+  return prize ? ['1st', '2nd', '3rd', '4th', '5th'][prize - 1] + ' to light a row' : '';
+}
+
+/* The leaderboard's places: cards with the same count share one. */
+export const places = (cards) => cards.map((c) => cards.findIndex((x) => x.count === c.count) + 1);

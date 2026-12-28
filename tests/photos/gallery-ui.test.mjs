@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shownName, clockTime, thumbUrl, addNew, step, topBoard } from '../../docs/photos/lib/gallery-ui.js';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard, prizeText, places } from '../../docs/photos/lib/gallery-ui.js';
 
 test('a blank name reads "A guest"', () => {
   assert.equal(shownName('  '), 'A guest');
@@ -36,4 +36,9 @@ test('topBoard: a moment being voted on shows its shortlist, with tidy names; ot
     { id: 'b', title: 'B', voting: false, myVote: null, items: [{ id: '3', guest: 'Cy', n: 1 }] },
   ]);
   assert.equal(topBoard(top, []).length, 2); // the contest answer hasn't come yet
+});
+
+test('prizeText names a prize, and places are shared on a tie', () => {
+  assert.deepEqual(['most', 1, 5, null].map(prizeText), ['Most lanterns prize', '1st to light a row', '5th to light a row', '']);
+  assert.deepEqual(places([{ count: 20 }, { count: 15 }, { count: 15 }, { count: 3 }]), [1, 2, 2, 4]);
 });
