@@ -4,8 +4,8 @@
    time; voting from GET /contest, asked again every minute the page is visible. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { shownName, clockTime, thumbUrl, addNew, step, topBoard, inAlbum } from './lib/gallery-ui.js?v=7';
-import { createCards } from './lantern-card.js?v=7';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard, inAlbum } from './lib/gallery-ui.js?v=8';
+import { createCards } from './lantern-card.js?v=8';
 
 const ICON_PLAY = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(5,4,3,.55)"/><path d="M9.8 7.8v8.4l6.6-4.2z" fill="#fff"/></svg>';
 const POLL_MS = 60000;

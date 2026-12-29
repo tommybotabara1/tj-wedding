@@ -3,7 +3,7 @@
    GET /gallery, a card with GET /card?id=. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { clockTime, thumbUrl, prizeText } from './lib/gallery-ui.js?v=7';
+import { clockTime, thumbUrl, prizeText, places } from './lib/gallery-ui.js?v=8';
 
 const ICON_GO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
 const TOTAL = 24;
@@ -12,26 +12,22 @@ export function createCards({ base, getPassword, $, el, playIcon, openViewer }) 
   const dialog = $('lcard');
   let run = 0; // a newer open() makes an older answer stale
 
-  /* The prize winners first, then everyone else. A card with nothing lit isn't shown. */
+  /* One list by lanterns lit; a tie shares a place. A card with nothing lit isn't shown. */
   function drawBoard(all) {
     const cards = all.filter((c) => c.prize || c.count > 0);
-    const won = cards.filter((c) => c.prize), rest = cards.filter((c) => !c.prize);
     $('cards').hidden = $('go-cards').hidden = !cards.length;
-    $('board-won').hidden = !won.length;
-    $('board-rest').hidden = !rest.length;
-    const row = (c) => {
+    const at = places(cards);
+    $('board').replaceChildren(...cards.map((c, i) => {
       const li = el('li');
       const b = li.appendChild(el('button'));
       b.type = 'button';
       const name = el('span', '', c.name);
       if (c.prize) name.appendChild(el('small', '', prizeText(c.prize)));
-      b.append(name, el('em', '', c.count + ' lit'));
-      if (c.prize) b.insertAdjacentHTML('beforeend', ICON_GO);
+      b.append(el('b', '', at[i]), name, el('em', '', c.count + ' lit'));
+      b.insertAdjacentHTML('beforeend', ICON_GO);
       b.addEventListener('click', () => open(c));
       return li;
-    };
-    $('board').replaceChildren(...won.map(row));
-    $('players').replaceChildren(...rest.map(row));
+    }));
   }
 
   function note(text, retry) {

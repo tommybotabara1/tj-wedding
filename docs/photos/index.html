@@ -301,10 +301,11 @@ html.viewing{ overflow:hidden; }
   box-shadow:0 0 0 4px var(--paper), 0 0 0 5px var(--rose-light), 0 14px 34px -8px rgba(148,90,82,.7);
 }
 .sendbig:hover{ transform:translateY(-2px); }
-.sendbig .ic{ display:flex; justify-content:center; gap:12px; margin-bottom:10px; }
-.sendbig svg{ width:46px; height:46px; padding:11px; border-radius:50%; background:var(--paper); color:var(--rose-deep); }
+.sendbig .go{ display:flex; align-items:center; justify-content:center; gap:10px; min-height:56px; margin:16px auto 0; padding:8px 14px; border-radius:999px; background:var(--paper); color:var(--rose-deep); font-size:17px; font-weight:600; line-height:1.2; box-shadow:0 4px 0 #5a302a, 0 10px 20px -4px rgba(40,15,10,.55); transition:transform .12s, box-shadow .12s; }
+.sendbig:active .go{ transform:translateY(3px); box-shadow:0 1px 0 #5a302a, 0 4px 10px -2px rgba(40,15,10,.55); }
+.sendbig svg{ flex:none; width:24px; height:24px; }
 .sendbig strong{ display:block; font:600 29px/1.1 var(--serif); text-wrap:balance; }
-.sendbig small{ display:block; margin-top:7px; font-size:14px; font-weight:400; line-height:1.5; }
+.sendbig small{ display:block; margin-top:15px; font-size:14px; font-weight:400; line-height:1.5; }
 .f{ margin-bottom:16px; text-align:left; }
 .f label{ display:block; margin-bottom:7px; font-size:14px; font-weight:500; color:var(--ink); }
 .f input, .f select{ display:block; width:100%; min-height:52px; padding:12px 16px; border-radius:12px; border:1px solid rgba(46,43,39,.28); background:var(--paper); color:var(--ink); font:400 16px var(--sans); }
@@ -329,8 +330,6 @@ html.viewing{ overflow:hidden; }
 .jump + .block, .jump + [hidden] + .block{ margin-top:6px; }
 .tag{ display:inline-block; margin:0 0 8px; padding:5px 13px; border-radius:999px; background:#f3ede2; color:var(--rose-deep); font-size:12.5px; font-weight:500; line-height:1.4; }
 .tag.on{ background:var(--sage-deep); color:#fff; }
-.grp{ display:flex; align-items:center; gap:12px; margin:24px 0 10px; font:600 21px/1.2 var(--serif); text-align:left; }
-.grp::after{ content:""; flex:1; height:1px; background:var(--line); }
 .block h2{ font-size:31px; font-weight:500; }
 .sub{ margin:4px auto 0; max-width:36ch; font-size:13.5px; line-height:1.5; color:var(--soft); }
 
@@ -351,19 +350,16 @@ html.viewing{ overflow:hidden; }
 .night span{ min-width:0; font:600 23px/1.12 var(--serif); overflow-wrap:anywhere; }
 .night em{ font-style:normal; font-size:13px; color:var(--moon-soft); white-space:nowrap; }
 
-.board{ list-style:none; margin:0; padding:2px 10px; text-align:left; border:1px solid #e6cf9f; border-radius:16px; background:#fdf6e6; }
+.board{ list-style:none; margin:14px 0 0; padding:0; text-align:left; }
 .board li{ border-bottom:1px solid var(--line); }
 .board li:last-child{ border:0; }
-.board button{ display:grid; grid-template-columns:1fr auto 16px; gap:10px; align-items:center; width:100%; min-height:52px; padding:7px 4px; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; touch-action:manipulation; }
-.board button:hover, .two button:hover{ background:var(--paper); }
+.board button{ display:grid; grid-template-columns:26px 1fr auto 16px; gap:10px; align-items:center; width:100%; min-height:52px; padding:7px 4px; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; touch-action:manipulation; }
+.board button:hover{ background:var(--ivory); }
+.board b{ font-size:14px; font-weight:500; line-height:1.2; color:var(--soft); text-align:center; }
 .board span{ min-width:0; font-family:var(--serif); font-size:20px; font-weight:600; line-height:1.1; overflow-wrap:anywhere; }
 .board small{ display:block; font:500 12px/1.5 var(--sans); color:var(--rose-deep); }
 .board em{ font-style:normal; font-size:14px; font-weight:500; color:#8a3d12; white-space:nowrap; }
 .board svg{ width:16px; height:16px; color:var(--soft); }
-.two{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
-.two button{ display:flex; flex-direction:column; justify-content:center; width:100%; height:100%; min-height:64px; padding:9px 13px; border:1px solid var(--line); border-radius:14px; background:var(--ivory); color:var(--ink); text-align:left; cursor:pointer; touch-action:manipulation; }
-.two span{ font:600 18.5px/1.12 var(--serif); overflow-wrap:anywhere; }
-.two em{ font:500 13px/1.5 var(--sans); color:#8a3d12; }
 
 /* One player's card, on paper like the game's */
 dialog.lcard{ position:fixed; inset:0; width:100%; max-width:none; height:100%; max-height:none; margin:0; padding:0; border:0; background:var(--paper); color:var(--ink); overflow-y:auto; overscroll-behavior:contain; }
@@ -456,8 +452,9 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
   .champ i{ font-size:22px; }
   .champ strong{ font-size:52px; }
 
-  .cols{ display:grid; grid-template-columns:1fr 1fr; gap:36px; align-items:start; }
-  .cols > [hidden] + div, .cols > div:has(+ [hidden]){ grid-column:1 / -1; }
+  /* The leaderboard reads down the left column, then down the right */
+  .board{ columns:2; column-gap:56px; margin-top:22px; }
+  .board li{ break-inside:avoid; }
 
   .cat{ position:relative; margin-top:16px; padding:22px 24px; }
   .cat .hd{ justify-content:flex-start; gap:16px; min-height:42px; padding-right:220px; }
@@ -477,8 +474,8 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
 }
 
 @media (prefers-reduced-motion:reduce){
-  .btn, .sendbig{ transition:none; }
-  .btn:hover, .sendbig:hover{ transform:none; }
+  .btn, .sendbig, .sendbig .go{ transition:none; }
+  .btn:hover, .sendbig:hover, .sendbig:active .go{ transform:none; }
 }
 </style>
 </head>
@@ -502,9 +499,9 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
            password. Each file goes straight to the couple's Google Drive
            through upload.tomyjeyan.com (workers/photo-upload). -->
       <button class="sendbig" id="send" type="button" aria-expanded="false" aria-controls="send-panel">
-        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 4.5-4.5 3.5 3.5 2.5-2.5 5 4.5"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="m15.5 10.5 5-3v9l-5-3z"/></svg></span>
-        <strong>Send us your photos and videos</strong>
-        <small>We'd love to see both. Pick as many as you like from your phone's gallery.</small>
+        <strong>Got photos or videos of our day?</strong>
+        <span class="go"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V4M7 8.5l5-5 5 5M4.5 15v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15"/></svg>Send photos and videos</span>
+        <small>Pick as many as you like from your phone's gallery.</small>
       </button>
       <section class="send-panel" id="send-panel" aria-label="Send us your photos and videos" hidden>
         <form id="lock" novalidate>
@@ -606,10 +603,7 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
       <p class="tag">The lantern cards</p>
       <h2 id="cards-h">Everyone's cards</h2>
       <p class="sub">Tap a name to see the photo behind every lantern.</p>
-      <div class="cols">
-      <div id="board-won"><h3 class="grp" id="won-h">Prize winners</h3><ul class="board" id="board" aria-labelledby="won-h"></ul></div>
-      <div id="board-rest"><h3 class="grp" id="rest-h">Everyone who played</h3><ul class="two" id="players" aria-labelledby="rest-h"></ul></div>
-      </div>
+      <ol class="board" id="board" aria-labelledby="cards-h"></ol>
     </section>
 
     <section class="card block" id="top" aria-labelledby="top-h">
@@ -649,6 +643,6 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
      Written by tools/set_photo_album.py; don't edit by hand. -->
 <script type="application/json" id="vault">{"v":1,"iter":210000,"salt":"SYE4ccfJ+b67XvEW24ojBA==","iv":"ou0UhHZT2HboTvgt","ct":"cgRfdxU1HCz7tpAqbpx2gG7Hch1uLt8zFz33a5R6NpGH1wnxBsCwCvKq0WICEQrIY5GMsyElTxkrJpFvfYg96J1aqTPGqiQ="}</script>
 
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>
