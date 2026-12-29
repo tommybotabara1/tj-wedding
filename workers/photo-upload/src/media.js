@@ -3,6 +3,7 @@
    image or video element can load them with no password header. Links last
    between 6 and 7 hours (to the next whole hour, plus 6 h) and a removed entry
    stops serving at once, whatever the link says.
+   &dl=1 sends the same file as a download instead of something to show.
    'thumb' is the copy made smaller (the gallery's grid), so a copy's link opens it too. */
 
 import { corsHeaders, json } from './http.js';
@@ -57,6 +58,15 @@ function withCors(res, origin, extra = {}) {
   return new Response(res.body, { status: res.status, headers: h });
 }
 
+const EXT = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp', 'video/x-m4v': 'm4v' };
+
+/* Plain letters only: a header can't carry the rest, and the name is a guest's own typing. */
+function asDownload(entry, kind) {
+  const who = String(entry.guest || '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  const ext = kind !== 'orig' ? 'jpg' : EXT[entry.mime] || (entry.kind === 'video' ? 'mp4' : 'jpg');
+  return { 'Content-Disposition': `attachment; filename="tommy-and-jeyan-${who ? who + '-' : ''}${entry.id}.${ext}"` };
+}
+
 export async function serveMedia(request, env, svc, ctx) {
   const origin = request.headers.get('Origin') || '';
   const url = new URL(request.url);
@@ -72,11 +82,13 @@ export async function serveMedia(request, env, svc, ctx) {
   const entry = await getEntry(svc.db, id);
   if (!entry || entry.removed_at) return notFound();
 
+  const save = url.searchParams.get('dl') === '1' ? asDownload(entry, kind) : {};
+
   if (kind !== 'orig') {
     if (!entry.copy_id) return notFound();
     const cacheKey = new Request(`${url.origin}/m/${id}/${kind}`);
     const cached = await caches.default.match(cacheKey);
-    if (cached) return withCors(cached, origin);
+    if (cached) return withCors(cached, origin, save);
 
     let bytes = kind === 'thumb' ? await svc.google.thumbnail(entry.copy_id, THUMB_PX) : null;
     if (!bytes) { // the copy itself, or Drive has no thumbnail of it
@@ -89,7 +101,7 @@ export async function serveMedia(request, env, svc, ctx) {
       headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' },
     });
     ctx.waitUntil(caches.default.put(cacheKey, stored.clone()));
-    return withCors(stored, origin);
+    return withCors(stored, origin, save);
   }
 
   if (!entry.drive_id) return notFound();
@@ -99,6 +111,7 @@ export async function serveMedia(request, env, svc, ctx) {
     'Content-Type': entry.mime || up.headers.get('Content-Type') || 'application/octet-stream',
     'Cache-Control': 'private, no-store',
     'Accept-Ranges': 'bytes',
+    ...save,
   };
   const range = up.headers.get('Content-Range');
   if (range) extra['Content-Range'] = range;

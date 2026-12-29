@@ -281,10 +281,16 @@ dialog.viewer::backdrop{ background:var(--night-deep); }
 .arrow:disabled{ opacity:.3; cursor:default; background:none; }
 .v-vote{ padding:0 16px; }
 .v-vote:has(.btn:not([hidden])){ padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px)); }
+.v-vote:has(#save-msg:not(:empty)){ padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); }
 .v-vote .btn{ margin:0 auto; }
 .v-vote .btn.done{ background:var(--sage-deep); border-color:var(--sage-deep); opacity:1; }
 .v-msg{ margin:0 0 10px; font-size:14px; line-height:1.5; text-align:center; }
 .v-msg:empty{ display:none; }
+.dl{ display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 18px; border:0; border-radius:999px; background:var(--rose-deep); color:#fff; font:600 14.5px/1 var(--sans); white-space:nowrap; cursor:pointer; touch-action:manipulation; }
+.dl svg{ flex:none; width:19px; height:19px; }
+.dl:disabled{ opacity:.6; cursor:default; }
+.v-top .dl{ margin-left:auto; background:var(--paper); color:var(--rose-deep); }
+@media (max-width:350px){ .v-top{ gap:8px; } .v-top p{ font-size:12.5px; } .dl{ padding:0 13px; gap:6px; font-size:13.5px; } }
 .v-top .mini{ color:var(--moon); border-color:rgba(244,237,221,.5); }
 .v-top .mini:hover{ background:rgba(244,237,221,.12); }
 dialog.viewer :focus-visible{ outline-color:var(--lan-core); }
@@ -366,7 +372,10 @@ dialog.lcard{ position:fixed; inset:0; width:100%; max-width:none; height:100%; 
 dialog.lcard::backdrop{ background:var(--paper); }
 dialog.lcard :focus-visible{ outline-color:var(--sage-deep); }
 .lc{ max-width:560px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top, 0px)) 12px calc(28px + env(safe-area-inset-bottom, 0px)); text-align:center; }
-.lc-top{ display:flex; justify-content:flex-end; }
+.lc-top{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.lc-say{ margin:12px auto 0; max-width:36ch; font-size:14px; font-weight:500; line-height:1.5; color:var(--rose-deep); }
+.lc-say:empty{ display:none; }
+.lc-pic{ display:block; width:100%; margin-top:16px; border-radius:12px; -webkit-touch-callout:default; }
 .lc h2{ margin-top:6px; font-size:33px; font-weight:600; overflow-wrap:anywhere; }
 .lc-sum{ margin:4px 0 0; font-size:14px; line-height:1.5; color:var(--soft); }
 .lc-won{ margin:2px 0 0; font-size:14px; font-weight:500; line-height:1.5; color:var(--rose-deep); }
@@ -548,10 +557,12 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
 
       <dialog class="lcard" id="lcard" aria-labelledby="lc-name">
         <div class="lc">
-          <div class="lc-top"><button class="mini" type="button" id="lc-close">Close</button></div>
+          <div class="lc-top"><button class="dl" type="button" id="lc-save" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11.5M7 11l5 5 5-5M4.5 16v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V16"/></svg><span>Download card</span></button><button class="mini" type="button" id="lc-close">Close</button></div>
           <h2 id="lc-name"></h2>
           <p class="lc-sum" id="lc-sum"></p>
           <p class="lc-won" id="lc-won" hidden></p>
+          <p class="lc-say" id="lc-say" role="status"></p>
+          <img class="lc-pic" id="lc-pic" alt="" hidden />
           <p class="all-note" id="lc-note" role="status" hidden></p>
           <button class="btn ghost" id="lc-retry" type="button" hidden>Try again</button>
           <div class="lc-grid" id="lc-grid"></div>
@@ -562,6 +573,7 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
       <dialog class="viewer" id="viewer" aria-label="Photo, full screen">
         <div class="v-top">
           <p id="viewer-n"></p>
+          <button class="dl" type="button" id="viewer-save"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11.5M7 11l5 5 5-5M4.5 16v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V16"/></svg><span>Download</span></button>
           <button class="mini" type="button" id="viewer-close">Close</button>
         </div>
         <div class="v-stage" id="viewer-stage"></div>
@@ -572,6 +584,7 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
           <button class="arrow" type="button" id="viewer-next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
         <div class="v-vote">
+          <p class="v-msg" id="save-msg" role="status"></p>
           <p class="v-msg" id="vote-err" role="alert"></p>
           <button class="btn" type="button" id="viewer-vote" hidden>Vote for this one</button>
         </div>
@@ -643,6 +656,6 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
      Written by tools/set_photo_album.py; don't edit by hand. -->
 <script type="application/json" id="vault">{"v":1,"iter":210000,"salt":"SYE4ccfJ+b67XvEW24ojBA==","iv":"ou0UhHZT2HboTvgt","ct":"cgRfdxU1HCz7tpAqbpx2gG7Hch1uLt8zFz33a5R6NpGH1wnxBsCwCvKq0WICEQrIY5GMsyElTxkrJpFvfYg96J1aqTPGqiQ="}</script>
 
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

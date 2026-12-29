@@ -4,8 +4,9 @@
    time; voting from GET /contest, asked again every minute the page is visible. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { shownName, clockTime, thumbUrl, addNew, step, topBoard, inAlbum } from './lib/gallery-ui.js?v=8';
-import { createCards } from './lantern-card.js?v=8';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard, inAlbum } from './lib/gallery-ui.js?v=9';
+import { createCards } from './lantern-card.js?v=9';
+import { saveItem } from './save.js?v=9';
 
 const ICON_PLAY = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(5,4,3,.55)"/><path d="M9.8 7.8v8.4l6.6-4.2z" fill="#fff"/></svg>';
 const POLL_MS = 60000;
@@ -278,6 +279,7 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
     $('viewer-moment').textContent = (it.moment || '') + (it.missed ? ' · Not counted' : '');
     $('viewer-ask').hidden = !it.ask;
     $('viewer-ask').lastElementChild.textContent = it.ask || '';
+    $('save-msg').textContent = '';
     syncVote();
     $('viewer-prev').disabled = viewing.i === 0;
     $('viewer-next').disabled = viewing.i === viewing.list.length - 1;
@@ -333,6 +335,13 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
     viewing = null;
   });
   $('viewer-close').addEventListener('click', () => viewer.close());
+  $('viewer-save').addEventListener('click', async () => {
+    const it = viewing.list[viewing.i], b = $('viewer-save');
+    b.disabled = true;
+    const say = await saveItem(it.kind, it.kind === 'video' ? mediaUrl(base, it.orig) : src(it));
+    b.disabled = false;
+    if (viewing && viewing.list[viewing.i] === it) $('save-msg').textContent = say; // still on that one
+  });
   $('viewer-prev').addEventListener('click', () => move(-1));
   $('viewer-next').addEventListener('click', () => move(1));
   viewer.addEventListener('keydown', (e) => {

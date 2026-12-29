@@ -12,6 +12,23 @@ export function clockTime(ms) {
 /* The small picture for the grid: the copy's own link opens it too. */
 export const thumbUrl = (copy) => copy.replace('/copy?', '/thumb?');
 
+/* The same signed link as a file to save; the Worker names it. */
+export const downloadUrl = (href) => href + '&dl=1';
+
+/* Signed links last 6 to 7 hours; a page left open longer has dead ones. */
+export const linkOver = (href, now) => Number((/[?&]e=(\d+)/.exec(href) || [])[1]) * 1000 <= now;
+
+/* Words broken into lines, given a test of whether a line fits. */
+export function fitLines(words, fits) {
+  const lines = [];
+  for (const w of String(words).split(/\s+/)) {
+    const longer = lines.length ? lines[lines.length - 1] + ' ' + w : w;
+    if (lines.length && fits(longer)) lines[lines.length - 1] = longer;
+    else lines.push(w);
+  }
+  return lines;
+}
+
 /* The items of `more` not already in `have`: a photo sent between two pages
    pushes the last one of the page before onto the next. */
 export function addNew(have, more) {

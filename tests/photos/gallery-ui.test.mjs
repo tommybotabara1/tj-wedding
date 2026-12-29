@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shownName, clockTime, thumbUrl, addNew, step, topBoard, prizeText, places, inAlbum } from '../../docs/photos/lib/gallery-ui.js';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard, prizeText, places, inAlbum, downloadUrl, linkOver, fitLines } from '../../docs/photos/lib/gallery-ui.js';
 
 test('a blank name reads "A guest"', () => {
   assert.equal(shownName('  '), 'A guest');
@@ -47,4 +47,16 @@ test('inAlbum: everything, one kind, or the photo booth', () => {
   const list = [{ kind: 'photo', guest: 'Ana' }, { kind: 'video', guest: 'Photo booth' }, { kind: 'photo', guest: 'Photo booth' }];
   const n = (kind) => list.filter((it) => inAlbum(it, kind)).length;
   assert.deepEqual([n(''), n('photo'), n('video'), n('booth')], [3, 2, 1, 2]);
+});
+
+test('download links: the same link plus dl, and one past its life is over', () => {
+  const link = 'https://upload.test/m/a/copy?e=1000&s=x';
+  assert.equal(downloadUrl(link), link + '&dl=1');
+  assert.deepEqual([linkOver(link, 999999), linkOver(link, 1000000)], [false, true]);
+});
+
+test('fitLines breaks at spaces and never loses a word', () => {
+  const fits = (t) => t.length <= 10;
+  assert.deepEqual(fitLines('Father & daughter', fits), ['Father &', 'daughter']);
+  assert.deepEqual(fitLines('Extraordinarily long', fits), ['Extraordinarily', 'long']);
 });

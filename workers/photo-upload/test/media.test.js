@@ -109,4 +109,20 @@ describe('signed media links', () => {
     expect(res.status).toBe(200);
     expect(google.calls.filter((c) => c.fn === 'media' && c.id === 'copy-c')).toHaveLength(1);
   });
+
+  it('dl=1 sends a named download, and nothing else does', async () => {
+    const name = async (kind, headers) => {
+      const res = await call(getLink(await mediaUrl(ORIGIN, KEY, 'ed', kind, NOW) + (headers ? '' : '&dl=1')), svc);
+      expect(res.status).toBe(200);
+      await res.arrayBuffer();
+      return res.headers.get('Content-Disposition');
+    };
+    google.files.set('copy-d', { name: 'd.jpg', bytes: new Uint8Array([255, 216, 255, 217]), trashed: false });
+    await createEntry(env.DB, { id: 'ed', device: 'dd', guest: 'Jos\u00e9 "Pepe"\r\nCruz \u{1F600}', kind: 'video', mime: 'video/quicktime', drive_id: 'drive-1', copy_id: 'copy-d', created_at: NOW });
+    expect(await name('copy')).toBe('attachment; filename="tommy-and-jeyan-Jose-Pepe-Cruz-ed.jpg"');
+    expect(await name('copy')).toBe('attachment; filename="tommy-and-jeyan-Jose-Pepe-Cruz-ed.jpg"'); // from the cache
+    expect(await name('copy', true)).toBeNull();
+    expect(await name('orig')).toBe('attachment; filename="tommy-and-jeyan-Jose-Pepe-Cruz-ed.mov"');
+    expect(await name('orig', true)).toBeNull();
+  });
 });

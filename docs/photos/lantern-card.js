@@ -3,13 +3,16 @@
    GET /gallery, a card with GET /card?id=. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { clockTime, thumbUrl, prizeText, places } from './lib/gallery-ui.js?v=8';
+import { clockTime, thumbUrl, prizeText, places } from './lib/gallery-ui.js?v=9';
+import { cardPicture, saveCard } from './save.js?v=9';
 
 const ICON_GO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
 const TOTAL = 24;
 
 export function createCards({ base, getPassword, $, el, playIcon, openViewer }) {
   const dialog = $('lcard');
+  let shown = null; // the open card's answer, once it has loaded
+  let picUrl = '';
   let run = 0; // a newer open() makes an older answer stale
 
   /* One list by lanterns lit; a tie shares a place. A card with nothing lit isn't shown. */
@@ -36,9 +39,11 @@ export function createCards({ base, getPassword, $, el, playIcon, openViewer }) 
     $('lc-retry').hidden = !retry;
   }
 
+  const sumText = (c) => c.count + ' of ' + TOTAL + ' lanterns' + (c.rowAt ? ' · lit a row at ' + clockTime(c.rowAt) : '');
+
   function drawHead(c) {
     $('lc-name').textContent = c.name;
-    $('lc-sum').textContent = c.count + ' of ' + TOTAL + ' lanterns' + (c.rowAt ? ' · lit a row at ' + clockTime(c.rowAt) : '');
+    $('lc-sum').textContent = sumText(c);
     $('lc-won').textContent = prizeText(c.prize);
     $('lc-won').hidden = !c.prize;
   }
@@ -83,10 +88,53 @@ export function createCards({ base, getPassword, $, el, playIcon, openViewer }) 
     note('');
     drawHead(r.body);
     drawSquares(r.body);
+    shown = r.body;
+    $('lc-save').disabled = false;
   }
+
+  /* No picture on the page unless this browser needs them to press and hold it. */
+  function clearSave() {
+    $('lc-say').textContent = '';
+    $('lc-pic').hidden = true;
+    $('lc-pic').removeAttribute('src');
+    $('lc-grid').hidden = false;
+    if (picUrl) URL.revokeObjectURL(picUrl);
+    picUrl = '';
+  }
+
+  /* A keepsake, so a photo that wasn't counted is saved like the others. */
+  async function save() {
+    const c = shown, mine = run, b = $('lc-save');
+    b.disabled = true;
+    clearSave();
+    $('lc-say').textContent = 'Making your card…';
+    let done;
+    try {
+      done = await saveCard(await cardPicture({
+        name: c.name, sum: sumText(c), prize: prizeText(c.prize),
+        squares: c.squares.map((s) => ({ label: s.label, line: s.line, free: s.free, src: !s.free && s.item ? thumbUrl(mediaUrl(base, s.item.copy)) : '' })),
+      }), c.name);
+    } catch (e) {
+      done = { say: "The card couldn't be saved. Check your signal and try again." };
+    }
+    if (mine !== run) return;
+    b.disabled = false;
+    $('lc-say').textContent = done.say;
+    if (done.picture) {
+      picUrl = URL.createObjectURL(done.picture);
+      $('lc-pic').src = picUrl;
+      $('lc-pic').alt = c.name + "'s lantern card";
+      $('lc-pic').hidden = false;
+      $('lc-grid').hidden = $('lc-key').hidden = true;
+    }
+  }
+  $('lc-save').addEventListener('click', save);
 
   function open(c) {
     drawHead(c);
+    shown = null;
+    $('lc-save').disabled = true;
+    clearSave();
     $('lc-grid').replaceChildren();
     $('lc-key').hidden = true;
     $('lc-retry').onclick = () => fill(c);
@@ -101,6 +149,7 @@ export function createCards({ base, getPassword, $, el, playIcon, openViewer }) 
   dialog.addEventListener('close', () => {
     if (dialog.open) return; // the event comes late: another card is already open
     run++;
+    clearSave();
     document.documentElement.classList.remove('viewing');
   });
 
