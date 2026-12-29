@@ -1,0 +1,89 @@
+/* The keepsake sections on the home page: Our Films, The Big Screen, EL YOU, The Program */
+.films{ display:grid; gap:12px; margin-top:14px; }
+.fl{ display:grid; grid-template-columns:118px 1fr; gap:13px; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--line); scroll-margin-top:12px; }
+.fl:last-child{ border:0; padding-bottom:0; }
+.fp{ position:relative; display:block; width:100%; padding:0; border:0; border-radius:10px; overflow:hidden; aspect-ratio:16/10; background:#0e0907; cursor:pointer; }
+.fp img{ width:100%; height:100%; object-fit:cover; }
+.fp u{ position:absolute; right:6px; bottom:6px; padding:2px 7px; border-radius:9px; background:rgba(5,4,3,.8); color:#fff; font:500 12px/1.5 var(--sans); text-decoration:none; }
+.fp i{ position:absolute; inset:0; margin:auto; width:34px; height:34px; border-radius:50%; background:rgba(255,253,250,.94); display:grid; place-items:center; }
+.fp i svg{ width:18px; height:18px; color:var(--rose-deep); }
+.fl h4{ font:600 20px/1.12 var(--serif); }
+.fl p{ margin:4px 0 0; font-size:13px; line-height:1.4; color:var(--soft); }
+.fl video{ display:block; width:100%; max-height:62vh; border-radius:10px; background:#0e0907; }
+.fl.big{ grid-template-columns:1fr; gap:10px; }
+.fl.big .fp{ aspect-ratio:16/9; }
+.fl.big .fp i, .wall .fp i{ width:56px; height:56px; }
+.fl.big .fp i svg, .wall .fp i svg{ width:28px; height:28px; }
+.fl.big h4{ font-size:26px; }
+@media (min-width:720px){ .fl{ grid-template-columns:200px 1fr; gap:20px; } }
+
+/* EL YOU */
+.song-bar{ position:sticky; top:calc(-1 * clamp(24px,4vw,40px)); z-index:2; margin:6px -4px 0; padding:10px 4px 4px; background:var(--paper); }
+.pl{ padding:16px; border-radius:16px; color:#4a200e; background:radial-gradient(90% 130% at 50% 20%,var(--lan-core),var(--lan-mid) 62%,#f2a23f 125%); }
+.pl-top{ display:flex; align-items:center; gap:13px; }
+.pl-top button{ flex:none; width:54px; height:54px; padding:0; border:0; border-radius:50%; display:grid; place-items:center; background:var(--paper); color:var(--rose-deep); cursor:pointer; }
+.pl-top svg{ width:24px; height:24px; }
+.pl b{ display:block; font:600 24px/1.1 var(--serif); }
+.pl small{ font-size:13px; font-weight:500; line-height:1.4; display:block; }
+.pl input{ display:block; width:100%; height:28px; margin:8px 0 0; accent-color:#4a200e; cursor:pointer; }
+.pl-time{ display:flex; justify-content:space-between; font:500 12.5px/1.3 var(--sans); }
+.sg{ display:flex; gap:6px; padding:12px 0 6px; }
+.sg button{ flex:1; min-height:44px; border-radius:99px; border:1px solid rgba(46,43,39,.42); background:none; color:var(--ink); font:500 13.5px var(--sans); cursor:pointer; }
+.sg [aria-pressed=true]{ background:var(--sage-deep); border-color:var(--sage-deep); color:#fff; }
+.panel-inner > p.who-key{ font-size:13px; margin:10px 0 0; }
+.ly section{ margin-bottom:20px; }
+.ly h4{ margin:0 0 6px; font:500 12px/1.4 var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--sage-deep); }
+.ly button{ display:flex; gap:8px; align-items:baseline; width:100%; min-height:32px; padding:3px 0; border:0; background:none; text-align:left; font:500 20px/1.28 var(--serif); color:var(--soft); cursor:pointer; scroll-margin:260px 0 120px; }
+.ly s{ flex:none; width:20px; text-decoration:none; font:600 12px var(--sans); color:#80642a; }
+.ly .now{ color:var(--rose-deep); font-weight:600; }
+
+/* The Program */
+.pg{ display:block; width:100%; max-height:min(66svh,900px); margin-top:12px; padding:0; border:1px solid var(--line); border-radius:12px; overflow:auto; background:var(--paper); cursor:zoom-in; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+.pg img{ width:100%; max-width:none; }
+.pg.big{ cursor:zoom-out; } .pg.big img{ width:max(250%,1100px); }
+.panel .go{ display:flex; align-items:center; justify-content:center; min-height:52px; margin-top:14px; border-radius:99px; background:var(--rose-deep); color:#fff; font:500 14.5px var(--sans); text-decoration:none; }
+
+/* The Big Screen: the reception slides, full screen */
+dialog.wall{
+  width:100%; max-width:none; height:100vh; height:100dvh; max-height:none; margin:0; border:0; padding:0; color:var(--moon);
+  background:radial-gradient(90% 40% at 50% 0,rgba(255,151,38,.16),transparent 80%),linear-gradient(180deg,#1b1110,#090706 48%,#050403);
+}
+.wall-in{ height:100%; max-width:820px; margin:0 auto; display:flex; flex-direction:column; padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px)); }
+.wall-top{ display:flex; justify-content:space-between; align-items:center; font-size:14px; line-height:1.6; color:var(--moon-soft); }
+.wall .wall-close, .wall .wall-music{ width:auto; height:auto; min-height:44px; padding:0 16px; border-radius:99px; border:1px solid rgba(244,237,221,.45); background:none; color:var(--moon); font:500 14px var(--sans); cursor:pointer; }
+.wall .wall-close:hover{ background:rgba(244,237,221,.12); }
+.wall-bar{ height:3px; margin-top:12px; border-radius:3px; background:rgba(244,237,221,.22); overflow:hidden; }
+.wall-bar i{ display:block; height:100%; border-radius:3px; background:var(--gold-light); transition:width .25s var(--ease); }
+.sl{ flex:1; min-height:0; display:flex; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; text-align:center; }
+.sl > div{ margin:auto; width:100%; padding:20px 0; }
+.sl p, .sl h3, .sl ul{ margin:0; padding:0; }
+.sl h3{ font:400 clamp(38px,12vw,64px)/1.05 var(--serif); color:var(--moon); text-wrap:balance; overflow-wrap:anywhere; }
+.sl h3.small{ font-size:36px; }
+.sl .kick{ font:600 16px/1.3 var(--serif); letter-spacing:.2em; text-transform:uppercase; color:var(--gold-light); margin-bottom:16px; }
+.sl .sub{ font:italic 400 24px/1.3 var(--serif); color:var(--moon-soft); margin-top:16px; text-wrap:balance; }
+.sl .credit{ font:400 19px/1.35 var(--serif); color:var(--moon-soft); margin-top:16px; text-wrap:balance; }
+.sl .amp{ font-style:italic; color:var(--gold-light); }
+.sl .rule{ width:90px; height:1px; margin:24px auto 0; background:linear-gradient(90deg,transparent,var(--gold-light),transparent); }
+.sl ul{ list-style:none; margin-top:14px; font:400 23px/1.2 var(--serif); }
+.sl li{ padding:7px 0; }
+.sl small{ display:block; font:600 14px/1.4 var(--serif); letter-spacing:.14em; text-transform:uppercase; color:var(--gold-light); }
+.sl .st{ margin-top:26px; font:400 25px/1.35 var(--serif); }
+.sl .fp{ aspect-ratio:16/9; margin-bottom:22px; }
+.sl video{ display:block; width:100%; aspect-ratio:16/9; margin-bottom:22px; border-radius:10px; background:#000; }
+.wall-nav{ display:grid; grid-template-columns:56px minmax(0,300px) 56px; justify-content:space-between; gap:12px; align-items:center; padding-top:12px; }
+.wall-nav .ar{ width:56px; height:56px; padding:0; border-radius:50%; border:1px solid rgba(244,237,221,.5); background:none; color:var(--moon); display:grid; place-items:center; cursor:pointer; }
+.wall-nav .ar:disabled{ opacity:.3; cursor:default; }
+.wall-nav svg{ width:22px; height:22px; }
+.wall .wall-music{ display:flex; align-items:center; justify-content:center; gap:9px; width:100%; padding:0 8px; font-size:13.5px; white-space:nowrap; }
+.wall-music svg{ flex:none; width:18px; height:18px; color:var(--ember); }
+.wall :focus-visible{ outline:2px solid var(--gold-light); outline-offset:3px; }
+@media (max-width:359px){ .wall-nav{ grid-template-columns:48px 1fr 48px; gap:8px; } .wall-nav .ar{ width:48px; height:48px; } .wall .wall-music{ gap:5px; padding:0 4px; font-size:12px; } }
+/* the monogram, still (live/logo.js draws it) */
+.wall .logo{ display:grid; position:relative; width:230px; margin:0 auto; }
+.wall .logo > svg{ grid-area:1/1; display:block; width:100%; height:auto; overflow:visible; }
+.logo-glow{ fill:#ffb75e; filter:blur(16px); opacity:.3; }
+.logo-ghost,.lg-hi,.lg-shine{ display:none; }
+.lg-pen,.lg-draw{ stroke-dasharray:1 2; stroke-dashoffset:0; }
+.lg-erase{ stroke-dasharray:1 2; stroke-dashoffset:1.05; }
+.lg-fly{ offset-distance:100%; offset-rotate:auto; offset-anchor:0 0; transform-box:view-box; transform-origin:0 0; }
+@media (prefers-reduced-motion:reduce){ .wall-bar i{ transition:none; } }

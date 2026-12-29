@@ -673,7 +673,7 @@ dialog.lb::backdrop{ background:rgba(14,9,7,.86); backdrop-filter:blur(7px); }
 /* ------------------------------------------------------------------
    Our World — a celestial flight-chart drawn on the night. Glowing
    lantern-points are scattered across a dark sky-chart and a luminous
-   golden route threads them in order, 1 → 6.
+   golden route threads them in order, 1 → 8.
    ------------------------------------------------------------------ */
 .world-map{
   position:relative; width:100%; max-width:940px; margin:0 auto;
@@ -782,7 +782,8 @@ dialog.lb::backdrop{ background:rgba(14,9,7,.86); backdrop-filter:blur(7px); }
 .map-pin:hover .pin-label, .map-pin:focus-visible .pin-label{ color:var(--ember); }
 .map-hint{ position:relative; text-align:center; margin:22px auto 0; font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:var(--moon-faint); }
 @media (max-width:719px){
-  .world-map{ aspect-ratio:3 / 5.4; }   /* taller on phones so stops don't crowd */
+  .world-map{ aspect-ratio:3 / 6.9; }   /* taller on phones so eight stops don't crowd */
+  .const-lib{ display:none; }   /* the eighth stop sits there */
   .map-pin{ width:78px; gap:6px; }
   .pin-label{ font-size:13.5px; }
   .pin-place{ font-size:10.5px; }
@@ -794,6 +795,7 @@ dialog.lb::backdrop{ background:rgba(14,9,7,.86); backdrop-filter:blur(7px); }
   .map-cartouche span{ font-size:8px; } .map-cartouche b{ font-size:15px; }
   .map-sea{ font-size:11.5px; letter-spacing:.18em; }
 }
+@media (max-width:359px){ .map-cartouche{ left:57%; } }   /* clear of the first stop */
 @media (min-width:720px){
   .world-map{ aspect-ratio:16 / 9.4; }
   .map-pin{ left:calc(var(--x,50) * 1%); top:calc(var(--y,50) * 1%); }
@@ -842,12 +844,6 @@ dialog.panel::backdrop{ background:rgba(14,9,7,.78); backdrop-filter:blur(6px); 
   font-family:var(--serif); font-style:italic; font-size:17px; color:var(--rose-deep);
 }
 .panel-inner > p{ color:var(--soft); font-size:14px; }
-/* Save-the-date film */
-dialog.panel.film{ width:min(94vw, 880px); }
-.film-frame{ margin-top:6px; border-radius:14px; overflow:hidden; background:#0e0907; box-shadow:0 18px 50px -18px rgba(0,0,0,.5); }
-.film-frame video{ display:block; width:100%; aspect-ratio:4/3; }
-.film-cap{ margin-top:12px; font-family:var(--serif); font-style:italic; font-size:15px; text-align:center; }
-.film-credit{ margin-top:4px; font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--soft); text-align:center; }
 .film-btn{ margin-top:22px; }
 .film-btn svg{ width:20px; height:20px; }
 .divider-sm{
@@ -1795,13 +1791,13 @@ html.reduced #music-btn .eq i{ animation:none; }
 .menu-link{
   display:flex; align-items:center; gap:14px; width:100%; min-height:62px;
   padding:16px 18px; border-radius:14px; border:1px solid var(--line);
-  background:var(--ivory); color:var(--ink); font-family:var(--sans); font-size:16px; letter-spacing:.01em;
+  background:var(--ivory); color:var(--ink); font-family:var(--sans); font-size:16px; font-weight:400; line-height:1.35; letter-spacing:.01em;
   text-align:left; cursor:pointer;
   transition:background .3s var(--ease), border-color .3s var(--ease), transform .2s var(--ease);
 }
 .menu-link:hover{ background:var(--cream); border-color:var(--rose-light); transform:translateY(-2px); }
 .menu-link svg{ width:23px; height:23px; color:var(--rose-deep); flex:none; }
-.menu-link small{ display:block; font-size:11px; color:var(--soft); letter-spacing:0; margin-top:2px; }
+.menu-link small{ display:block; font-size:12.5px; color:var(--soft); letter-spacing:0; margin-top:2px; }
 .menu-link.wide{ grid-column:1 / -1; }
 .menu-link.primary{ background:var(--rose); border-color:var(--rose); color:#fff; }
 .menu-link.primary small{ color:rgba(255,255,255,.85); }
@@ -1842,6 +1838,7 @@ html.android #next-lans .lantern.far{ animation:none !important; }
 a.btn, a.btn:hover, a.map-pin, a.menu-link, a.ctrl-pill{ text-decoration:none; }
 #day a.film-btn{ margin-bottom:26px; }
 </style>
+<link rel="stylesheet" href="keepsake/keepsake.css?v=1" />
 <script>
 /* A dropped image request used to be permanent. Every <img> on the page carried
    an inline onerror that added a "photo to follow" placeholder and then REMOVED
@@ -1885,6 +1882,12 @@ function imgFail(img, wrapSel) {
     <symbol id="ic-paperplane" viewBox="0 0 34 34"><path d="M3 17 31 5 21 29l-4.5-9L3 17z" fill="currentColor" opacity=".9"/><path d="m16.5 20 5-8" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/></symbol>
     <symbol id="ic-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.2l1.1-1.8A1 1 0 0 1 8.6 4.7h6.8a1 1 0 0 1 .8.5L17.3 7h2.2A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.6" r="3.4"/></symbol>
   <symbol id="ic-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.2 8.7v6.6l5.3-3.3-5.3-3.3z" fill="currentColor"/></symbol>
+  <symbol id="ic-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+  <symbol id="ic-wall" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8M12 17v3.5"/></symbol>
+  <symbol id="ic-prog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4v13H6z"/><path d="M9.5 11h6M9.5 14h6M9.5 17h4"/></symbol>
+  <symbol id="ic-seat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5V13h8.5l1 7.5M7.5 13 6.5 20.5M7.5 13h9"/><path d="M7.5 9.5h1.5a2 2 0 0 1 2 2V13"/></symbol>
+  <symbol id="ic-playbtn" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></symbol>
+  <symbol id="ic-pausebtn" viewBox="0 0 24 24"><path d="M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z" fill="currentColor"/></symbol>
   </defs>
 </svg>
 
@@ -2216,7 +2219,7 @@ function imgFail(img, wrapSel) {
     <div class="head">
       <span class="script-accent rv">chart your course by starlight</span>
       <h2 class="rv">Our Keepsakes</h2>
-      <p class="rv">The photos, the people and the film we want to keep. Tap any glowing marker to open it.</p>
+      <p class="rv">Everything from our day, kept in one place. Tap any glowing marker to open it.</p>
     </div>
     <div class="world-map rv" id="world-map">
       <!-- decorative sky-chart layer: graticule, constellations, scattered stars -->
@@ -2281,12 +2284,16 @@ function imgFail(img, wrapSel) {
           <circle cx="0" cy="5.4" r="1.5" fill="#fff3d2"/>
         </g>
       </svg>
-      <a class="map-pin" href="photos/" style="--mx:29;--my:20;--x:14;--y:60" aria-label="Wedding Photos, stop 1"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-camera"/></svg><i class="pin-num">1</i></span><span class="pin-label">Wedding Photos</span><span class="pin-place">Lantern Light</span></a>
-      <button class="map-pin" type="button" data-panel="p-entourage" style="--mx:71;--my:40;--x:38;--y:42" aria-label="Our Entourage, stop 2"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-users"/></svg><i class="pin-num">2</i></span><span class="pin-label">Our Entourage</span><span class="pin-place">Company Cove</span></button>
-      <button class="map-pin" type="button" data-panel="p-photobook" style="--mx:29;--my:60;--x:62;--y:36" aria-label="Our Photobook, stop 3"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-book"/></svg><i class="pin-num">3</i></span><span class="pin-label">Our Photobook</span><span class="pin-place">Wayfarer&rsquo;s Cross</span></button>
-      <button class="map-pin" type="button" data-panel="p-film" style="--mx:70;--my:80;--x:86;--y:56" aria-label="Our Film, stop 4"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-play"/></svg><i class="pin-num">4</i></span><span class="pin-label">Our Film</span><span class="pin-place">Cape of Beginnings</span></button>
+      <a class="map-pin" href="photos/" style="--mx:25;--my:14.5;--x:9;--y:62" aria-label="Wedding Photos, stop 1"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-camera"/></svg><i class="pin-num">1</i></span><span class="pin-label">Wedding Photos</span><span class="pin-place">Lantern Light</span></a>
+      <button class="map-pin" type="button" data-panel="p-film" style="--mx:72;--my:24.5;--x:21;--y:37" aria-label="Our Films, stop 2"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-play"/></svg><i class="pin-num">2</i></span><span class="pin-label">Our Films</span><span class="pin-place">Cape of Beginnings</span></button>
+      <button class="map-pin" type="button" data-panel="p-wall" style="--mx:28;--my:35;--x:33;--y:65" aria-label="The Big Screen, stop 3"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-wall"/></svg><i class="pin-num">3</i></span><span class="pin-label">The Big Screen</span><span class="pin-place">Ballroom Bay</span></button>
+      <button class="map-pin" type="button" data-panel="p-song" style="--mx:72;--my:45.5;--x:45;--y:40" aria-label="EL YOU, stop 4"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-note"/></svg><i class="pin-num">4</i></span><span class="pin-label">EL YOU</span><span class="pin-place">Elyu Shores</span></button>
+      <button class="map-pin" type="button" data-panel="p-program" style="--mx:28;--my:56;--x:56;--y:68" aria-label="The Program, stop 5"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-prog"/></svg><i class="pin-num">5</i></span><span class="pin-label">The Program</span><span class="pin-place">Evening Tide</span></button>
+      <a class="map-pin" href="seat/" style="--mx:72;--my:66;--x:68;--y:37" aria-label="Find Your Seat, stop 6"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-seat"/></svg><i class="pin-num">6</i></span><span class="pin-label">Find Your Seat</span><span class="pin-place">Harbor of Tables</span></a>
+      <button class="map-pin" type="button" data-panel="p-entourage" style="--mx:28;--my:76.5;--x:80;--y:63" aria-label="Our Entourage, stop 7"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-users"/></svg><i class="pin-num">7</i></span><span class="pin-label">Our Entourage</span><span class="pin-place">Company Cove</span></button>
+      <button class="map-pin" type="button" data-panel="p-photobook" style="--mx:70;--my:87;--x:91;--y:38" aria-label="Our Photobook, stop 8"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-book"/></svg><i class="pin-num">8</i></span><span class="pin-label">Our Photobook</span><span class="pin-place">Wayfarer&rsquo;s Cross</span></button>
     </div>
-    <p class="map-hint rv">Tap any marker to open the details &middot; stops 1&ndash;4</p>
+    <p class="map-hint rv">Tap any marker to open the details</p>
   </section>
 
   <!-- INTERLUDE — THE PROMISE -->
@@ -3216,28 +3223,75 @@ function imgFail(img, wrapSel) {
     </div>
     <p>Tap a section to open it. No scrolling needed.</p>
     <div class="menu-grid">
-      <a class="menu-link primary wide" href="photos/"><svg aria-hidden="true"><use href="#ic-camera"/></svg> <span>Wedding Photos<small>The day, through your eyes</small></span></a>
-      <button class="menu-link" type="button" data-go="p-photobook"><svg aria-hidden="true"><use href="#ic-book"/></svg> <span>Our Photobook<small>Before the big day</small></span></button>
+      <a class="menu-link primary wide" href="photos/"><svg aria-hidden="true"><use href="#ic-camera"/></svg> <span>Wedding Photos<small>See all, vote, or send yours</small></span></a>
+      <button class="menu-link" type="button" data-go="p-film"><svg aria-hidden="true"><use href="#ic-play"/></svg> <span>Our Films<small>Seven to watch</small></span></button>
+      <button class="menu-link" type="button" data-go="p-wall"><svg aria-hidden="true"><use href="#ic-wall"/></svg> <span>The Big Screen<small>Swipe the show</small></span></button>
+      <button class="menu-link" type="button" data-go="p-song"><svg aria-hidden="true"><use href="#ic-note"/></svg> <span>EL YOU<small>Listen and sing</small></span></button>
+      <button class="menu-link" type="button" data-go="p-program"><svg aria-hidden="true"><use href="#ic-prog"/></svg> <span>The Program<small>The evening</small></span></button>
+      <a class="menu-link" href="seat/"><svg aria-hidden="true"><use href="#ic-seat"/></svg> <span>Find Your Seat<small>Your table</small></span></a>
       <button class="menu-link" type="button" data-go="p-entourage"><svg aria-hidden="true"><use href="#ic-users"/></svg> <span>Entourage<small>The wedding party</small></span></button>
-      <button class="menu-link wide" type="button" data-go="p-film"><svg aria-hidden="true"><use href="#ic-play"/></svg> <span>Save-the-Date Film<small>Watch our short film</small></span></button>
+      <button class="menu-link wide" type="button" data-go="p-photobook"><svg aria-hidden="true"><use href="#ic-book"/></svg> <span>Our Photobook<small>Before the big day</small></span></button>
     </div>
   </div>
 </dialog>
 
-<!-- Save-the-date film -->
-<dialog class="panel film" id="p-film" aria-label="Save-the-date film">
+<!-- Our Films (filled by keepsake/keepsake.js) -->
+<dialog class="panel" id="p-film" aria-label="Our films">
   <div class="panel-inner">
     <div class="panel-head">
-      <div><span class="panel-kicker">press play</span><h3>Our Save-the-Date Film</h3></div>
+      <div><span class="panel-kicker">press play</span><h3>Our Films</h3></div>
       <button class="panel-close" type="button" aria-label="Close">&times;</button>
     </div>
-    <div class="film-frame">
-      <video id="film-video" controls playsinline preload="none"
-        poster="video/save-the-date-poster.webp" src="video/save-the-date.mp4"
-        aria-label="Save-the-date film for Tommy and Jeyan's wedding"></video>
+    <p>The films we showed at the reception, and the one that started it all.</p>
+    <div class="films" id="films"></div>
+  </div>
+</dialog>
+
+<!-- The Big Screen: the reception slides, one swipe at a time -->
+<dialog class="wall" id="p-wall" aria-label="The Big Screen">
+  <div class="wall-in">
+    <div class="wall-top"><span>The Big Screen<br><span id="wall-count">&nbsp;</span></span><button class="panel-close wall-close" type="button">Close</button></div>
+    <div class="wall-bar" aria-hidden="true"><i id="wall-bar"></i></div>
+    <div class="sl" id="wall-slide" aria-live="polite"></div>
+    <div class="wall-nav">
+      <button class="ar" id="wall-prev" type="button" aria-label="Previous slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="wall-music" id="wall-music" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#ic-playbtn"/></svg> EL YOU instrumental</button>
+      <button class="ar" id="wall-next" type="button" aria-label="Next slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
-    <p class="film-cap">Sunday, December 27, 2026 &mdash; save the date.</p>
-    <p class="film-credit">Filmed &amp; edited with love by Axl John R. Mirabueno</p>
+  </div>
+</dialog>
+
+<!-- EL YOU -->
+<dialog class="panel" id="p-song" aria-label="EL YOU, our original song">
+  <div class="panel-inner">
+    <div class="panel-head">
+      <div><span class="panel-kicker">our original song</span><h3>EL YOU</h3></div>
+      <button class="panel-close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <p>Soaring with TJ. Written by us, with music by Franco Emil de Dios and Janelle Bantuan.</p>
+    <div class="song-bar">
+      <div class="pl">
+        <div class="pl-top"><button id="song-play" type="button" aria-label="Play EL YOU"><svg aria-hidden="true"><use href="#ic-playbtn"/></svg></button><span><b>EL YOU</b><small>The words follow the song</small></span></div>
+        <input id="song-seek" type="range" min="0" max="452" step="1" value="0" aria-label="Place in the song" />
+        <div class="pl-time"><span id="song-now">0:00</span><span>7:32</span></div>
+      </div>
+      <div class="sg"><button type="button" data-song="el-you" aria-pressed="true">With vocals</button><button type="button" data-song="el-you-instrumental" aria-pressed="false">Sing along</button></div>
+    </div>
+    <p class="who-key">J is Jeyan, T is Tommy, B is both of us. Tap a line to hear it.</p>
+    <div class="ly" id="song-words"></div>
+  </div>
+</dialog>
+
+<!-- The Program -->
+<dialog class="panel" id="p-program" aria-label="The program">
+  <div class="panel-inner">
+    <div class="panel-head">
+      <div><span class="panel-kicker">the evening, part by part</span><h3>The Program</h3></div>
+      <button class="panel-close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <p>Tap the page to zoom in.</p>
+    <button class="pg" id="program-page" type="button" aria-label="Zoom in on the program"><img data-src="seat/program.webp?v=2" alt="Tommy &amp; Jeyan's wedding reception program" /></button>
+    <a class="go" href="guest-files/reception-program.pdf" download>Download the program (PDF)</a>
   </div>
 </dialog>
 
@@ -3996,22 +4050,12 @@ function imgFail(img, wrapSel) {
     });
   });
 
-  /* Save-the-date film: rest the guitar while the film plays, resume after */
-  var filmVideo = $('film-video'), filmDlg = $('p-film');
-  if (filmVideo && filmDlg) {
-    var filmPausedMusic = false;
-    filmVideo.addEventListener('play', function () {
-      if (!audio.paused) { filmPausedMusic = true; audio.pause(); }
-    });
-    filmVideo.addEventListener('ended', function () {
-      if (filmPausedMusic) { filmPausedMusic = false; startMusic(true); }
-    });
-    filmDlg.addEventListener('close', function () {
-      filmVideo.pause();
-      if (filmVideo.ended) filmVideo.currentTime = 0; /* rewind for the next viewing */
-      if (filmPausedMusic) { filmPausedMusic = false; startMusic(true); }
-    });
-  }
+  /* keepsake/keepsake.js rests the guitar while a film or song plays */
+  window.TJMusic = {
+    playing: function () { return !audio.paused; },
+    pause: function () { audio.pause(); },
+    play: function () { startMusic(true); }
+  };
 
   /* ---------- gallery lightbox ---------- */
   (function () {
@@ -5061,5 +5105,6 @@ function imgFail(img, wrapSel) {
   }
 })();
 </script>
+<script src="keepsake/keepsake.js?v=1"></script>
 </body>
 </html>
