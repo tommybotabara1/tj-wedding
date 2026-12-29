@@ -37,6 +37,10 @@ export function topBoard(top, moments) {
   }).filter((m) => m.items.length);
 }
 
+/* Whether an item belongs under the album's chosen button: '' is everything,
+   'booth' is what the photo booth took (added under this name on Dec 29, 2026). */
+export const inAlbum = (it, kind) => !kind || (kind === 'booth' ? it.guest === 'Photo booth' : it.kind === kind);
+
 export const step = (i, d, n) => Math.min(n - 1, Math.max(0, i + d));
 
 /* A lantern card's prize, in words: 'most', a place from 1 to 5, or none. */

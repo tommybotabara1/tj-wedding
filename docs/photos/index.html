@@ -429,6 +429,53 @@ button.q{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
 button.btn{ cursor:pointer; }
 button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none; }
 
+/* ---------- on a computer: the same parts, side by side ---------- */
+@media (min-width:1000px){
+  .wrap{ max-width:1192px; }
+  .card{ padding:44px 52px 48px; }
+  article.card{ display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr auto 1fr; column-gap:56px; text-align:left; }
+  article.card > .kicker{ align-self:end; }
+  article.card > h1{ font-size:54px; }
+  article.card > .lede{ margin:14px 0 0; font-size:16.5px; }
+  article.card > div{ grid-column:2; grid-row:1 / 4; text-align:center; }
+  /* With the form open, the greeting stays at the top beside it */
+  article.card:has(#send-panel:not([hidden])){ grid-template-rows:auto auto 1fr; }
+  .sendbig{ margin:0; padding:34px 24px 32px; }
+  .send-panel{ scroll-margin-top:290px; } /* the button and the greeting stay in view */
+
+  .jump{ justify-content:center; gap:10px; margin:12px 0 0; padding:10px 0; background:var(--night); box-shadow:0 0 0 100vmax var(--night); clip-path:inset(0 -100vmax); }
+  .jump a{ flex:0 0 150px; font-size:14.5px; }
+  .block{ padding-top:40px; scroll-margin-top:78px; }
+  .jump + .block, .jump + [hidden] + .block{ margin-top:18px; }
+  .block h2{ font-size:42px; }
+  .sub{ max-width:64ch; font-size:15.5px; }
+
+  #winners{ display:grid; grid-template-columns:1.15fr 1fr; column-gap:28px; }
+  #winners > .tag, #winners > h2, #winners > .sub{ grid-column:1 / -1; justify-self:center; }
+  .champ{ display:flex; flex-direction:column; justify-content:center; margin-top:18px; }
+  .champ i{ font-size:22px; }
+  .champ strong{ font-size:52px; }
+
+  .cols{ display:grid; grid-template-columns:1fr 1fr; gap:36px; align-items:start; }
+  .cols > [hidden] + div, .cols > div:has(+ [hidden]){ grid-column:1 / -1; }
+
+  .cat{ position:relative; margin-top:16px; padding:22px 24px; }
+  .cat .hd{ justify-content:flex-start; gap:16px; min-height:42px; padding-right:220px; }
+  .cat h3{ font-size:29px; }
+  .cat .enter{ position:absolute; top:22px; right:24px; width:auto; min-height:42px; margin:0; padding:0 20px; }
+  .ballot{ flex-wrap:nowrap; justify-content:flex-start; gap:14px; }
+  .ballot > div{ width:calc(20% - 11.2px); }
+  /* A moment that isn't being voted on: the first one big, the rest beside it */
+  .cat:has(> .ph.big){ display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto auto 1fr; column-gap:18px; align-items:start; }
+  .cat:has(> .ph.big) > .hd{ grid-column:1 / -1; }
+  .cat > .by.one{ grid-column:1; }
+  .cat > .rest{ grid-column:2; grid-row:2 / 4; grid-template-columns:repeat(2, minmax(0, 1fr)); margin:0; }
+
+  .seg{ margin:18px 0 20px; }
+  .grid{ grid-template-columns:repeat(6, minmax(0, 1fr)); gap:8px; margin:0; }
+  .grid .ph{ border-radius:10px; }
+}
+
 @media (prefers-reduced-motion:reduce){
   .btn, .sendbig{ transition:none; }
   .btn:hover, .sendbig:hover{ transform:none; }
@@ -559,8 +606,10 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
       <p class="tag">The lantern cards</p>
       <h2 id="cards-h">Everyone's cards</h2>
       <p class="sub">Tap a name to see the photo behind every lantern.</p>
+      <div class="cols">
       <div id="board-won"><h3 class="grp" id="won-h">Prize winners</h3><ul class="board" id="board" aria-labelledby="won-h"></ul></div>
       <div id="board-rest"><h3 class="grp" id="rest-h">Everyone who played</h3><ul class="two" id="players" aria-labelledby="rest-h"></ul></div>
+      </div>
     </section>
 
     <section class="card block" id="top" aria-labelledby="top-h">
@@ -577,6 +626,7 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
         <button type="button" data-kind="" aria-pressed="true">All <span id="n-all"></span></button>
         <button type="button" data-kind="photo" aria-pressed="false">Photos <span id="n-photo"></span></button>
         <button type="button" data-kind="video" aria-pressed="false">Videos <span id="n-video"></span></button>
+        <button type="button" data-kind="booth" aria-pressed="false">Photo booth <span id="n-booth"></span></button>
       </div>
       <div class="grid" id="grid"></div>
     </section>
@@ -599,6 +649,6 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
      Written by tools/set_photo_album.py; don't edit by hand. -->
 <script type="application/json" id="vault">{"v":1,"iter":210000,"salt":"SYE4ccfJ+b67XvEW24ojBA==","iv":"ou0UhHZT2HboTvgt","ct":"cgRfdxU1HCz7tpAqbpx2gG7Hch1uLt8zFz33a5R6NpGH1wnxBsCwCvKq0WICEQrIY5GMsyElTxkrJpFvfYg96J1aqTPGqiQ="}</script>
 
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

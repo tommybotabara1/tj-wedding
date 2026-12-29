@@ -4,8 +4,8 @@
    time; voting from GET /contest, asked again every minute the page is visible. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { shownName, clockTime, thumbUrl, addNew, step, topBoard } from './lib/gallery-ui.js?v=6';
-import { createCards } from './lantern-card.js?v=6';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard, inAlbum } from './lib/gallery-ui.js?v=7';
+import { createCards } from './lantern-card.js?v=7';
 
 const ICON_PLAY = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(5,4,3,.55)"/><path d="M9.8 7.8v8.4l6.6-4.2z" fill="#fff"/></svg>';
 const POLL_MS = 60000;
@@ -39,7 +39,7 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
   const cards = createCards({ base, getPassword, $, el, playIcon: ICON_PLAY, openViewer: (...a) => openViewer(...a) });
 
   const src = (it) => mediaUrl(base, it.copy);
-  const filtered = () => (kind ? items.filter((it) => it.kind === kind) : items);
+  const filtered = () => items.filter((it) => inAlbum(it, kind));
 
   function tile(it, open, n, big) {
     const b = el('button', 'ph');
@@ -171,9 +171,10 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
       const added = addNew(fresh, r.body.items);
       fresh = fresh.concat(added);
       items = fresh;
-      $('grid').append(...added.filter((it) => !kind || it.kind === kind).map(gridTile));
+      $('grid').append(...added.filter((it) => inAlbum(it, kind)).map(gridTile));
       from = r.body.next;
     }
+    $('n-booth').textContent = items.filter((it) => inAlbum(it, 'booth')).length || '';
     note(items.length ? '' : 'No photos here yet.');
   }
 
