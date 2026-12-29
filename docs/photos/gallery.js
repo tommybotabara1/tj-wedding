@@ -1,11 +1,11 @@
-/* The gallery: the Light the Lanterns winners and everyone's cards (lantern-card.js), the top five per moment (or its
+/* The gallery: the Light the Lanterns winners, everyone's cards (lantern-card.js), the top five per moment (or its
    vote, while one is open), every photo and video the guests sent, and the
    full-screen viewer. The photos come from the Worker's GET /gallery, a page at a
    time; voting from GET /contest, asked again every minute the page is visible. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { shownName, clockTime, thumbUrl, addNew, step, topBoard } from './lib/gallery-ui.js?v=5';
-import { createCards } from './lantern-card.js?v=5';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard } from './lib/gallery-ui.js?v=6';
+import { createCards } from './lantern-card.js?v=6';
 
 const ICON_PLAY = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(5,4,3,.55)"/><path d="M9.8 7.8v8.4l6.6-4.2z" fill="#fff"/></svg>';
 const POLL_MS = 60000;
@@ -85,10 +85,13 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
     $('top-sub').textContent = voting ? 'The top photos of each moment. Tap one to see it bigger, then vote. One vote per moment.'
         + (board.some((m) => m.accepting) ? ' Have a better one? Send your entry.' : '')
       : 'The best-scored photos sent for each of the six moments.';
-    $('voting-open').hidden = !voting;
+    $('top-tag').textContent = voting ? 'Voting is open' : 'The favorites';
+    $('top-tag').classList.toggle('on', voting);
     $('cats').replaceChildren(...board.map((m) => {
       const cat = el('section', 'cat');
-      cat.appendChild(el('h3', '', m.title));
+      const hd = cat.appendChild(el('div', 'hd'));
+      hd.appendChild(el('h3', '', m.title));
+      if (m.voting) hd.appendChild(el('span', m.myVote ? 'st ok' : 'st', m.myVote ? 'Voted' : 'Pick one'));
       // While voting, every photo is the same size, so none looks like the favorite.
       const rest = el('div', m.voting ? 'ballot' : 'rest');
       m.items.forEach((it, i) => {
@@ -243,7 +246,7 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
 
   /* ---------- the chips that follow the scroll ---------- */
 
-  const chips = [['winners', 'go-winners'], ['top', 'go-top'], ['all', 'go-all']];
+  const chips = [['winners', 'go-winners'], ['cards', 'go-cards'], ['top', 'go-top'], ['all', 'go-all']];
   function markChip() {
     const past = chips.filter(([s, c]) => !$(c).hidden && $(s).getBoundingClientRect().top < window.innerHeight * 0.35);
     const now = past.length ? past[past.length - 1][1] : (chips.find(([, c]) => !$(c).hidden) || [])[1];
