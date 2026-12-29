@@ -40,10 +40,18 @@ describe('contest status, voting and the screen feed', () => {
   const contest = async (device) => (await call(req('GET', '/contest' + (device ? '?device=' + device : '')), svc)).json();
   const aisle = (body) => body.moments.find((m) => m.id === 'aisle');
 
-  it('routes need the guest password', async () => {
-    expect((await call(req('GET', '/contest', { password: null }), svc)).status).toBe(403);
-    expect((await call(req('GET', '/screen', { password: 'nope' }), svc)).status).toBe(403);
-    expect((await call(req('POST', '/vote', { password: null, json: {} }), svc)).status).toBe(403);
+  it('looking and voting are open; the big screen and all of sending need the password', async () => {
+    expect((await call(req('GET', '/contest', { password: null }), svc)).status).toBe(200);
+    await shortlist('aisle', ['a']);
+    const voted = await call(req('POST', '/vote', { password: null, json: { device: 'd1', moment: 'aisle', entry: 'a' } }), svc);
+    expect(voted.status).toBe(200);
+    for (const [method, path] of [['GET', '/ping'], ['GET', '/screen'], ['POST', '/start'], ['PUT', '/chunk'], ['GET', '/status'],
+      ['POST', '/copy'], ['POST', '/remove'], ['POST', '/mine'], ['POST', '/lanterns'], ['POST', '/gallery'], ['GET', '/vote']]) {
+      for (const password of [null, 'nope']) {
+        const res = await call(req(method, path, { password }), svc);
+        expect([method + path, res.status]).toEqual([method + path, 403]);
+      }
+    }
   });
 
   it('contest status hides shortlist while taking entries', async () => {
@@ -63,7 +71,7 @@ describe('contest status, voting and the screen feed', () => {
   it('shortlist items are numbered 1-5 in stored order', async () => {
     await shortlist('aisle', ['c', 'a', 'b']);
     const m = aisle(await contest());
-    expect(m.accepting).toBe(false);
+    expect(m.accepting).toBe(true); // entries stay welcome during the vote
     expect(m.shortlist.map((i) => [i.id, i.n])).toEqual([['c', 1], ['a', 2], ['b', 3]]);
     expect(m.shortlist[0]).toMatchObject({ kind: 'photo', guest: 'Guest c', moment: 'Here comes the bride' });
     expect(m.shortlist[0].copy).toMatch(/^https:\/\/upload\.test\/m\/c\/copy\?e=\d+&s=/);

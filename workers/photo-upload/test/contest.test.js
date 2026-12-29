@@ -22,7 +22,10 @@ describe('contestOpen boundaries', () => {
 describe('acceptingEntries', () => {
   it('needs the contest open and the moment in the entries phase', () => {
     expect(acceptingEntries({ phase: 'entries' }, true)).toBe(true);
-    expect(acceptingEntries({ phase: 'voting' }, true)).toBe(false);
+    expect(acceptingEntries({ phase: 'voting' }, true)).toBe(true);
+    expect(acceptingEntries({ phase: 'voting' }, false)).toBe(false);
+    expect(acceptingEntries({ phase: 'closed' }, true)).toBe(false);
+    expect(acceptingEntries({ phase: 'revealed' }, true)).toBe(false);
     expect(acceptingEntries({ phase: 'entries' }, false)).toBe(false);
   });
 });

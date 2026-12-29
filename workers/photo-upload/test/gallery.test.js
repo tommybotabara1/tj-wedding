@@ -30,8 +30,8 @@ describe('GET /gallery', () => {
   });
   const get = async (from) => (await call(req('GET', '/gallery' + (from ? '?from=' + from : '')), svc)).json();
 
-  it('needs the guest password', async () => {
-    expect((await call(req('GET', '/gallery', { password: null }), svc)).status).toBe(403);
+  it('is open to anyone', async () => {
+    expect((await call(req('GET', '/gallery', { password: null }), svc)).status).toBe(200);
   });
 
   it('pages through every photo once, newest first', async () => {
@@ -112,7 +112,7 @@ describe('GET /gallery', () => {
     expect(kris.squares[0]).toMatchObject({ sent: true, counts: false, item: { id: 'k0', guest: 'Kris' } });
     expect(kris.squares[2].counts).toBe(true);
     for (const x of [r, fran, kris]) expect(JSON.stringify(x)).not.toContain('dev-');
-    expect((await call(req('GET', '/card?id=k0', { password: null }), svc)).status).toBe(403);
+    expect((await call(req('GET', '/card?id=k0', { password: null }), svc)).status).toBe(200);
   });
 
   it("a copy's link also opens its thumbnail, and falls back to the copy", async () => {

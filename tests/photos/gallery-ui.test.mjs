@@ -27,13 +27,13 @@ test('step stops at both ends', () => {
 test('topBoard: a moment being voted on shows its shortlist, with tidy names; others the saved top', () => {
   const top = [{ id: 'a', title: 'A', items: [{ id: '1', guest: 'Ana Cruz' }, { id: '2', guest: 'Ben' }] }, { id: 'b', title: 'B', items: [{ id: '3', guest: 'Cy' }] }];
   const moments = [
-    { id: 'a', title: 'A', phase: 'voting', myVote: '1', shortlist: [{ id: '1', guest: 'CRUZ, ana', n: 2 }] },
+    { id: 'a', title: 'A', phase: 'voting', accepting: true, myVote: '1', shortlist: [{ id: '1', guest: 'CRUZ, ana', n: 2 }] },
     { id: 'b', title: 'B', phase: 'closed', myVote: '3', shortlist: [{ id: '9', guest: 'Z', n: 1 }] },
     { id: 'c', title: 'C', phase: 'entries', myVote: null },
   ];
   assert.deepEqual(topBoard(top, moments), [
-    { id: 'a', title: 'A', voting: true, myVote: '1', items: [{ id: '1', guest: 'Ana Cruz', n: 2 }] },
-    { id: 'b', title: 'B', voting: false, myVote: null, items: [{ id: '3', guest: 'Cy', n: 1 }] },
+    { id: 'a', title: 'A', voting: true, accepting: true, myVote: '1', items: [{ id: '1', guest: 'Ana Cruz', n: 2 }] },
+    { id: 'b', title: 'B', voting: false, accepting: false, myVote: null, items: [{ id: '3', guest: 'Cy', n: 1 }] },
   ]);
   assert.equal(topBoard(top, []).length, 2); // the contest answer hasn't come yet
 });

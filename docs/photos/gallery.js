@@ -4,8 +4,8 @@
    time; voting from GET /contest, asked again every minute the page is visible. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { shownName, clockTime, thumbUrl, addNew, step, topBoard } from './lib/gallery-ui.js?v=3';
-import { createCards } from './lantern-card.js?v=3';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard } from './lib/gallery-ui.js?v=5';
+import { createCards } from './lantern-card.js?v=5';
 
 const ICON_PLAY = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(5,4,3,.55)"/><path d="M9.8 7.8v8.4l6.6-4.2z" fill="#fff"/></svg>';
 const POLL_MS = 60000;
@@ -20,8 +20,12 @@ const el = (tag, cls, text) => {
 };
 const describe = (it) => (it.kind === 'video' ? 'Video' : 'Photo') + ' by ' + shownName(it.guest) + (it.moment ? ', ' + it.moment : '');
 
-/* env: {base, device, getPassword(), $(id), onTitles()} */
-export function createGallery({ base, device, getPassword, $, onTitles }) {
+const line = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+const ICON_PICTURE = line('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 4.5-4.5 3.5 3.5 2.5-2.5 5 4.5"/>');
+const ICON_FILM = line('<rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="m15.5 10.5 5-3v9l-5-3z"/>');
+
+/* env: {base, device, getPassword(), $(id), onTitles(), onMoments(moments), onEntry(moment id)} */
+export function createGallery({ base, device, getPassword, $, onTitles, onMoments, onEntry }) {
   let items = [];       // every photo loaded so far, newest first
   let counts = { total: 0, photos: 0, videos: 0 };
   let kind = '';        // the filter: '', 'photo' or 'video'
@@ -71,7 +75,7 @@ export function createGallery({ base, device, getPassword, $, onTitles }) {
 
   function drawTop() {
     const board = topBoard(top, moments);
-    const key = JSON.stringify(board.map((m) => [m.id, m.voting, m.myVote, m.items.map((it) => it.id + it.copy)]));
+    const key = JSON.stringify(board.map((m) => [m.id, m.voting, m.accepting, m.myVote, m.items.map((it) => it.id + it.copy)]));
     if (key === drawn) return;
     drawn = key;
     const voting = board.some((m) => m.voting);
@@ -79,6 +83,7 @@ export function createGallery({ base, device, getPassword, $, onTitles }) {
     $('go-top').textContent = voting ? 'Vote' : 'Top 5';
     $('top-h').textContent = voting ? 'Vote for your favorites' : 'Top 5 per moment';
     $('top-sub').textContent = voting ? 'The top photos of each moment. Tap one to see it bigger, then vote. One vote per moment.'
+        + (board.some((m) => m.accepting) ? ' Have a better one? Send your entry.' : '')
       : 'The best-scored photos sent for each of the six moments.';
     $('voting-open').hidden = !voting;
     $('cats').replaceChildren(...board.map((m) => {
@@ -102,6 +107,14 @@ export function createGallery({ base, device, getPassword, $, onTitles }) {
       if (rest.childElementCount) cat.appendChild(rest);
       const mine = m.items.find((it) => it.id === m.myVote);
       if (mine) cat.appendChild(el('p', 'mine', 'You voted for #' + mine.n));
+      if (m.accepting) {
+        const b = el('button', 'enter');
+        b.type = 'button';
+        b.innerHTML = ICON_PICTURE + ICON_FILM;
+        b.append(el('span', '', 'Send your entry'), el('span', 'sr-only', ' for ' + m.title));
+        b.addEventListener('click', () => onEntry(m.id));
+        cat.appendChild(b);
+      }
       return cat;
     }));
   }
@@ -173,6 +186,7 @@ export function createGallery({ base, device, getPassword, $, onTitles }) {
     if (r.ok && Array.isArray(r.body.moments)) {
       moments = r.body.moments;
       moments.forEach((m) => titles.set(m.id, m.title));
+      onMoments(moments);
       if (loadedAt) drawTop();
       if (viewing) syncVote();
     }

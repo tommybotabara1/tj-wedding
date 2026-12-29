@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { env } from 'cloudflare:workers';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { handle } from '../src/index.js';
-import { putSetting, updateMoment, getEntry, castVote, voteCounts, createEntry } from '../src/store.js';
+import { putSetting, updateMoment, getMoment, getEntry, castVote, voteCounts, createEntry } from '../src/store.js';
 import { trashEntry, startEntry, onOriginalDone } from '../src/entries.js';
 import { fakeGoogle, svcFor, req, resetDb } from './helpers.js';
 
@@ -71,9 +71,17 @@ describe('contest entries', () => {
     expect((await getEntry(env.DB, body.entry)).moment).toBeNull();
   });
 
-  it('start for a moment in voting stores a plain share', async () => {
+  it('start for a moment in voting keeps the moment, but stays out of the vote', async () => {
     await putSetting(env.DB, 'contest', 'open');
-    await updateMoment(env.DB, 'groufie', { phase: 'voting' });
+    await updateMoment(env.DB, 'groufie', { phase: 'voting', shortlist: ['x'] });
+    const { body } = await begin(svc, { moment: 'groufie', device: 'phone-1' });
+    expect(body.moment).toBe('groufie');
+    expect((await getMoment(env.DB, 'groufie')).shortlist).toEqual(['x']);
+  });
+
+  it('start for a moment whose vote is over stores a plain share', async () => {
+    await putSetting(env.DB, 'contest', 'open');
+    await updateMoment(env.DB, 'groufie', { phase: 'closed' });
     const { body } = await begin(svc, { moment: 'groufie', device: 'phone-1' });
     expect(body.moment).toBeNull();
   });

@@ -23,7 +23,9 @@
  *   POST /admin/photos {list,moment,from} X-Admin-Password       its Photos tab: hidden, a moment's, or all
  *   GET  /admin/songs                   X-Admin-Password → {key}  opens the LED show's encrypted songs
  *
- * Every guest call carries the guests' password in X-Photo-Password, checked
+ * Since Dec 29, 2026 anyone may look and vote: /gallery, /card, /contest and
+ * /vote need no password. Every other guest call (all of sending) carries the
+ * guests' password in X-Photo-Password, checked
  * against the secret PHOTO_PASSWORD with the same forgiving match as the page
  * (capitals, spaces and a leading # don't matter). /m/ uses its signature and
  * /admin/ uses ADMIN_PASSWORD instead. A cron runs the Gemini checker every minute.
@@ -71,6 +73,9 @@ export function makeSvc(env) {
   };
 }
 
+// What a guest can do without the password: see the photos, and vote.
+const OPEN = new Set(['GET /gallery', 'GET /card', 'GET /contest', 'POST /vote']);
+
 export async function handle(request, env, ctx, svc) {
   const origin = request.headers.get('Origin') || '';
   const path = new URL(request.url).pathname;
@@ -107,7 +112,9 @@ export async function handle(request, env, ctx, svc) {
       throw new Fail(404, 'not-found');
     }
 
-    if (!(await secretMatches(request.headers.get('X-Photo-Password'), env.PHOTO_PASSWORD))) {
+    // Looking and voting are open to anyone; everything else needs the password.
+    if (!OPEN.has(request.method + ' ' + path)
+      && !(await secretMatches(request.headers.get('X-Photo-Password'), env.PHOTO_PASSWORD))) {
       throw new Fail(403, 'password');
     }
 

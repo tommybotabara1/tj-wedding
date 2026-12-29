@@ -14,8 +14,9 @@ export function contestOpen(settings, nowMs, opensAtIso) {
   return nowMs >= Date.parse(opensAtIso);
 }
 
+// Entries stay welcome during the vote, but only the operator can add one to it.
 export function acceptingEntries(moment, open) {
-  return open && moment.phase === 'entries';
+  return open && (moment.phase === 'entries' || moment.phase === 'voting');
 }
 
 // Whether an entry may appear on the screen wall.

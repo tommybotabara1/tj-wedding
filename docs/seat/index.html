@@ -85,9 +85,6 @@ input{ width:100%; min-height:56px; padding:12px 18px; font:500 18px var(--sans)
 .todo b{ display:block; font-weight:500; font-size:16px; } .todo b{ color:var(--ink); } .todo span{ color:var(--soft); }
 .todo [aria-pressed=true] svg{ filter:drop-shadow(0 0 7px rgba(var(--lan-glow),.75)); } .todo [aria-pressed=true] path{ fill:url(#lan); stroke:#c85f18; }
 .links .ic{ grid-column:1; width:30px; height:30px; stroke-width:1.5; }
-.pw{ display:flex; align-items:center; gap:12px; margin:0 14px 14px 62px; padding:6px 6px 6px 14px; background:#f3e9e4; border-radius:12px; font-size:14px; color:var(--soft); }
-.pw strong{ display:block; font:600 19px/1.2 var(--sans); color:var(--ink); user-select:all; -webkit-user-select:all; }
-.pw button{ margin-left:auto; min-width:78px; min-height:44px; padding:0 12px; background:var(--rose-deep); color:#fff; border:0; border-radius:9px; font:500 15px var(--sans); cursor:pointer; }
 #sheet{ width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#0b0807; color:var(--moon); } #sheet[open]{ display:flex; flex-direction:column; }
 #sheet .bar{ flex:none; display:flex; justify-content:space-between; align-items:center; padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px 20px; } #sheet .bar p{ margin:0; font-size:14px; color:var(--moon-soft); }
 #sheet button{ margin-left:auto; min-height:44px; padding:0 20px; background:var(--paper); color:var(--ink); border:0; border-radius:12px; font:500 15px var(--sans); cursor:pointer; }
@@ -127,10 +124,8 @@ input{ width:100%; min-height:56px; padding:12px 18px; font:500 18px var(--sans)
 <ul class="links">
 <li><a href="program.webp?v=2" data-sheet><svg class="ic" viewBox="0 0 30 30" aria-hidden="true"><path d="M7 3.5h12l5 5v18H7zM19 3.5v5h5M11 13.5h9M11 17.5h9M11 21.5h6"/></svg><b>Reception program</b><span>Tonight, part by part</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5"/></svg></a></li>
 <li><a href="el-you.webp?v=1" data-sheet="long"><svg class="ic" viewBox="0 0 30 30" aria-hidden="true"><path d="M11.5 22.5V6.5l13-3v16"/><circle cx="8" cy="22.5" r="3.5"/><circle cx="21" cy="19.5" r="3.5"/></svg><b>EL YOU lyrics</b><span>The song we wrote. Sing along</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5"/></svg></a></li>
-<li><a href="/photos/"><svg class="ic" viewBox="0 0 30 30" aria-hidden="true"><path d="M3.5 9.5h5.7l2-3.5h7.6l2 3.5h5.7v15h-23z"/><circle cx="15" cy="16.5" r="4.6"/></svg><b>Share your photos</b><span>Photos and videos, straight to us</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5"/></svg></a>
-<!-- Same password as the printed table card -->
-<div class="pw"><span>Password<strong id="pw">ToMyJeyan</strong></span><button id="copy" type="button">Copy</button></div></li>
-<li><a href="/photos/card/"><svg class="ic" viewBox="0 0 30 30" aria-hidden="true"><path d="M9 7h12q4 8.5 0 17H9Q5 15.5 9 7ZM11.5 3.5h7V7h-7ZM11.5 24h7v3h-7ZM15 12.5q3.5 3.5 0 6.5-3.5-3 0-6.5Z"/></svg><b>Light the Lanterns</b><span>Win a prize. Same password</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5"/></svg></a></li>
+<li><a href="/photos/"><svg class="ic" viewBox="0 0 30 30" aria-hidden="true"><path d="M3.5 9.5h5.7l2-3.5h7.6l2 3.5h5.7v15h-23z"/><circle cx="15" cy="16.5" r="4.6"/></svg><b>Share your photos</b><span>Photos and videos, straight to us</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5"/></svg></a></li>
+<li><a href="/photos/card/"><svg class="ic" viewBox="0 0 30 30" aria-hidden="true"><path d="M9 7h12q4 8.5 0 17H9Q5 15.5 9 7ZM11.5 3.5h7V7h-7ZM11.5 24h7v3h-7ZM15 12.5q3.5 3.5 0 6.5-3.5-3 0-6.5Z"/></svg><b>Light the Lanterns</b><span>Our photo game</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5"/></svg></a></li>
 </ul>
 <h2>Who's at your table</h2>
 <p id="mates"></p>
@@ -271,7 +266,6 @@ addEventListener('popstate', () => { if (dlg.open) dlg.close(); });
 pic.onclick = e => { const b = pic.getBoundingClientRect(), fx = (e.clientX-b.left)/b.width, fy = (e.clientY-b.top)/b.height; roll.classList.toggle('big'); roll.scrollTo(pic.offsetWidth*fx-roll.clientWidth/2, pic.offsetHeight*fy-roll.clientHeight/2); };
 // Measured from the section, since #peek itself reports where it is stuck
 $('peek').onclick = e => { e.preventDefault(); scrollTo({ top:$('more').offsetTop - $('peek').offsetHeight - 12, behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
-$('copy').onclick = async () => { const b = $('copy'); try { await navigator.clipboard.writeText($('pw').textContent); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 2000); } catch (e) { getSelection().selectAllChildren($('pw')); } };
 // The lanterns stay lit on this phone
 let lit = []; try { lit = JSON.parse(localStorage.getItem('tj-lit')) || []; } catch (e) {}
 document.querySelectorAll('.todo button').forEach((b,i) => { b.setAttribute('aria-pressed', lit.includes(i)); b.onclick = () => { lit = lit.includes(i) ? lit.filter(x => x !== i) : [...lit,i]; b.setAttribute('aria-pressed', lit.includes(i)); try { localStorage.setItem('tj-lit', JSON.stringify(lit)); } catch (e) {} }; });

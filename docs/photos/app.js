@@ -1,4 +1,5 @@
-/* tomyjeyan.com/photos: the password step, then the gallery and the uploader.
+/* tomyjeyan.com/photos: the gallery, open to anyone, and the uploader, which
+   asks for a name and the password.
 
      lib/        small tested pieces (api, sent list, small copy, labels)
      upload.js   sending files and the "Sent from this phone" list
@@ -9,7 +10,7 @@
 import { apiBase, call, norm } from './lib/api.js';
 import { deviceId } from './lib/contest-ui.js';
 import { createUploader } from './upload.js';
-import { createGallery } from './gallery.js?v=4';
+import { createGallery } from './gallery.js?v=5';
 
 const KEY = 'tj-photos-pw';
 const NAME_KEY = 'tj-photos-name';
@@ -19,12 +20,14 @@ const form = $('lock');
 const input = $('pw');
 const btn = $('unlock');
 const err = $('pw-err');
-const unlocked = $('unlocked');
 const guest = $('guest');
+const guestErr = $('guest-err');
+const panel = $('send-panel');
+const moment = $('moment');
+const pick = $('in-pick');
 const shoot = $('shoot');
 const upSoon = $('up-soon');
 const tip = $('tip');
-const inputs = ['in-photo', 'in-video', 'in-pick'].map($);
 
 const base = apiBase(location);
 let password = '';
@@ -74,7 +77,7 @@ const device = deviceId(store);
 const getPassword = () => password;
 const getGuest = () => guest.value.trim();
 
-const gallery = createGallery({ base, device, getPassword, $, onTitles: () => uploader.refreshTitles() });
+const gallery = createGallery({ base, device, getPassword, $, onTitles: () => uploader.refreshTitles(), onMoments: fillMoments, onEntry: enter });
 
 const uploader = createUploader({
   base, device, storage: store, getPassword, getGuest,
@@ -82,19 +85,54 @@ const uploader = createUploader({
   titleOf: (id) => gallery.titleOf(id),
 });
 
-inputs.forEach((inp) => {
-  inp.addEventListener('change', () => {
-    Array.prototype.slice.call(inp.files || []).forEach((f) => uploader.add(f, ''));
-    inp.value = ''; // so the same photo can be picked again
-  });
+/* A name is a must: without one the gallery picker doesn't open. */
+function needName() {
+  const missing = !getGuest();
+  guestErr.textContent = missing ? 'Please add your name so we know who to thank.' : '';
+  if (missing) guest.setAttribute('aria-invalid', 'true'); else guest.removeAttribute('aria-invalid');
+  return missing;
+}
+guest.addEventListener('input', () => { if (guestErr.textContent && getGuest()) needName(); });
+
+// The label's tap lands here too, so this stops both.
+pick.addEventListener('click', (e) => {
+  if (needName()) { e.preventDefault(); guest.focus(); }
+});
+pick.addEventListener('change', () => {
+  Array.prototype.slice.call(pick.files || []).forEach((f) => uploader.add(f, moment.value));
+  pick.value = ''; // so the same photo can be picked again
 });
 
 const send = $('send');
-send.addEventListener('click', () => {
-  const open = $('send-panel').hidden;
-  $('send-panel').hidden = !open;
+function openPanel(open) {
+  panel.hidden = !open;
   send.setAttribute('aria-expanded', String(open));
-});
+}
+send.addEventListener('click', () => openPanel(panel.hidden));
+
+/* The moments still taking entries. A poll repeats this, so keep the choice. */
+function hintMoment() { $('moment-hint').hidden = !moment.value; }
+function fillMoments(moments) {
+  const open = moments.filter((m) => m.accepting);
+  const key = open.map((m) => m.id).join();
+  if (moment.dataset.key === key) return;
+  moment.dataset.key = key;
+  const was = moment.value;
+  moment.replaceChildren(moment.options[0], ...open.map((m) => new Option(m.title, m.id)));
+  moment.value = open.some((m) => m.id === was) ? was : '';
+  $('moment-f').hidden = !open.length;
+  hintMoment();
+}
+moment.addEventListener('change', hintMoment);
+
+/* "Send your entry" under a moment: the send form, with that moment chosen. */
+function enter(id) {
+  moment.value = id;
+  hintMoment();
+  openPanel(true);
+  panel.scrollIntoView({ block: 'start' });
+  (!getGuest() ? guest : password ? pick : input).focus({ preventScroll: true });
+}
 
 /* Is sending open? Until the Worker is set up (or if it can't reach Drive),
    the buttons rest as placeholders and say when to come back. */
@@ -105,7 +143,7 @@ function checkOpen() {
   return call(base, 'GET', '/ping', { password, timeout: 8000 }).then((r) => {
     const open = r.ok && r.body.drive === true;
     shoot.classList.toggle('closed', !open);
-    inputs.forEach((inp) => { inp.disabled = !open; });
+    pick.disabled = !open;
     upSoon.hidden = open;
     tip.hidden = !open;
     // A failed ping (no signal at unlock, the Worker restarting) must not leave
@@ -118,37 +156,38 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && pingFailed && password) checkOpen();
 });
 
-function show(pw) {
+function unlock(pw) {
   password = norm(pw);
-  form.hidden = true;
-  unlocked.hidden = false;
+  $('pw-step').hidden = true;
+  $('pick-step').hidden = false;
   uploader.restore();
-  gallery.load();
   return checkOpen();
 }
 
 form.addEventListener('submit', (e) => {
   e.preventDefault();
+  const noName = needName();
+  if (password) return; // past this step already: Enter in the name box
   const pw = input.value;
-  if (!norm(pw)) {
-    err.textContent = 'Type the password from the photo card at your table.';
+  const noPw = !norm(pw);
+  if (noPw) {
+    err.textContent = 'Please type the password. Forgot it? Message Tommy or Jeyan.';
     input.setAttribute('aria-invalid', 'true');
-    input.focus();
-    return;
   }
+  if (noName || noPw) { (noName ? guest : input).focus(); return; }
   btn.disabled = true;
   btn.textContent = 'Checking…';
   open(pw).then(() => {
     try { localStorage.setItem(KEY, norm(pw)); } catch (x) { /* no storage */ }
-    show(pw);
-    unlocked.focus({ preventScroll: true });
+    unlock(pw);
+    pick.focus({ preventScroll: true });
   }, (x) => {
     btn.disabled = false;
-    btn.textContent = 'Unlock';
+    btn.textContent = 'Continue';
     input.setAttribute('aria-invalid', 'true');
     err.textContent = x && x.message === 'unsupported'
       ? "This browser can't check the password. Try Chrome or Safari."
-      : "That's not quite it. Check the photo card at your table and try again.";
+      : "That's not quite it. Message Tommy or Jeyan and we'll give it to you.";
     input.select();
   });
 });
@@ -156,11 +195,13 @@ input.addEventListener('input', () => {
   if (err.textContent) { err.textContent = ''; input.removeAttribute('aria-invalid'); }
 });
 
+gallery.load();
+
 /* Coming back to add more? Skip the password if it worked here before. */
 let saved = null;
 try { saved = localStorage.getItem(KEY); } catch (e) { /* no storage */ }
 if (saved) {
-  open(saved).then(() => show(saved), () => {
+  open(saved).then(() => unlock(saved), () => {
     try { localStorage.removeItem(KEY); } catch (x) { /* no storage */ }
   });
 }

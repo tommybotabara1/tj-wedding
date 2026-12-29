@@ -22,7 +22,7 @@ export function addNew(have, more) {
 /* What the Top 5 section shows: a moment being voted on shows its shortlist
    (one photo per phone), any other its saved top five.
    top: GET /gallery's, moments: GET /contest's
-   → [{id, title, voting, myVote, items: [{...item, n}]}] */
+   → [{id, title, voting, accepting, myVote, items: [{...item, n}]}] */
 export function topBoard(top, moments) {
   const contest = new Map(moments.map((m) => [m.id, m]));
   const saved = new Map(top.map((m) => [m.id, m]));
@@ -33,7 +33,7 @@ export function topBoard(top, moments) {
     const voting = !!(c && c.phase === 'voting' && c.shortlist && c.shortlist.length);
     const items = voting ? c.shortlist.map((it) => ({ ...it, guest: tidy.get(it.id) ?? it.guest }))
       : (s ? s.items : []).map((it, i) => ({ ...it, n: i + 1 }));
-    return { id, title: (c || s).title, voting, myVote: voting ? c.myVote : null, items };
+    return { id, title: (c || s).title, voting, accepting: !!(c && c.accepting), myVote: voting ? c.myVote : null, items };
   }).filter((m) => m.items.length);
 }
 

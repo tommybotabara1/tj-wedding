@@ -5,7 +5,7 @@
 import { Fail, clean } from './http.js';
 import { mediaUrl } from './media.js';
 import { cardFor, promptOf, nameKey, FREE } from '../../../docs/photos/lib/card.js';
-import { contestOpen, onWall, tally, opensAt } from './contest.js';
+import { contestOpen, acceptingEntries, onWall, tally, opensAt } from './contest.js';
 import { listMoments, getMoment, entriesByIds, recentEntries, voteCounts, myVotes, castVote, getSettings, getResults, lanternEntries } from './store.js';
 import { board, ranking, standings, screenNow, cardId } from './lanterns.js';
 
@@ -85,7 +85,7 @@ export async function contest(request, env, svc) {
   const moments = [];
   for (const m of await listMoments(svc.db)) {
     const { live } = await liveShortlist(svc, m);
-    const out = { id: m.id, title: m.title, hint: m.hint, phase: m.phase, accepting: open && m.phase === 'entries' };
+    const out = { id: m.id, title: m.title, hint: m.hint, phase: m.phase, accepting: acceptingEntries(m, open) };
     if (m.phase !== 'entries') out.shortlist = await Promise.all(live.map((x) => toItem(x.entry, m, origin, env, now, x.n)));
     out.myVote = live.some((x) => x.entry.id === mine[m.id]) ? mine[m.id] : null;
     out.winner = await winnerItem(env, svc, m, live, origin, now);
