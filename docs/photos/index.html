@@ -419,6 +419,27 @@ button.q{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .ph .tick{ position:absolute; right:7px; top:7px; width:26px; height:26px; border-radius:50%; background:var(--rose-deep); display:flex; align-items:center; justify-content:center; }
 .ph .tick svg{ width:16px; height:16px; }
 
+/* The winner of a moment's vote: big, in a gold frame; the rest of the vote below. */
+.won{ border-color:var(--gold-light); background:linear-gradient(180deg, #fdf6e6, var(--ivory) 60%); }
+.won .ph.big{ overflow:visible; box-shadow:0 0 0 3px var(--paper), 0 0 0 5px var(--gold-light); }
+.won .ph.big img{ border-radius:14px; }
+.rib{ position:absolute; left:12px; top:12px; padding:7px 15px; border-radius:999px; color:#4a200e; font:600 14px/1.2 var(--sans); background:radial-gradient(90% 160% at 50% 20%, var(--lan-core), var(--lan-mid) 75%); }
+.wname{ margin:14px 0 0; font:600 28px/1.1 var(--serif); text-align:center; overflow-wrap:anywhere; }
+.also{ margin:16px 0 0; padding-top:12px; border-top:1px solid var(--line); font-size:13px; line-height:1.4; font-weight:400; color:var(--soft); }
+
+/* The guests' film, with six photos under it */
+.film{ margin:16px -8px 14px; border-radius:14px; overflow:hidden; aspect-ratio:16/9; background:var(--night); }
+.film button{ position:relative; display:block; width:100%; height:100%; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.film button:focus-visible{ outline-offset:-4px; }
+.film img, .film video{ display:block; width:100%; height:100%; object-fit:cover; }
+.film video{ object-fit:contain; }
+.film .pl{ position:absolute; left:50%; bottom:12px; width:54px; height:54px; margin-left:-27px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#4a200e; background:radial-gradient(circle at 50% 40%, var(--lan-core), var(--lan-mid) 80%); box-shadow:0 3px 14px rgba(0,0,0,.45); }
+.film .pl svg{ width:28px; height:28px; }
+.film i{ position:absolute; right:10px; bottom:10px; padding:4px 9px; border-radius:9px; background:rgba(5,4,3,.72); color:#fff; font:500 13px/1.3 var(--sans); }
+@media (max-width:350px){ .film .pl{ width:42px; height:42px; margin-left:-21px; bottom:8px; } .film .pl svg{ width:22px; height:22px; } }
+#few-grid .hold{ aspect-ratio:1; border-radius:6px; background:#ece6db; }
+.seeall{ width:100%; margin:16px auto 0; font-size:15px; letter-spacing:.03em; text-transform:none; text-decoration:none; }
+
 .seg{ display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 12px; justify-content:center; }
 .seg button{ min-height:44px; padding:0 16px; border-radius:999px; border:1px solid rgba(46,43,39,.26); background:transparent; color:var(--ink); font:500 13px/1 var(--sans); cursor:pointer; touch-action:manipulation; }
 .seg button[aria-pressed="true"]{ background:var(--sage-deep); border-color:var(--sage-deep); color:#fff; }
@@ -476,6 +497,15 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
   .cat:has(> .ph.big) > .hd{ grid-column:1 / -1; }
   .cat > .by.one{ grid-column:1; }
   .cat > .rest{ grid-column:2; grid-row:2 / 4; grid-template-columns:repeat(2, minmax(0, 1fr)); margin:0; }
+
+  .won .won-in{ display:grid; grid-template-columns:1fr 1fr; column-gap:28px; align-items:start; }
+  .won .also{ margin:0 0 10px; padding:0; border:0; }
+  .won .rest{ margin:0; }
+  /* The film and the photos end at the same height */
+  .few{ display:grid; grid-template-columns:1.2fr 1fr; gap:14px; align-items:center; margin-top:22px; }
+  .few .film{ margin:0; }
+  .few .grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .seeall{ max-width:380px; margin-top:24px; }
 
   .seg{ margin:18px 0 20px; }
   .grid{ grid-template-columns:repeat(6, minmax(0, 1fr)); gap:8px; margin:0; }
@@ -595,11 +625,35 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
   <!-- Everything below is filled in by gallery.js. Each part is a card of its own. -->
   <div id="results" hidden>
     <nav class="jump" aria-label="On this page">
-      <a href="#winners" id="go-winners">Winners</a>
+      <a href="#top" id="go-top">Vote</a>
+      <a href="#winners" id="go-winners">Lanterns</a>
       <a href="#cards" id="go-cards">Cards</a>
-      <a href="#top" id="go-top">Top 5</a>
-      <a href="#all" id="go-all">Photos</a>
+      <a href="#all" id="go-all">All photos</a>
     </nav>
+
+    <section class="card block" id="few" aria-labelledby="few-h">
+      <p class="tag">From your phones</p>
+      <h2 id="few-h">A few from the day</h2>
+      <p class="sub">This film is made from the photos and videos you captured during the day. Please keep sharing yours.</p>
+      <div class="few">
+        <div class="film" id="film">
+          <button type="button" id="film-play" aria-label="Play the film Through Your Eyes, 1 minute 39 seconds">
+            <img src="film/poster.jpg" alt="" width="1280" height="720" />
+            <span class="pl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+            <i>1:39</i>
+          </button>
+        </div>
+        <div class="grid" id="few-grid"></div>
+      </div>
+      <a class="btn seeall" href="#all"><span>See all <span id="few-n"></span> photos and videos</span></a>
+    </section>
+
+    <section class="card block" id="top" aria-labelledby="top-h">
+      <p class="tag" id="top-tag"></p>
+      <h2 id="top-h">Top 5 per moment</h2>
+      <p class="sub" id="top-sub"></p>
+      <div id="cats"></div>
+    </section>
 
     <section class="card block" id="winners" aria-labelledby="win-h">
       <p class="tag">Game winners</p>
@@ -617,13 +671,6 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
       <h2 id="cards-h">Everyone's cards</h2>
       <p class="sub">Tap a name to see the photo behind every lantern.</p>
       <ol class="board" id="board" aria-labelledby="cards-h"></ol>
-    </section>
-
-    <section class="card block" id="top" aria-labelledby="top-h">
-      <p class="tag" id="top-tag"></p>
-      <h2 id="top-h">Top 5 per moment</h2>
-      <p class="sub" id="top-sub"></p>
-      <div id="cats"></div>
     </section>
 
     <section class="card block" id="all" aria-labelledby="all-h">
@@ -656,6 +703,6 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
      Written by tools/set_photo_album.py; don't edit by hand. -->
 <script type="application/json" id="vault">{"v":1,"iter":210000,"salt":"SYE4ccfJ+b67XvEW24ojBA==","iv":"ou0UhHZT2HboTvgt","ct":"cgRfdxU1HCz7tpAqbpx2gG7Hch1uLt8zFz33a5R6NpGH1wnxBsCwCvKq0WICEQrIY5GMsyElTxkrJpFvfYg96J1aqTPGqiQ="}</script>
 
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

@@ -38,8 +38,9 @@ export function addNew(have, more) {
 
 /* What the Top 5 section shows: a moment being voted on, or whose voting has
    ended, shows every photo of its vote (one per phone), any other its saved top five.
+   winner: the vote's winner once the couple closed it, or null.
    top: GET /gallery's, moments: GET /contest's
-   → [{id, title, voting, ended, accepting, myVote, items: [{...item, n}]}] */
+   → [{id, title, voting, ended, accepting, myVote, winner, items: [{...item, n}]}] */
 export function topBoard(top, moments) {
   const contest = new Map(moments.map((m) => [m.id, m]));
   const saved = new Map(top.map((m) => [m.id, m]));
@@ -51,9 +52,22 @@ export function topBoard(top, moments) {
     const voting = held && c.phase === 'voting';
     const items = held ? c.shortlist.map((it) => ({ ...it, guest: tidy.get(it.id) ?? it.guest }))
       : (s ? s.items : []).map((it, i) => ({ ...it, n: i + 1 }));
-    return { id, title: (c || s).title, voting, ended: held && !voting, accepting: !!(c && c.accepting), myVote: held ? c.myVote : null, items };
+    return { id, title: (c || s).title, voting, ended: held && !voting, accepting: !!(c && c.accepting), myVote: held ? c.myVote : null, winner: (held && c.winner && items.find((it) => it.id === c.winner.id)) || null, items };
   }).filter((m) => m.items.length);
 }
+
+/* n photos for the preview, a different handful each visit: guests' own photos, never the
+   photo booth's, one per guest while there are enough. rnd() is Math.random. */
+export function handful(items, n, rnd) {
+  const ok = items.filter((it) => it.kind === 'photo' && it.guest !== 'Photo booth' && !NOT_IN_PREVIEW.has(it.id));
+  for (let i = ok.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ok[i], ok[j]] = [ok[j], ok[i]]; }
+  const seen = new Set();
+  const first = [], again = [];
+  for (const it of ok) { const who = shownName(it.guest).toLowerCase(); (seen.has(who) ? again : first).push(it); seen.add(who); }
+  return [...first, ...again].slice(0, n);
+}
+// Made with AI, so not a photo of the day (Tommy, Dec 30, 2026). It stays in the album.
+const NOT_IN_PREVIEW = new Set(['F0IaZuLzTRV4']);
 
 /* Whether an item belongs under the album's chosen button: '' is everything,
    'booth' is what the photo booth took (added under this name on Dec 29, 2026). */

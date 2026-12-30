@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shownName, clockTime, thumbUrl, addNew, step, topBoard, prizeText, places, inAlbum, downloadUrl, linkOver, fitLines } from '../../docs/photos/lib/gallery-ui.js';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard, handful, prizeText, places, inAlbum, downloadUrl, linkOver, fitLines } from '../../docs/photos/lib/gallery-ui.js';
 
 test('a blank name reads "A guest"', () => {
   assert.equal(shownName('  '), 'A guest');
@@ -32,11 +32,30 @@ test('topBoard: a moment being voted on shows its shortlist, with tidy names, an
     { id: 'c', title: 'C', phase: 'entries', myVote: null },
   ];
   assert.deepEqual(topBoard(top, moments), [
-    { id: 'a', title: 'A', voting: true, ended: false, accepting: true, myVote: '1', items: [{ id: '1', guest: 'Ana Cruz', n: 2 }] },
-    { id: 'b', title: 'B', voting: false, ended: true, accepting: false, myVote: '3', items: [{ id: '9', guest: 'Z', n: 1 }] },
+    { id: 'a', title: 'A', voting: true, ended: false, accepting: true, myVote: '1', winner: null, items: [{ id: '1', guest: 'Ana Cruz', n: 2 }] },
+    { id: 'b', title: 'B', voting: false, ended: true, accepting: false, myVote: '3', winner: null, items: [{ id: '9', guest: 'Z', n: 1 }] },
   ]);
-  assert.deepEqual(topBoard(top, [{ id: 'b', title: 'B', phase: 'entries' }])[0], { id: 'b', title: 'B', voting: false, ended: false, accepting: false, myVote: null, items: [{ id: '3', guest: 'Cy', n: 1 }] });
+  assert.deepEqual(topBoard(top, [{ id: 'b', title: 'B', phase: 'entries' }])[0], { id: 'b', title: 'B', voting: false, ended: false, accepting: false, myVote: null, winner: null, items: [{ id: '3', guest: 'Cy', n: 1 }] });
   assert.equal(topBoard(top, []).length, 2); // the contest answer hasn't come yet
+});
+
+test('topBoard: a winner shows only once its voting closed, and only if it is still in the vote', () => {
+  const m = (o) => topBoard([], [{ id: 'a', title: 'A', phase: 'revealed', shortlist: [{ id: '1', n: 1 }, { id: '2', n: 2 }], winner: { id: '2' }, ...o }])[0].winner;
+  assert.equal(m().id, '2');
+  assert.equal(m({ winner: null }), null);
+  assert.equal(m({ winner: { id: '9' } }), null);
+  assert.equal(m({ phase: 'closed', winner: null }), null);
+});
+
+test('handful: guests\' photos only, one per guest first, never the AI picture', () => {
+  const p = (id, guest, kind = 'photo') => ({ id, guest, kind });
+  const all = [p('1', 'Ana'), p('2', 'ana '), p('3', 'Ben'), p('4', 'Photo booth'), p('5', 'Cy', 'video'), p('F0IaZuLzTRV4', 'Dee'), p('6', '')];
+  for (let k = 0; k < 20; k++) {
+    const three = handful(all, 3, Math.random).map((x) => x.id);
+    assert.ok(three.includes('3') && three.includes('6') && (three.includes('1') || three.includes('2')));
+    assert.deepEqual(handful(all, 9, Math.random).map((x) => x.id).sort(), ['1', '2', '3', '6']);
+  }
+  assert.deepEqual(handful([], 6, Math.random), []);
 });
 
 test('prizeText names a prize, and places are shared on a tie', () => {

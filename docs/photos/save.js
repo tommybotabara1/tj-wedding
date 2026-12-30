@@ -3,7 +3,7 @@
    works where a file made in the page doesn't. An iPhone gets the share menu for
    pictures, because "Save Image" there is the way into its Photos. */
 
-import { downloadUrl, linkOver, fitLines } from './lib/gallery-ui.js?v=10';
+import { downloadUrl, linkOver, fitLines } from './lib/gallery-ui.js?v=11';
 
 const ua = navigator.userAgent;
 const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);

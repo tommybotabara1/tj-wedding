@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.location = { hostname: 'tomyjeyan.com', search: '' };
-const { reason, renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState, twinOf, sentAt } = await import('../../docs/photos/control/photos.js');
+const { reason, renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState, twinOf, sentAt, outcome, renderClose, closable } = await import('../../docs/photos/control/photos.js');
 
 const P = (id, o = {}) => ({ id, kind: 'photo', guest: 'G ' + id, moment: null, copy: 'https://x/m/' + id, orig: null, state: 'shown', hidden: false, note: null, ready: true, phone: 'ph-' + id, square: null, ...o });
 const S = (o = {}) => ({ settings: {}, log: [], counts: { waiting: 2, hidden: 1 }, lanterns: null, screen: {},
@@ -124,4 +124,30 @@ test('a poll never redraws a big photo or the picker', () => {
   assert.equal(photosState(S(), UI({ big: 'x' })), null);
   assert.equal(photosState(S(), UI({ pick: pick() })), null);
   assert.notEqual(photosState(S(), UI()), null);
+});
+
+const V = (o = {}) => ({ id: 'aisle', title: 'Aisle', phase: 'voting', shortlist: [{ ...P('a'), n: 1, votes: 2 }, { ...P('b'), n: 2, votes: 1 }, { ...P('c'), n: 3, votes: 2 }], shortlistIds: ['a', 'b', 'c'], tally: { total: 5, leaders: ['a'] }, ...o });
+
+test('outcome: a clear lead wins, a tie or no votes waits for a pick from the right photos', () => {
+  assert.equal(outcome(V(), {}).id, 'a');
+  assert.equal(outcome(V(), { aisle: 'b' }).id, 'a');
+  const tie = V({ tally: { total: 4, leaders: ['a', 'c'] } });
+  assert.deepEqual([outcome(tie, {}).id, outcome(tie, { aisle: 'c' }).id, outcome(tie, { aisle: 'b' }).id], ['', 'c', '']);
+  const none = V({ tally: { total: 0, leaders: [] } });
+  assert.deepEqual([outcome(none, {}).pool.length, outcome(none, {}).id, outcome(none, { aisle: 'b' }).id], [3, '', 'b']);
+  assert.equal(outcome(V({ shortlist: [], tally: { total: 0, leaders: [] } }), {}).id, 'none');
+});
+
+test('closing: the button waits for every tie, and warns about entries left out', () => {
+  const s = S({ moments: [V(), V({ id: 'g', title: 'Groufie', phase: 'closed', tally: { total: 4, leaders: ['a', 'c'] } }), V({ id: 'r', title: 'Done', phase: 'revealed', winner: P('w') })] });
+  assert.deepEqual(closable(s).map((m) => m.id), ['aisle', 'g']);
+  const go = (ui) => /<button[^>]*data-do="cl-go"[^>]*>/.exec(renderClose(s, ui))[0];
+  const ui = UI({ part: 'vote', closing: {}, sent: { aisle: { phones: {}, photos: [P('n', { fresh: true, at: 1 })] } } });
+  assert.match(go(ui), /disabled/);
+  assert.match(renderClose(s, ui), /all 2 votes[\s\S]*Tap the winner in 1 moment first/);
+  assert.match(renderClose(s, ui), /1 new entry is not in the vote/);
+  assert.doesNotMatch(go({ ...ui, closing: { g: 'c' } }), /disabled/);
+  assert.match(renderPhotos(s, ui), /Winners guests can see[\s\S]*G w[\s\S]*data-do="cl-open"/);
+  assert.doesNotMatch(renderPhotos(s, { ...ui, edit: { ...edit(), out: ['a'] } }), /cl-open/);
+  assert.notDeepEqual(photosState(s, ui), photosState(S({ moments: [V({ tally: { total: 4, leaders: ['c'] } })] }), ui));
 });

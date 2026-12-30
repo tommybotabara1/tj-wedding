@@ -7,7 +7,7 @@ import { apiBase, call } from '../lib/api.js';
 import { esc, btn, clock } from './common.js';
 import { renderRunSheet, renderShowPanel, picksFor } from './runsheet.js';
 import { renderEverything, resetReady } from './everything.js';
-import { renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState, twinOf } from './photos.js?v=3';
+import { renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState, twinOf, renderClose, closable, outcome } from './photos.js?v=4';
 import { renderLanterns, rowAlert, rowCheck, rowKey, waitingRows } from './lanterns.js?v=2';
 import { renderCard } from './cards.js?v=1';
 
@@ -46,7 +46,7 @@ let shownAt = 0;       // when this phone put a row on the big screen
 
 // View state. Everything the screen shows is state + ui, so a redraw loses nothing.
 const ui = { tab: 'run', confirm: null, review: null, addFor: null, picks: {}, open: {}, tie: {}, clearing: null, clearFail: false, resetText: '', resetting: null, resetFail: false, lphotos: '', lshots: null, check: '', cshots: null, bad: false, later: {},
-  part: 'hidden', gone: null, shown: [], sent: null, big: '', edit: null, pick: null, cards: null, ck: null, ask: false, night: false };
+  part: 'hidden', gone: null, shown: [], sent: null, big: '', edit: null, pick: null, closing: null, cards: null, ck: null, ask: false, night: false };
 
 const api = (method, path, json) => call(BASE, method, path, { admin, json, timeout: method === 'GET' ? 8000 : 0 });
 
@@ -319,6 +319,31 @@ function voteAdd(arg) {
   });
 }
 
+/* Closes every vote and shows its winner to guests, one moment at a time. If a
+   late vote makes a tie, that moment waits here for a tap and the rest carry on. */
+let closeAt = 0; // when the closing page opened: a double tap must not close the votes
+const closeVotes = () => exclusive(async () => {
+  if (Date.now() - closeAt < 1200) return;
+  const ids = closable(S).map((m) => m.id);
+  const now = (id) => S.moments.find((m) => m.id === id);
+  if (ids.some((id) => !outcome(now(id), ui.closing).id)) return;
+  const tied = [];
+  for (const id of ids) {
+    if (now(id).phase === 'voting') {
+      const r = await post({ action: 'close-voting', moment: id });
+      if (!r.ok) { await failed(r); return; }
+    }
+    const winner = outcome(now(id), ui.closing).id;
+    const r = winner && await post({ action: 'reveal', moment: id, winner });
+    if (!winner || (r.status === 400 && r.body && r.body.error === 'pick-a-winner')) { tied.push(now(id).title); continue; }
+    if (!r.ok) { await failed(r); return; }
+  }
+  if (tied.length) { await refresh(); note('A late vote changed ' + tied.join(', ') + '. Check the winner, then tap the button again.'); return; }
+  ui.closing = null;
+  note('Voting is closed. Guests see the winners within a minute.');
+  scrollTo(0, 0);
+});
+
 const showHide = (action, id) => exclusive(async () => {
   const r = await post({ action, entry: id });
   if (!r.ok) { await failed(r); return; }
@@ -413,6 +438,10 @@ const HANDLERS = {
   },
   'ed-cancel': () => { ui.edit = null; },
   'ed-save': saveEdit,
+  'cl-open': () => { closeAt = Date.now(); scrollBack = scrollY; ui.closing = {}; draw(); scrollTo(0, 0); },
+  'cl-close': () => { ui.closing = null; uncover(); },
+  'cl-pick': (a) => { const [m, id] = a.split('|'); ui.closing[m] = id; },
+  'cl-go': closeVotes,
   'pk-open': (a) => {
     if (!editing(a)) return;
     cover();
@@ -487,8 +516,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || busy || !(ui.big || ui.pick || ui.ck)) return;
-  HANDLERS[ui.big ? 'big-close' : ui.pick ? 'pk-close' : 'ck-close']();
+  if (e.key !== 'Escape' || busy || !(ui.big || ui.pick || ui.closing || ui.ck)) return;
+  HANDLERS[ui.big ? 'big-close' : ui.pick ? 'pk-close' : ui.closing ? 'cl-close' : 'ck-close']();
 });
 
 /* ---------- drawing ---------- */
@@ -530,6 +559,7 @@ function frame(s) {
   const last = s.log[0];
   if (ui.tab === 'pho' && ui.big) return renderBig(ui);
   if (ui.tab === 'pho' && ui.pick) return renderPicker(s, ui);
+  if (ui.tab === 'pho' && ui.closing) return renderClose(s, ui);
   if (ui.tab === 'lan' && ui.ck) return renderCard(ui);
   if (PART) {
     return (s.settings.practice ? '<div class="practice" role="status"><b>Practice: nothing here is real.</b></div>' : '') +

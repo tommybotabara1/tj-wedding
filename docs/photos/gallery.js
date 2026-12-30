@@ -1,12 +1,13 @@
-/* The gallery: the Light the Lanterns winners, everyone's cards (lantern-card.js), the photos of each
-   moment's vote (the saved top five before one opens), every photo and video the guests sent, and the
+/* The gallery: the guests' film and a few photos, the photos of each moment's vote (its winner once
+   closed, the saved top five before one opens), the Light the Lanterns winners, everyone's cards
+   (lantern-card.js), every photo and video the guests sent, and the
    full-screen viewer. The photos come from the Worker's GET /gallery, a page at a
    time; voting from GET /contest, asked again every minute the page is visible. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { shownName, clockTime, thumbUrl, addNew, step, topBoard, inAlbum } from './lib/gallery-ui.js?v=10';
-import { createCards } from './lantern-card.js?v=10';
-import { saveItem } from './save.js?v=10';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard, inAlbum, handful } from './lib/gallery-ui.js?v=11';
+import { createCards } from './lantern-card.js?v=11';
+import { saveItem } from './save.js?v=11';
 
 const ICON_PLAY = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(5,4,3,.55)"/><path d="M9.8 7.8v8.4l6.6-4.2z" fill="#fff"/></svg>';
 const POLL_MS = 60000;
@@ -74,18 +75,49 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
     }));
   }
 
+  const youVoted = (m) => {
+    const mine = m.items.find((it) => it.id === m.myVote);
+    return mine ? [el('p', 'mine', 'You voted for ' + (mine === m.winner ? 'the winner' : shownName(mine.guest)))] : [];
+  };
+
+  // A moment whose voting closed with a winner: that one big, the others small and without numbers.
+  function wonCat(cat, m, hd, othersOpen) {
+    cat.classList.add('won');
+    if (othersOpen) hd.appendChild(el('span', 'st', 'Closed'));
+    const list = [m.winner, ...m.items.filter((it) => it !== m.winner)];
+    const open = (i) => (from) => openViewer(list, i, from);
+    const b = tile(m.winner, open(0), 0, true);
+    b.dataset.id = m.winner.id;
+    b.setAttribute('aria-label', 'Winner. ' + b.getAttribute('aria-label'));
+    b.appendChild(el('span', 'rib', 'Winner'));
+    const left = el('div'), right = el('div'), rest = el('div', 'rest');
+    left.append(b, el('p', 'wname', shownName(m.winner.guest)), ...youVoted(m));
+    list.slice(1).forEach((it, i) => {
+      const t = tile(it, open(i + 1));
+      t.dataset.id = it.id;
+      const box = rest.appendChild(el('div'));
+      box.append(t, el('p', 'by', shownName(it.guest)));
+    });
+    const both = cat.appendChild(el('div', 'won-in'));
+    both.append(left);
+    if (list.length > 1) { right.append(el('p', 'also', 'Also in the vote'), rest); both.append(right); }
+    return cat;
+  }
+
   function drawTop() {
     const board = topBoard(top, moments);
-    const key = JSON.stringify(board.map((m) => [m.id, m.voting, m.ended, m.accepting, m.myVote, m.items.map((it) => it.id + it.copy)]));
+    const key = JSON.stringify(board.map((m) => [m.id, m.voting, m.ended, m.accepting, m.myVote, m.winner && m.winner.id, m.items.map((it) => it.id + it.copy)]));
     if (key === drawn) return;
     drawn = key;
     const voting = board.some((m) => m.voting);
     const ended = !voting && board.some((m) => m.ended);
+    const won = ended && board.some((m) => m.winner);
     $('top').hidden = $('go-top').hidden = !board.length;
-    $('go-top').textContent = voting ? 'Vote' : ended ? 'Moments' : 'Top 5';
-    $('top-h').textContent = voting ? 'Vote for your favorites' : ended ? 'The photos you voted on' : 'Top 5 per moment';
+    $('go-top').textContent = voting ? 'Vote' : won ? 'Winners' : ended ? 'Moments' : 'Top 5';
+    $('top-h').textContent = voting ? 'Vote for your favorites' : won ? 'Your favorite photos' : ended ? 'The photos you voted on' : 'Top 5 per moment';
     $('top-sub').textContent = voting ? 'All the photos up for voting. Tap one to see it bigger, then vote. One vote per moment.'
         + (board.some((m) => m.accepting) ? ' Have a better one? Send your entry.' : '')
+      : won ? 'You voted, and these came out on top. Thank you to everyone who sent an entry.'
       : ended ? 'Voting has closed. Thank you for voting!' : 'The best-scored photos sent for each of the six moments.';
     $('top-tag').textContent = voting ? 'Voting is open' : ended ? 'Voting has closed' : 'The favorites';
     $('top-tag').classList.toggle('on', voting);
@@ -93,6 +125,7 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
       const cat = el('section', 'cat');
       const hd = cat.appendChild(el('div', 'hd'));
       hd.appendChild(el('h3', '', m.title));
+      if (m.winner) return wonCat(cat, m, hd, voting);
       if (m.voting) hd.appendChild(el('span', m.myVote ? 'st ok' : 'st', m.myVote ? 'Voted' : 'Pick one'));
       else if (voting && m.ended) hd.appendChild(el('span', 'st', 'Closed'));
       // The photos of a vote are all the same size, so none looks like the favorite.
@@ -127,12 +160,29 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
 
   const gridTile = (it) => tile(it, (from) => { const list = filtered(); openViewer(list, list.indexOf(it), from); });
 
+  function drawFew() {
+    const six = handful(items, 6, Math.random);
+    $('few-grid').replaceChildren(...six.map((it, i) => tile(it, (from) => openViewer(six, i, from))));
+  }
+
+  // The film loads only when it is tapped.
+  $('film-play').addEventListener('click', () => {
+    const v = el('video');
+    v.controls = v.playsInline = v.autoplay = true;
+    v.poster = 'film/poster.jpg';
+    v.setAttribute('aria-label', 'Through Your Eyes');
+    v.src = 'film/through-your-eyes.mp4';
+    $('film').replaceChildren(v);
+    v.focus({ preventScroll: true });
+  });
+
   function drawGrid() {
     $('grid').replaceChildren(...filtered().map(gridTile));
   }
 
   function drawCounts() {
     $('n-all').textContent = counts.total;
+    $('few-n').textContent = counts.total.toLocaleString('en-US');
     $('n-photo').textContent = counts.photos;
     $('n-video').textContent = counts.videos;
   }
@@ -169,6 +219,8 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
         drawCounts();
         $('results').hidden = false;
         $('grid').replaceChildren();
+        // The six wait for the whole album, so any photo can be one of them.
+        if (!$('few-grid').childElementCount) $('few-grid').replaceChildren(...Array.from({ length: 6 }, () => el('div', 'hold')));
         markChip();
       }
       const added = addNew(fresh, r.body.items);
@@ -178,6 +230,7 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
       from = r.body.next;
     }
     $('n-booth').textContent = items.filter((it) => inAlbum(it, 'booth')).length || '';
+    drawFew();
     note(items.length ? '' : 'No photos here yet.');
   }
 
@@ -250,10 +303,10 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
 
   /* ---------- the chips that follow the scroll ---------- */
 
-  const chips = [['winners', 'go-winners'], ['cards', 'go-cards'], ['top', 'go-top'], ['all', 'go-all']];
+  const chips = [['top', 'go-top'], ['winners', 'go-winners'], ['cards', 'go-cards'], ['all', 'go-all']];
   function markChip() {
     const past = chips.filter(([s, c]) => !$(c).hidden && $(s).getBoundingClientRect().top < window.innerHeight * 0.35);
-    const now = past.length ? past[past.length - 1][1] : (chips.find(([, c]) => !$(c).hidden) || [])[1];
+    const now = past.length ? past[past.length - 1][1] : ''; // none yet, up at the film
     chips.forEach(([, c]) => { if (c === now) $(c).setAttribute('aria-current', 'true'); else $(c).removeAttribute('aria-current'); });
   }
   let ticking = false;
@@ -311,6 +364,8 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
 
   function openViewer(list, i, from, vote = '') {
     viewing = { list, i, from, vote };
+    const film = $('film').querySelector('video');
+    if (film) film.pause();
     draw();
     viewer.showModal();
     document.documentElement.classList.add('viewing');

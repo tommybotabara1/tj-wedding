@@ -132,12 +132,57 @@ function votePhotos(m, ui) {
     sentRows(m, ui) + '<div class="btns">' + btn('Add from all photos', { do: 'pk-open', arg: m.id }) + '</div>';
 }
 
+/* ---------- closing the votes ---------- */
+
+export const closable = (s) => s.moments.filter((m) => m.phase === 'voting' || m.phase === 'closed');
+
+/* Who wins a moment as the votes stand. pool: the photos in the lead, or every one if
+   nobody voted. id: the winner, '' while a tie waits for a tap, 'none' with no photos left. */
+export function outcome(m, picks) {
+  const lead = m.tally ? m.tally.leaders : [];
+  const pool = m.shortlist.filter((x) => !lead.length || lead.includes(x.id));
+  const id = !pool.length ? 'none' : pool.length === 1 && lead.length ? pool[0].id : pool.some((x) => x.id === picks[m.id]) ? picks[m.id] : '';
+  return { pool, id, tie: pool.length > 1 || (pool.length === 1 && !lead.length), votes: lead.length > 0 };
+}
+
+export function renderClose(s, ui) {
+  const list = closable(s);
+  const left = list.filter((m) => !outcome(m, ui.closing).id).length;
+  const fresh = newCount(s, ui);
+  const cards = list.map((m) => {
+    const o = outcome(m, ui.closing);
+    const votes = new Map(m.shortlist.map((x) => [x.id, x.votes]));
+    const rows = o.pool.map((x) => '<li>' + thumb(x) + '<div><b>' + esc(guest(x)) + '</b>' + (x.kind === 'video' ? ' <span class="tag">video</span>' : '') +
+      '<small>' + many(votes.get(x.id) || 0, 'vote') + '</small></div>' +
+      (o.tie ? btn(o.id === x.id ? '✓ Winner' : 'Pick', { do: 'cl-pick', arg: m.id + '|' + x.id, kind: o.id === x.id ? 'primary' : 'quiet', pressed: o.id === x.id })
+        : '<span class="pill">Winner</span>') + '</li>').join('');
+    return '<section class="card"><h2>' + esc(m.title) + '</h2>' + (o.tie ? '<p class="flag">' + (o.votes ? "It's a tie. Tap the winner." : 'Nobody has voted. Tap the winner.') + '</p>' : '') +
+      (rows ? '<ul class="vrows">' + rows + '</ul>' : '<p class="muted">No photos left, so no winner.</p>') + '</section>';
+  }).join('');
+  return '<div class="bigtop"><h2>Close voting</h2><button type="button" class="link" data-do="cl-close" data-k="cl-close">Cancel</button></div><main>' +
+    '<p class="muted">These are the winners if you close voting now. Guests see nothing until you tap the button below.</p>' +
+    (fresh ? '<div class="newbar"><b>' + (fresh === 1 ? '1 new entry is' : fresh + ' new entries are') + ' not in the vote</b><p class="muted">To add ' + (fresh === 1 ? 'it' : 'them') + ', tap Cancel first.</p></div>' : '') +
+    cards + '</main><div class="foot"><div><b>' + (list.length === 1 ? 'This closes the vote for good' : 'This closes all ' + list.length + ' votes for good') + '</b><p class="muted">' +
+    (left ? 'Tap the winner in ' + many(left, 'moment') + ' first.' : 'Guests will see the winners within a minute.') + '</p><div class="btns">' +
+    btn('Close voting and show the winners', { do: 'cl-go', kind: 'primary', disabled: !!left }) + '</div></div></div>';
+}
+
+// The winners guests see, once there are any.
+function winnersView(s) {
+  const done = s.moments.filter((m) => m.phase === 'revealed');
+  return done.length ? '<section class="card"><h2>Winners guests can see</h2><ul class="vrows">' + done.map((m) => '<li>' + (m.winner ? thumb(m.winner) : '<span></span>') +
+    '<div><b>' + (m.winner ? esc(guest(m.winner)) : 'No winner') + '</b><small>' + esc(m.title) + '</small></div></li>').join('') + '</ul></section>' : '';
+}
+
 function voteView(s, ui) {
   const open = s.moments.filter((m) => m.phase === 'voting');
-  const shut = s.moments.filter((m) => m.phase !== 'voting');
-  const cards = open.map((m) => '<section class="card"><h2>' + esc(m.title) + '</h2><p class="ok">Voting is open and stays open</p>' + votePhotos(m, ui) + '</section>').join('');
-  return newBar(s, ui) + (cards || '<p class="muted">No voting is open right now.</p>') +
-    (shut.length ? '<p class="muted">Not open for voting: ' + esc(shut.map((m) => m.title).join(', ')) + '.</p>' : '') + saveBar(s, ui);
+  const shut = s.moments.filter((m) => m.phase !== 'voting' && m.phase !== 'revealed');
+  const n = closable(s).length;
+  const changing = ui.edit && (ui.edit.out.length || ui.edit.add.length);
+  const cards = open.map((m) => '<section class="card"><h2>' + esc(m.title) + '</h2><p class="ok">Voting is open</p>' + votePhotos(m, ui) + '</section>').join('');
+  return newBar(s, ui) + winnersView(s) + (cards || '<p class="muted">No voting is open right now.</p>') +
+    (shut.length ? '<p class="muted">Not open for voting: ' + esc(shut.map((m) => m.title).join(', ')) + '.</p>' : '') +
+    (n && !changing ? '<section class="card"><h2>Close voting</h2><p class="muted">Voting stays open until you close it. You will see the winners first.</p><div class="btns">' + btn('See the winners and close', { do: 'cl-open' }) + '</div></section>' : '') + saveBar(s, ui);
 }
 
 function saveBar(s, ui) {
@@ -200,7 +245,7 @@ export function renderPicker(s, ui) {
 // Just what this tab shows of the polled state, so a poll that changes nothing here redraws nothing.
 export function photosState(s, ui) {
   if (ui.big || ui.pick) return null;
-  return [s.settings, s.log[0], s.counts, s.lanterns, s.screen, s.moments.map((m) => [m.id, m.phase, m.shortlist])];
+  return [s.settings, s.log[0], s.counts, s.lanterns, s.screen, s.moments.map((m) => [m.id, m.phase, m.shortlist, m.winner, m.tally && m.tally.leaders])];
 }
 
 export function renderPhotos(s, ui) {
