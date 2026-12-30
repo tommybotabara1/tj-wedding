@@ -50,7 +50,7 @@ export function renderReview(s, ui, ids) {
     return '<section class="review"><h3>' + esc(m.title) + '</h3>' + (note ? '<p class="muted">' + esc(note) + '</p>' : '') +
       (rows ? '<ul class="rows">' + rows + '</ul>' : '') +
       '<div class="btns">' +
-      (picks.length < 5 ? btn(adding ? 'Done adding' : 'Add a photo', { do: 'rv-adding', arg: adding ? '' : m.id, k: 'rv-adding:' + m.id }) : '') +
+      btn(adding ? 'Done adding' : 'Add a photo', { do: 'rv-adding', arg: adding ? '' : m.id, k: 'rv-adding:' + m.id }) +
       btn('Looks good, open voting', { do: 'open-one', arg: m.id, kind: 'primary', disabled: !picks.length }) + '</div>' + addList + '</section>';
   }).join('');
   const openable = ms.filter((m) => picksFor(ui, m).length).length;

@@ -36,10 +36,10 @@ export function addNew(have, more) {
   return more.filter((x) => !ids.has(x.id));
 }
 
-/* What the Top 5 section shows: a moment being voted on shows its shortlist
-   (one photo per phone), any other its saved top five.
+/* What the Top 5 section shows: a moment being voted on, or whose voting has
+   ended, shows every photo of its vote (one per phone), any other its saved top five.
    top: GET /gallery's, moments: GET /contest's
-   → [{id, title, voting, accepting, myVote, items: [{...item, n}]}] */
+   → [{id, title, voting, ended, accepting, myVote, items: [{...item, n}]}] */
 export function topBoard(top, moments) {
   const contest = new Map(moments.map((m) => [m.id, m]));
   const saved = new Map(top.map((m) => [m.id, m]));
@@ -47,10 +47,11 @@ export function topBoard(top, moments) {
   return ids.map((id) => {
     const c = contest.get(id), s = saved.get(id);
     const tidy = new Map((s ? s.items : []).map((it) => [it.id, it.guest]));
-    const voting = !!(c && c.phase === 'voting' && c.shortlist && c.shortlist.length);
-    const items = voting ? c.shortlist.map((it) => ({ ...it, guest: tidy.get(it.id) ?? it.guest }))
+    const held = !!(c && c.phase !== 'entries' && c.shortlist && c.shortlist.length);
+    const voting = held && c.phase === 'voting';
+    const items = held ? c.shortlist.map((it) => ({ ...it, guest: tidy.get(it.id) ?? it.guest }))
       : (s ? s.items : []).map((it, i) => ({ ...it, n: i + 1 }));
-    return { id, title: (c || s).title, voting, accepting: !!(c && c.accepting), myVote: voting ? c.myVote : null, items };
+    return { id, title: (c || s).title, voting, ended: held && !voting, accepting: !!(c && c.accepting), myVote: held ? c.myVote : null, items };
   }).filter((m) => m.items.length);
 }
 

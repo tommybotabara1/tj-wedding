@@ -1,12 +1,12 @@
-/* The gallery: the Light the Lanterns winners, everyone's cards (lantern-card.js), the top five per moment (or its
-   vote, while one is open), every photo and video the guests sent, and the
+/* The gallery: the Light the Lanterns winners, everyone's cards (lantern-card.js), the photos of each
+   moment's vote (the saved top five before one opens), every photo and video the guests sent, and the
    full-screen viewer. The photos come from the Worker's GET /gallery, a page at a
    time; voting from GET /contest, asked again every minute the page is visible. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { shownName, clockTime, thumbUrl, addNew, step, topBoard, inAlbum } from './lib/gallery-ui.js?v=9';
-import { createCards } from './lantern-card.js?v=9';
-import { saveItem } from './save.js?v=9';
+import { shownName, clockTime, thumbUrl, addNew, step, topBoard, inAlbum } from './lib/gallery-ui.js?v=10';
+import { createCards } from './lantern-card.js?v=10';
+import { saveItem } from './save.js?v=10';
 
 const ICON_PLAY = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(5,4,3,.55)"/><path d="M9.8 7.8v8.4l6.6-4.2z" fill="#fff"/></svg>';
 const POLL_MS = 60000;
@@ -76,27 +76,29 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
 
   function drawTop() {
     const board = topBoard(top, moments);
-    const key = JSON.stringify(board.map((m) => [m.id, m.voting, m.accepting, m.myVote, m.items.map((it) => it.id + it.copy)]));
+    const key = JSON.stringify(board.map((m) => [m.id, m.voting, m.ended, m.accepting, m.myVote, m.items.map((it) => it.id + it.copy)]));
     if (key === drawn) return;
     drawn = key;
     const voting = board.some((m) => m.voting);
+    const ended = !voting && board.some((m) => m.ended);
     $('top').hidden = $('go-top').hidden = !board.length;
-    $('go-top').textContent = voting ? 'Vote' : 'Top 5';
-    $('top-h').textContent = voting ? 'Vote for your favorites' : 'Top 5 per moment';
-    $('top-sub').textContent = voting ? 'The top photos of each moment. Tap one to see it bigger, then vote. One vote per moment.'
+    $('go-top').textContent = voting ? 'Vote' : ended ? 'Moments' : 'Top 5';
+    $('top-h').textContent = voting ? 'Vote for your favorites' : ended ? 'The photos you voted on' : 'Top 5 per moment';
+    $('top-sub').textContent = voting ? 'All the photos up for voting. Tap one to see it bigger, then vote. One vote per moment.'
         + (board.some((m) => m.accepting) ? ' Have a better one? Send your entry.' : '')
-      : 'The best-scored photos sent for each of the six moments.';
-    $('top-tag').textContent = voting ? 'Voting is open' : 'The favorites';
+      : ended ? 'Voting has closed. Thank you for voting!' : 'The best-scored photos sent for each of the six moments.';
+    $('top-tag').textContent = voting ? 'Voting is open' : ended ? 'Voting has closed' : 'The favorites';
     $('top-tag').classList.toggle('on', voting);
     $('cats').replaceChildren(...board.map((m) => {
       const cat = el('section', 'cat');
       const hd = cat.appendChild(el('div', 'hd'));
       hd.appendChild(el('h3', '', m.title));
       if (m.voting) hd.appendChild(el('span', m.myVote ? 'st ok' : 'st', m.myVote ? 'Voted' : 'Pick one'));
-      // While voting, every photo is the same size, so none looks like the favorite.
-      const rest = el('div', m.voting ? 'ballot' : 'rest');
+      else if (voting && m.ended) hd.appendChild(el('span', 'st', 'Closed'));
+      // The photos of a vote are all the same size, so none looks like the favorite.
+      const rest = el('div', m.voting || m.ended ? 'ballot' : 'rest');
       m.items.forEach((it, i) => {
-        const big = !i && !m.voting;
+        const big = !i && !m.voting && !m.ended;
         const box = big ? cat : el('div');
         const b = tile(it, (from) => openViewer(m.items, i, from, m.voting ? m.id : ''), it.n, big);
         b.dataset.id = it.id;

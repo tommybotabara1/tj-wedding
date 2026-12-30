@@ -5,7 +5,7 @@
 import { cardFor, promptOf } from '../../../docs/photos/lib/card.js';
 import { Fail, clean, secretMatches, sha256hex } from './http.js';
 import { toItem, liveShortlist, winnerItem, cardPhotos } from './public.js';
-import { contestOpen, opensAt, onWall, eligible, rankShortlist, tally, assertPhase } from './contest.js';
+import { contestOpen, opensAt, onWall, eligible, rankShortlist, tally, assertPhase, VOTE_MAX } from './contest.js';
 import { trashEntry } from './entries.js';
 import { ranking, screenNow, LANTERNS } from './lanterns.js';
 import { markSquare, chooseWinners } from './cards.js';
@@ -146,10 +146,15 @@ export async function lanternPhotos(request, env, svc, origin) {
    {list: 'hidden'}            everything guests can't see, newest first → also {shown}: what the operator put up
    {list: 'moment', moment}    → also {was, current}: what is up for the vote now;
                                  photos: the rest sent for that moment, best first
+   {list: 'sent'}              → {moments: {id: {phones, photos}}} for each open vote: what was sent for it but is
+                                 not in it, newest first, each with {at, fresh: sent since the wedding, lately};
+                                 phones: the marks of the photos in the vote now
    {list: 'all', from}         everything guests can see, newest first → next
    Each photo: Item + {state, hidden, note, ready, phone, square: {label, ask}|null}.
    phone is a one-way mark, only good for telling that two photos share a phone. */
 const PHOTOS_PAGE = 60;
+const FRESH_MS = 3 * 24 * 3600_000; // how long an entry sent after the wedding counts as new
+const phoneOf = async (e) => (await sha256hex('phone:' + e.device)).slice(0, 12);
 export async function photos(request, env, svc, origin) {
   let body;
   try { body = await request.json(); } catch { throw bad(); }
@@ -162,7 +167,7 @@ export async function photos(request, env, svc, origin) {
     return {
       ...(await toItem(e, titles.get(e.moment) || null, origin, env, now)),
       state: e.check_state, hidden: e.operator === 'hidden', note: e.note, ready: !!e.copy_id,
-      phone: (await sha256hex('phone:' + e.device)).slice(0, 12),
+      phone: await phoneOf(e),
       square: p ? { label: p.label.replace(/\u00AD/g, ''), ask: p.ask } : null, ...more,
     };
   };
@@ -186,6 +191,20 @@ export async function photos(request, env, svc, origin) {
       current: await Promise.all(live.map((x) => show(x.entry, { votes: t.counts[x.entry.id] || 0 }))),
       photos: await all(rest), next: null,
     };
+  }
+  if (body.list === 'sent') {
+    const after = Date.parse(opensAt(env)) + 24 * 3600_000;
+    const out = {};
+    for (const m of (await listMoments(db)).filter((x) => x.phase === 'voting')) {
+      const { live } = await liveShortlist(svc, m);
+      const up = new Set(live.map((x) => x.entry.id));
+      const rest = (await momentEntries(db, m.id, 500)).filter((e) => !up.has(e.id) && fits(e)).sort((a, b) => b.created_at - a.created_at);
+      out[m.id] = {
+        phones: Object.fromEntries(await Promise.all(live.map(async (x) => [x.entry.id, await phoneOf(x.entry)]))),
+        photos: await Promise.all(rest.map((e) => show(e, { at: e.created_at, fresh: e.created_at >= after && e.created_at > now - FRESH_MS }))),
+      };
+    }
+    return { moments: out };
   }
   if (body.list !== 'all') throw bad();
   const from = Number.isInteger(body.from) && body.from > 0 ? body.from : 0;
@@ -246,11 +265,11 @@ async function guarded(svc, m, allowed, fields) {
   if (!(await updateMomentIf(svc.db, m.id, allowed, fields))) throw new Fail(409, 'wrong-phase');
 }
 
-/* The photos of a vote: 1 to 5 real ones, one per phone. Held, unchecked or
+/* The photos of a vote: one or more real ones, one per phone. Held, unchecked or
    hidden photos stay off it unless the operator Showed them first (or is
    showing them now: `show`). */
 async function shortlistRows(svc, ids, show = []) {
-  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 5 || new Set(ids).size !== ids.length) throw bad();
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > VOTE_MAX || new Set(ids).size !== ids.length) throw bad();
   if (!ids.every((id) => typeof id === 'string')) throw bad();
   const rows = await entriesByIds(svc.db, ids);
   if (rows.length !== ids.length || !rows.every(usable)) throw bad();

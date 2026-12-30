@@ -7,7 +7,7 @@ import { apiBase, call } from '../lib/api.js';
 import { esc, btn, clock } from './common.js';
 import { renderRunSheet, renderShowPanel, picksFor } from './runsheet.js';
 import { renderEverything, resetReady } from './everything.js';
-import { renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState } from './photos.js?v=2';
+import { renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState, twinOf } from './photos.js?v=3';
 import { renderLanterns, rowAlert, rowCheck, rowKey, waitingRows } from './lanterns.js?v=2';
 import { renderCard } from './cards.js?v=1';
 
@@ -46,7 +46,7 @@ let shownAt = 0;       // when this phone put a row on the big screen
 
 // View state. Everything the screen shows is state + ui, so a redraw loses nothing.
 const ui = { tab: 'run', confirm: null, review: null, addFor: null, picks: {}, open: {}, tie: {}, clearing: null, clearFail: false, resetText: '', resetting: null, resetFail: false, lphotos: '', lshots: null, check: '', cshots: null, bad: false, later: {},
-  part: 'hidden', gone: null, shown: [], big: '', edit: null, pick: null, cards: null, ck: null, ask: false, night: false };
+  part: 'hidden', gone: null, shown: [], sent: null, big: '', edit: null, pick: null, cards: null, ck: null, ask: false, night: false };
 
 const api = (method, path, json) => call(BASE, method, path, { admin, json, timeout: method === 'GET' ? 8000 : 0 });
 
@@ -67,6 +67,7 @@ async function refresh() {
   if (r.status === 403) return lock("That password didn't work.");
   if (r.ok) { S = r.body; offline = false; } else offline = true;
   draw();
+  if (r.ok && ui.tab === 'pho' && !ui.big && !ui.pick && Date.now() - sentTime > SENT_MS) loadSent();
 }
 
 function lock(msg) {
@@ -245,6 +246,20 @@ async function loadHidden() {
   draw();
 }
 
+// What was sent for the open votes but is not in them; asked again now and then while the tab is open.
+const SENT_MS = 30_000;
+let sentTime = 0;
+let sentRun = 0; // an older answer must not overwrite a newer one
+async function loadSent() {
+  const my = ++sentRun;
+  sentTime = Date.now();
+  const r = await api('POST', '/admin/photos', { list: 'sent' });
+  if (my !== sentRun) return;
+  if (r.status === 403) { lock("That password didn't work."); return; }
+  if (r.ok) ui.sent = r.body.moments; else if (!ui.sent) ui.sent = 'failed';
+  draw();
+}
+
 // One of the picker's lists; "all" comes a page at a time.
 async function loadPick(tab) {
   const p = ui.pick;
@@ -269,7 +284,7 @@ function editing(id) {
   const m = S.moments.find((x) => x.id === id);
   if (ui.edit) { note('Save or cancel your changes to ' + S.moments.find((x) => x.id === ui.edit.moment).title + ' first.'); return null; }
   if (!m || m.phase !== 'voting') return null;
-  return (ui.edit = { moment: id, was: m.shortlistIds, items: m.shortlist, out: [], add: [] });
+  return (ui.edit = { moment: id, was: m.shortlistIds, items: m.shortlist, out: [], add: [], phones: ((ui.sent && ui.sent[id]) || {}).phones || {} });
 }
 const tidyEdit = () => { if (ui.edit && !ui.edit.out.length && !ui.edit.add.length) ui.edit = null; };
 
@@ -278,7 +293,7 @@ const saveEdit = () => exclusive(async () => {
   if (!e || !nextIds(e).length) return;
   const show = e.add.filter((x) => x.off).map((x) => x.id);
   const r = await post({ action: 'edit-voting', moment: e.moment, shortlist: nextIds(e), was: e.was, show });
-  if (r.ok) { ui.edit = null; note('Saved. Guests see the new photos within a minute.'); if (show.length) loadHidden(); return; }
+  if (r.ok) { ui.edit = null; note('Saved. Guests see the new photos within a minute.'); loadSent(); if (show.length) loadHidden(); return; }
   if (r.status === 409) { ui.edit = null; note('The voting changed on another phone, so this was not saved. Please check it and try again.'); await refresh(); return; }
   if (r.status === 400) {
     note(r.body && r.body.error === 'one-per-phone' ? 'Not saved: two of these came from one phone.' : "Not saved: one of these photos can't be used any more. Take it out and try again.");
@@ -287,11 +302,29 @@ const saveEdit = () => exclusive(async () => {
   await failed(r);
 });
 
+/* Add puts the photo in the vote right away. With other changes to that vote
+   waiting for Save, it joins them (that is how to swap two from one phone). */
+function voteAdd(arg) {
+  const [id, entry] = arg.split('|');
+  const m = S.moments.find((x) => x.id === id);
+  const p = ui.sent && ui.sent[id] && ui.sent[id].photos.find((x) => x.id === entry);
+  if (!m || !p || twinOf(m, ui, p)) return undefined;
+  if (ui.edit && ui.edit.moment === id) { ui.edit.add.push(p); return undefined; }
+  return exclusive(async () => {
+    const r = await post({ action: 'edit-voting', moment: id, shortlist: [...m.shortlist.map((x) => x.id), entry], was: m.shortlistIds });
+    if (r.ok) note('Added. Guests see it within a minute.');
+    else if (r.status === 400) note("Not added: this photo can't be used any more.");
+    else await failed(r);
+    if (admin) await loadSent();
+  });
+}
+
 const showHide = (action, id) => exclusive(async () => {
   const r = await post({ action, entry: id });
   if (!r.ok) { await failed(r); return; }
   if (ui.big === id) { ui.big = ''; setTimeout(() => scrollTo(0, scrollBack)); }
   await loadHidden();
+  loadSent();
   const p = ui.shown.find((x) => x.id === id);
   note(action === 'hide' ? 'Hidden from guests.' : p && !p.ready ? 'Guests will see it once its preview picture is ready.' : 'Guests can see it now.');
 });
@@ -353,7 +386,7 @@ const chooseWinners = (a) => exclusive(async () => {
 /* ---------- taps ---------- */
 
 const HANDLERS = {
-  tab: (a) => { ui.tab = a; if (a === 'pho') loadHidden(); if (a === 'lan') loadCards(); },
+  tab: (a) => { ui.tab = a; if (a === 'pho') { loadHidden(); loadSent(); } if (a === 'lan') loadCards(); },
   'ck-load': () => { ui.cards = null; loadCards(); },
   'ck-open': openCard,
   'ck-sq': (a) => { note(''); ui.ck.at = a === '' ? null : Number(a); draw(); scrollTo(0, 0); },
@@ -363,7 +396,9 @@ const HANDLERS = {
   // From a photo back to its card, from the card back to the list.
   'ck-close': () => { note(''); if (ui.ck.at != null) { ui.ck.at = null; draw(); scrollTo(0, 0); } else { ui.ck = null; uncover(); } },
   night: () => { ui.night = !ui.night; },
-  part: (a) => { ui.part = a; if (a === 'hidden') loadHidden(); },
+  part: (a) => { ui.part = a; if (a === 'hidden') loadHidden(); else loadSent(); },
+  'load-sent': () => { ui.sent = null; loadSent(); },
+  'vt-add': voteAdd,
   'load-hidden': () => { ui.gone = null; loadHidden(); },
   'ph-show': (a) => showHide('show', a),
   'ph-hide': (a) => showHide('hide', a),
@@ -381,8 +416,9 @@ const HANDLERS = {
   'pk-open': (a) => {
     if (!editing(a)) return;
     cover();
-    ui.pick = { moment: a, tab: 'moment', lists: {}, loading: {}, next: 0, phones: {}, sel: [] };
+    ui.pick = { moment: a, tab: 'all', lists: {}, loading: {}, next: 0, phones: {}, sel: [] };
     loadPick('moment');
+    loadPick('all');
     scrollTo(0, 0);
   },
   'pk-tab': (a) => { ui.pick.tab = a; if (!ui.pick.lists[a]) loadPick(a); },
@@ -402,7 +438,7 @@ const HANDLERS = {
   'open-all-review': () => { ui.review = 'all'; ui.tab = 'run'; },
   'rv-adding': (a) => { ui.addFor = a || null; },
   'rv-del': (a) => { const [m, id] = a.split('|'); ui.picks[m] = (ui.picks[m] || []).filter((x) => x !== id); },
-  'rv-add': (a) => { const [m, id] = a.split('|'); const p = ui.picks[m] || []; if (p.length < 5 && !p.includes(id)) p.push(id); ui.picks[m] = p; if (p.length >= 5) ui.addFor = null; },
+  'rv-add': (a) => { const [m, id] = a.split('|'); const p = ui.picks[m] || []; if (!p.includes(id)) p.push(id); ui.picks[m] = p; },
   'open-one': (a) => openVoting([a]),
   'open-all': (a) => openVoting(a.split(',')),
   'close-all': () => exclusive(async () => {

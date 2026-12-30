@@ -3,8 +3,8 @@
    GET /gallery, a card with GET /card?id=. */
 
 import { call, mediaUrl } from './lib/api.js';
-import { clockTime, thumbUrl, prizeText, places } from './lib/gallery-ui.js?v=9';
-import { cardPicture, saveCard } from './save.js?v=9';
+import { clockTime, thumbUrl, prizeText, places } from './lib/gallery-ui.js?v=10';
+import { cardPicture, saveCard } from './save.js?v=10';
 
 const ICON_GO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
 const TOTAL = 24;

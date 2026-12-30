@@ -5,7 +5,6 @@ import { mediaUrl, apiBase } from '../lib/api.js';
 import { esc, btn, thumb } from './common.js';
 
 const BASE = apiBase(location);
-const MAX = 5;
 const guest = (p) => p.guest || 'A guest';
 // Shown by the operator, but the site has no picture to put in the gallery.
 const NOT_YET = "No preview picture yet, so guests can't see it";
@@ -72,26 +71,72 @@ export function renderBig(ui) {
 // The list as it will be after Save: the ones that stay, in order, then the new ones.
 export const nextIds = (e) => [...e.items.filter((x) => !e.out.includes(x.id)).map((x) => x.id), ...e.add.map((x) => x.id)];
 
+const editOf = (m, ui) => (ui.edit && ui.edit.moment === m.id ? ui.edit : { items: m.shortlist, out: [], add: [] });
+
+// "Today, 11:08 AM", or "Dec 27, 6:15 PM".
+export function sentAt(ms, now = Date.now()) {
+  const d = new Date(ms);
+  const day = d.toDateString() === new Date(now).toDateString() ? 'Today' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return day + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+// What was sent for this moment and is not in its vote, nor about to be.
+function outside(m, ui) {
+  const s = ui.sent && ui.sent[m.id];
+  const e = editOf(m, ui);
+  const have = new Set([...m.shortlist, ...e.items, ...e.add].map((x) => x.id));
+  return s ? s.photos.filter((p) => !have.has(p.id)) : [];
+}
+
+/* The place in the vote of the photo that came from the same phone, or 0. */
+export function twinOf(m, ui, p) {
+  const e = editOf(m, ui);
+  const phones = ((ui.sent && ui.sent[m.id]) || {}).phones || {};
+  return nextIds(e).findIndex((id) => (phones[id] || (e.add.find((x) => x.id === id) || {}).phone) === p.phone) + 1;
+}
+
+function sentRows(m, ui) {
+  if (ui.sent === null) return '<p class="muted">Loading what else was sent…</p>';
+  if (ui.sent === 'failed') return '<p class="muted">The other entries didn\'t load.</p><div class="btns">' + btn('Try again', { do: 'load-sent', k: 'load-sent:' + m.id }) + '</div>';
+  const rest = outside(m, ui);
+  if (!rest.length) return '<p class="muted">Every entry sent for this moment is in the vote.</p>';
+  return '<h3 class="part">Sent, not in the vote (' + rest.length + ')</h3><ul class="vrows">' + rest.map((p) => {
+    const twin = twinOf(m, ui, p);
+    return '<li' + (p.fresh ? ' class="fresh"' : '') + '>' + thumb(p) + '<div><b>' + esc(guest(p)) + '</b>' + (p.kind === 'video' ? ' <span class="tag">video</span>' : '') +
+      (p.fresh ? ' <span class="pill">New</span>' : '') + (twin ? '<small class="flag">Same phone as photo ' + twin + '</small>' : '<small>' + esc(sentAt(p.at)) + '</small>') + '</div>' +
+      btn('Add', { do: 'vt-add', arg: m.id + '|' + p.id, kind: twin ? 'quiet' : 'primary', disabled: !!twin }) + '</li>';
+  }).join('') + '</ul>';
+}
+
+// New entries still outside their vote, one list per moment that has any.
+const newOnes = (s, ui) => s.moments.filter((m) => m.phase === 'voting').map((m) => ({ title: m.title, n: outside(m, ui).filter((p) => p.fresh).length })).filter((x) => x.n);
+const newCount = (s, ui) => newOnes(s, ui).reduce((n, x) => n + x.n, 0);
+
+function newBar(s, ui) {
+  const n = newCount(s, ui);
+  return n ? '<div class="newbar"><b>' + (n === 1 ? '1 new entry is' : n + ' new entries are') + ' not in the vote yet</b><p class="muted">' + esc(newOnes(s, ui).map((x) => x.title).join(', ')) + '</p></div>' : '';
+}
+
 function votePhotos(m, ui) {
-  const e = ui.edit && ui.edit.moment === m.id ? ui.edit : { items: m.shortlist, out: [], add: [] };
+  const e = editOf(m, ui);
   const ids = nextIds(e);
   const row = (p, cls, line, b) => '<li' + (cls ? ' class="' + cls + '"' : '') + '>' + thumb(p) + '<div>' +
     (ids.includes(p.id) ? '<span class="n">' + (ids.indexOf(p.id) + 1) + '</span> ' : '') + '<b>' + esc(guest(p)) + '</b>' +
     (p.kind === 'video' ? ' <span class="tag">video</span>' : '') + '<small>' + line + '</small></div>' + b + '</li>';
   // Votes come from the newest state, not from when the change was started.
   const votes = new Map(m.shortlist.map((x) => [x.id, x.votes]));
-  return '<ul class="vrows">' + e.items.map((p) => (e.out.includes(p.id)
+  return '<h3 class="part">In the vote (' + ids.length + ')</h3><ul class="vrows">' + e.items.map((p) => (e.out.includes(p.id)
     ? row(p, 'out', 'Will be removed', btn('Undo', { do: 'ed-back', arg: p.id }))
     : row(p, '', many(votes.get(p.id) || 0, 'vote'), btn('Remove', { do: 'ed-out', arg: m.id + '|' + p.id, disabled: ids.length <= 1 })))).join('') +
     e.add.map((p) => row(p, 'new', p.off ? 'New, and will show in the gallery' : 'New', btn('Undo', { do: 'ed-back', arg: p.id }))).join('') + '</ul>' +
-    '<div class="btns">' + btn('Add a photo', { do: 'pk-open', arg: m.id, disabled: ids.length >= MAX }) + '</div><p class="muted">' + ids.length + ' of ' + MAX + ' photos</p>';
+    sentRows(m, ui) + '<div class="btns">' + btn('Add from all photos', { do: 'pk-open', arg: m.id }) + '</div>';
 }
 
 function voteView(s, ui) {
   const open = s.moments.filter((m) => m.phase === 'voting');
   const shut = s.moments.filter((m) => m.phase !== 'voting');
   const cards = open.map((m) => '<section class="card"><h2>' + esc(m.title) + '</h2><p class="ok">Voting is open and stays open</p>' + votePhotos(m, ui) + '</section>').join('');
-  return (cards || '<p class="muted">No voting is open right now.</p>') +
+  return newBar(s, ui) + (cards || '<p class="muted">No voting is open right now.</p>') +
     (shut.length ? '<p class="muted">Not open for voting: ' + esc(shut.map((m) => m.title).join(', ')) + '.</p>' : '') + saveBar(s, ui);
 }
 
@@ -115,15 +160,13 @@ export function blockOf(ui, p) {
   const ids = nextIds(e);
   const stay = ids.findIndex((id) => (pick.phones[id] || (e.add.find((x) => x.id === id) || {}).phone) === p.phone);
   if (stay >= 0) return 'Same phone as photo ' + (stay + 1);
-  if (pick.sel.some((x) => x.phone === p.phone)) return 'Same phone as one you picked';
-  return ids.length + pick.sel.length >= MAX ? 'That makes 5 already' : '';
+  return pick.sel.some((x) => x.phone === p.phone) ? 'Same phone as one you picked' : '';
 }
 
-/* Why a removed photo can't go back in, or '' when it can: its place or its
+/* Why a removed photo can't go back in, or '' when it can: its
    phone may have been taken by one added since. */
 export function undoBlock(e, id) {
   if (!e.out.includes(id)) return '';
-  if (nextIds(e).length >= MAX) return 'There are 5 photos already. Undo one of the new ones first.';
   const phone = (e.phones || {})[id];
   const twin = phone && e.add.find((x) => x.phone === phone);
   return twin ? 'You added another photo from the same phone (' + guest(twin) + '). Undo that one first.' : '';
@@ -145,7 +188,7 @@ export function renderPicker(s, ui) {
   const off = p.sel.filter((x) => x.off).length;
   const n = p.sel.length;
   return '<div class="bigtop"><h2>Add to ' + esc(m.title) + '</h2><button type="button" class="link" data-do="pk-close" data-k="pk-close">Close</button></div><main>' +
-    '<div class="pick2 small">' + tabs + '</div><p class="muted">Tap to pick. One photo per phone, up to ' + MAX + ' in all.</p>' +
+    '<div class="pick2 small">' + tabs + '</div><p class="muted">Tap to pick. One photo per phone.</p>' +
     (rows ? '<ul class="grid3">' + rows + '</ul>' : p.loading[p.tab] ? '' : list ? '<p class="muted">Nothing here.</p>' : '<div class="btns">' + btn('Try again', { do: 'pk-tab', arg: p.tab, k: 'pk-again' }) + '</div>') +
     (p.loading[p.tab] ? '<p class="muted">Loading photos…</p>' : p.tab === 'all' && p.next ? '<div class="btns">' + btn('Show more', { do: 'pk-more' }) + '</div>' : '') + '</main>' +
     '<div class="foot"><div>' + (off ? '<p class="flag">' + (off === 1 ? 'The hidden photo' : 'The ' + off + ' hidden photos') + ' will also show in the gallery.</p>' : '') +
@@ -163,5 +206,5 @@ export function photosState(s, ui) {
 export function renderPhotos(s, ui) {
   const n = Array.isArray(ui.gone) ? ui.gone.length : (s.counts.waiting || 0) + (s.counts.hidden || 0);
   return '<div class="pick2">' + btn('Hidden (' + n + ')', { do: 'part', arg: 'hidden', pressed: ui.part === 'hidden' }) +
-    btn('Voting', { do: 'part', arg: 'vote', pressed: ui.part === 'vote' }) + '</div>' + (ui.part === 'vote' ? voteView(s, ui) : hiddenView(ui));
+    btn('Voting' + (newCount(s, ui) ? ' (' + newCount(s, ui) + ' new)' : ''), { do: 'part', arg: 'vote', pressed: ui.part === 'vote' }) + '</div>' + (ui.part === 'vote' ? voteView(s, ui) : hiddenView(ui));
 }

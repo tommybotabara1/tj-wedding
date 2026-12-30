@@ -76,6 +76,26 @@ describe('photo lists', () => {
     expect((await list({ list: 'moment', moment: 'nope' })).status).toBe(400);
   });
 
+  it('sent: for each open vote, what was sent but is not in it, newest first, the late ones marked new', async () => {
+    const late = Date.UTC(2026, 11, 30, 3, 8);
+    svc = svcFor({ google: fakeGoogle(), now: late + 3600_000 });
+    const day = { created_at: Date.UTC(2026, 11, 27, 9) };
+    await mk('a', day); await mk('b', { ...day, fit: 1 }); await mk('c', { created_at: day.created_at + 1, device: 'dev-a' });
+    await mk('late', { created_at: late }); await mk('h', { check_state: 'held' }); await mk('nocopy', { copy_id: null });
+    await mk('g', { moment: 'groufie' });
+    await voting(['a']);
+    const r = await call(req('POST', '/admin/photos', { json: { list: 'sent' }, admin: ADMIN, password: null }));
+    const { moments } = await r.json();
+    expect(Object.keys(moments)).toEqual(['aisle']);
+    const { phones, photos } = moments.aisle;
+    expect(photos.map((p) => [p.id, p.fresh])).toEqual([['late', true], ['c', false], ['b', false]]);
+    expect(photos[0].at).toBe(late);
+    expect(phones.a).toBe(photos[1].phone);
+    expect(JSON.stringify(moments)).not.toContain('dev-');
+    svc = svcFor({ google: fakeGoogle(), now: late + 4 * 864e5 });
+    expect((await (await call(req('POST', '/admin/photos', { json: { list: 'sent' }, admin: ADMIN, password: null }))).json()).moments.aisle.photos[0].fresh).toBe(false);
+  });
+
   it('all: everything guests can see, newest first, a page at a time', async () => {
     for (let i = 0; i < 65; i++) await mk('p' + i);
     await mk('h', { check_state: 'held' });
@@ -121,14 +141,17 @@ describe('edit-voting', () => {
     expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
   });
 
-  it('keeps the limits: 1 to 5, no repeats, one per phone, with a picture', async () => {
+  it('takes more than five, but no repeats, one per phone, with a picture', async () => {
     for (const x of ['a', 'b', 'c', 'd', 'e', 'f']) await mk(x);
     await mk('a2', { device: 'dev-a' }); await mk('nocopy', { copy_id: null });
     await voting(['a']);
-    for (const bad of [[], ['a', 'b', 'c', 'd', 'e', 'f'], ['a', 'a'], ['a', 'zz'], ['a', 'a2'], ['a', 'nocopy']]) {
+    for (const bad of [[], ['a', 'a'], ['a', 'zz'], ['a', 'a2'], ['a', 'nocopy']]) {
       expect((await edit(bad, ['a'])).status).toBe(400);
     }
     expect((await getMoment(env.DB, 'aisle')).shortlist).toEqual(['a']);
+    const six = ['a', 'b', 'c', 'd', 'e', 'f'];
+    expect((await edit(six, ['a'])).status).toBe(200);
+    expect((await call(req('POST', '/vote', { json: { moment: 'aisle', device: 'v9', entry: 'f' } }))).status).toBe(200);
   });
 
   it('a hidden photo needs an explicit show, and stays hidden if the change is refused', async () => {

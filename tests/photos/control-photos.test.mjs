@@ -2,12 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.location = { hostname: 'tomyjeyan.com', search: '' };
-const { reason, renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState } = await import('../../docs/photos/control/photos.js');
+const { reason, renderPhotos, renderBig, renderPicker, nextIds, blockOf, undoBlock, photosState, twinOf, sentAt } = await import('../../docs/photos/control/photos.js');
 
 const P = (id, o = {}) => ({ id, kind: 'photo', guest: 'G ' + id, moment: null, copy: 'https://x/m/' + id, orig: null, state: 'shown', hidden: false, note: null, ready: true, phone: 'ph-' + id, square: null, ...o });
 const S = (o = {}) => ({ settings: {}, log: [], counts: { waiting: 2, hidden: 1 }, lanterns: null, screen: {},
   moments: [{ id: 'aisle', title: 'Aisle', phase: 'voting', shortlist: [{ ...P('a'), n: 1, votes: 2 }, { ...P('b'), n: 2, votes: 1 }], shortlistIds: ['a', 'b'] }, { id: 'g', title: 'Groufie', phase: 'closed', shortlist: [] }], ...o });
-const UI = (o = {}) => ({ part: 'hidden', gone: null, shown: [], big: '', edit: null, pick: null, ...o });
+const UI = (o = {}) => ({ part: 'hidden', gone: null, shown: [], sent: {}, big: '', edit: null, pick: null, ...o });
 const edit = (o = {}) => ({ moment: 'aisle', was: ['a', 'b'], items: S().moments[0].shortlist, out: [], add: [], ...o });
 const pick = (o = {}) => ({ moment: 'aisle', tab: 'moment', lists: { moment: [P('c')] }, loading: {}, next: 0, phones: { a: 'ph-a', b: 'ph-b' }, sel: [], ...o });
 
@@ -62,12 +62,14 @@ test('voting: numbers follow what will be saved, and lost votes are said out lou
   assert.match(h, /1 added, 1 removed[\s\S]*2 votes on what you removed will stop counting/);
 });
 
-test('the last photo of a vote can\'t be removed, and five is the most', () => {
+test('the last photo of a vote can\'t be removed, and there is no limit of five', () => {
   assert.match(renderPhotos(S(), UI({ part: 'vote', edit: edit({ out: ['a'] }) })), /data-arg="aisle\|b"[^>]* disabled/);
-  assert.match(renderPhotos(S(), UI({ part: 'vote', edit: edit({ add: [P('c'), P('d'), P('e')] }) })), /data-do="pk-open"[^>]* disabled/);
+  const h = renderPhotos(S(), UI({ part: 'vote', edit: edit({ add: ['c', 'd', 'e', 'f', 'h'].map((x) => P(x)) }) }));
+  assert.match(h, /In the vote \(7\)/);
+  assert.doesNotMatch(h, /data-do="pk-open"[^>]* disabled/);
 });
 
-test('picking: one per phone, no repeats, up to five', () => {
+test('picking: one per phone, no repeats, as many as you like', () => {
   const ui = (o, e) => UI({ edit: edit(e), pick: pick(o) });
   assert.equal(blockOf(ui(), P('c')), '');
   assert.equal(blockOf(ui(), P('a')), 'Already in');
@@ -76,15 +78,36 @@ test('picking: one per phone, no repeats, up to five', () => {
   assert.equal(blockOf(ui({}, { out: ['b'] }), P('c', { phone: 'ph-b' })), ''); // its photo is going, so its phone is free
   assert.equal(blockOf(ui({}, { add: [P('d')] }), P('c', { phone: 'ph-d' })), 'Same phone as photo 3');
   assert.equal(blockOf(ui({ sel: [P('d')] }), P('c', { phone: 'ph-d' })), 'Same phone as one you picked');
-  assert.equal(blockOf(ui({ sel: [P('d'), P('e'), P('f')] }), P('c')), 'That makes 5 already');
+  assert.equal(blockOf(ui({ sel: [P('d'), P('e'), P('f'), P('g')] }), P('c')), '');
   assert.equal(blockOf(ui(), P('c', { ready: false })), 'No preview yet');
 });
 
 test('undoing a removal can\'t break the limits', () => {
   assert.equal(undoBlock(edit({ out: ['a'] }), 'a'), '');
-  assert.match(undoBlock(edit({ out: ['a'], add: [P('c'), P('d'), P('e'), P('f')] }), 'a'), /5 photos already/);
+  assert.equal(undoBlock(edit({ out: ['a'], add: [P('c'), P('d'), P('e'), P('f')] }), 'a'), '');
   assert.match(undoBlock(edit({ out: ['a'], add: [P('c', { phone: 'ph-a' })], phones: { a: 'ph-a' } }), 'a'), /same phone/);
   assert.equal(undoBlock(edit({ add: [P('c')] }), 'c'), ''); // taking back a new one is always fine
+});
+
+test('entries outside the vote: the new ones are counted, and one from a phone already in it waits', () => {
+  const at = new Date(2026, 11, 30, 11, 8).getTime();
+  const sent = { aisle: { phones: { a: 'ph-a', b: 'ph-b' }, photos: [P('c', { at, fresh: true, guest: '<i>' }), P('d', { at, phone: 'ph-b' }), P('a', { at })] } };
+  const m = S().moments[0];
+  const h = renderPhotos(S(), UI({ part: 'vote', sent }));
+  assert.match(h, /Voting \(1 new\)[\s\S]*1 new entry is not in the vote yet[\s\S]*In the vote \(2\)[\s\S]*Sent, not in the vote \(2\)/);
+  assert.match(h, /&lt;i&gt;/);
+  assert.match(h, /data-do="vt-add" data-arg="aisle\|c"[^>]*>Add/);
+  assert.doesNotMatch(h, /data-arg="aisle\|c"[^>]* disabled/);
+  assert.match(h, /Same phone as photo 2[\s\S]*data-arg="aisle\|d"[^>]* disabled/);
+  // Taking out its twin frees the phone; one waiting for Save is not listed twice.
+  assert.equal(twinOf(m, UI({ sent, edit: edit({ out: ['b'] }) }), sent.aisle.photos[1]), 0);
+  assert.equal(twinOf(m, UI({ sent, edit: edit({ add: [P('x', { phone: 'ph-c' })] }) }), sent.aisle.photos[0]), 3);
+  assert.match(renderPhotos(S(), UI({ part: 'vote', sent, edit: edit({ add: [sent.aisle.photos[0]] }) })), /Sent, not in the vote \(1\)/);
+  assert.match(renderPhotos(S(), UI({ part: 'vote', sent: null })), /Loading what else/);
+  assert.match(renderPhotos(S(), UI({ part: 'vote', sent: 'failed' })), /load-sent/);
+  assert.match(renderPhotos(S(), UI({ part: 'vote' })), /Every entry sent/);
+  assert.equal(sentAt(at, at + 1000), 'Today, 11:08 AM');
+  assert.equal(sentAt(at, at + 2 * 864e5), 'Dec 30, 11:08 AM');
 });
 
 test('the picker warns that a hidden photo goes up in the gallery too', () => {

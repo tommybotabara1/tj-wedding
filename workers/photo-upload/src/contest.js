@@ -37,6 +37,9 @@ export function eligible(entry) {
   return entry.check_state === 'shown' || entry.operator === 'shown';
 }
 
+// The most photos one vote can hold. Not a contest rule: the database takes 100 ids per query.
+export const VOTE_MAX = 90;
+
 /* Up to n entry ids for a vote: fit >= fitMin, not removed, hidden or held
    (unless an operator showed it), best fit + quality first, then whoever sent
    first, and only the best entry from any one phone. */
