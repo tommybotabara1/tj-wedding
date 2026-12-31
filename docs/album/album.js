@@ -443,7 +443,7 @@ $('sgo').onclick = async () => {
 };
 
 // Start
-const suppliers = fetch('suppliers.json?v=1').then(r => r.ok ? r.json() : { suppliers: [] }).catch(() => ({ suppliers: [] }));
+const suppliers = fetch('suppliers.json?v=2').then(r => r.ok ? r.json() : { suppliers: [] }).catch(() => ({ suppliers: [] }));
 fetch('album.json?v=2').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(async data => {
   A = data; SUP = (await suppliers).suppliers; A.videos = A.videos || [];
   for (const p of A.photos) byId.set(p.i, p);

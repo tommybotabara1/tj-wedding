@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # folder number: (link name, name shown, what they did, cover file)
 WHO = {
     '01': ('jv-cruz', 'JV Cruz', 'Host', 'onedrive_1766'),
-    '02': ('ibarras', "Ibarra's", 'Catering, LED wall, bridal car, cake and bar', 'official_2137'),
+    '02': ('ibarras', 'Casa Ibarra', 'Catering, LED wall, bridal car, cake and bar', 'official_2137'),
     '03': ('tropical-bloom', 'Tropical Bloom', 'Styling, flowers, dance floor, lights and sound', 'official_5123'),
     '04': ('albert-cifra', 'Albert Cifra', 'DJ', 'official_3049'),
     '05': ('alceeo', 'ALCEEO', 'Photo and video', 'official_1954'),
@@ -29,9 +29,11 @@ WHO = {
     '12': ('hershey-trixie', 'Hershey and Trixie', 'Hair and makeup', 'official_929'),
     '13': ('church', 'Little Way FS and the Shrine of St. Therese', 'Church flowers and church', 'official_281'),
     '14': ('gallio', 'Gallio Events Hall', 'Venue', 'official_8177'),
-    '15': ('rings', 'Ongpin jeweller', 'Wedding rings', 'official_106'),
+    '15': ('rings', 'Ongpin jeweller', 'Gold wedding bands', 'official_106'),
     '16': ('printing', 'Printing', 'Program, name cards and prenup posters', 'official_2155'),
 }
+# Photos in a supplier's folder that are not their work: the engagement ring on its own is not from the Ongpin jeweller.
+SKIP = {('rings', 'official_849')}
 # The bridal car's plate number is blurred on the website copies: x0, y0, x1, y1 as fractions of the photo.
 BLUR = {'video-still_9134_1': (.415, .77, .535, .855), 'video-still_9139_4': (.71, .665, .835, .805)}
 
@@ -58,6 +60,7 @@ def main():
             ids = []
             for f in sorted(d.glob('*.jpg')):
                 src, n = re.match(r'\d+_([a-z-]+)_(.+)\.jpg$', f.name).groups()
+                if (slug, f'{src}_{n}') in SKIP: continue
                 i = number(src, n); h = hashlib.md5(f.read_bytes()).hexdigest()
                 if seen.setdefault(i, h) != h: i += 50000; assert seen.setdefault(i, h) == h, f
                 jobs[i] = (f, BLUR.get(f'{src}_{n}')); ids.append(i)
