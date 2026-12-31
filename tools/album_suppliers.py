@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WHO = {
     '01': ('jv-cruz', 'JV Cruz', 'Host', 'onedrive_1766'),
     '02': ('ibarras', 'Casa Ibarra', 'Catering, LED wall, bridal car, cake and bar', 'official_2137'),
-    '03': ('tropical-bloom', 'Tropical Bloom', 'Styling, flowers, dance floor, lights and sound', 'official_5123'),
+    '03': ('tropical-bloom', 'Tropical Blooms Florist', 'Styling, flowers, dance floor, lights and sound', 'official_5123'),
     '04': ('albert-cifra', 'Albert Cifra', 'DJ', 'official_3049'),
     '05': ('alceeo', 'ALCEEO', 'Photo and video', 'official_1954'),
     '06': ('coordinators', 'Our coordinators', 'On-the-day coordination', 'official_8087'),
