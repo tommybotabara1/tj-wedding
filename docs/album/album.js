@@ -275,6 +275,7 @@ function show() {
   const p = vlist[vi], info = A.parts.find(x => x.k === p.p);
   $('vpart').textContent = p.s ? (person && person.sup ? person.n : 'Our suppliers') : `${info ? info.n : 'Our day'} · ${clock(p.t)}`;
   $('vpos').textContent = `${nf(vi + 1)} of ${nf(vlist.length)}`;
+  zreset();
   const img = $('vimg'); img.alt = p.s ? 'Photo from the wedding' : `Photo at ${clock(p.t)}`; img.src = thumb(p.i);
   const full = new Image(); full.onload = () => { if (vlist[vi] === p) img.src = full.src; }; full.src = big(p.i);
   [vi - 1, vi + 1].forEach(j => { if (vlist[j]) new Image().src = big(vlist[j].i); });
@@ -299,9 +300,61 @@ $('vfav').onclick = () => {
   document.querySelectorAll(`.tile[data-i="${id}"]`).forEach(t => { const f = t.querySelector('.fav'); if (favs.has(id) && !f) t.append(el('span', { className: 'fav', textContent: '♥', ariaHidden: 'true' })); if (!favs.has(id) && f) f.remove(); });
 };
 V.addEventListener('keydown', ev => { if (!$('sheet').hidden) { if (ev.key === 'Escape') { ev.preventDefault(); closeSheet(); } return; } if (ev.key === 'ArrowLeft') step(-1); if (ev.key === 'ArrowRight') step(1); });
-let x0 = null;
-$('stage').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
-$('stage').addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); });
+// Zoom: pinch or double-tap on phones, double-click or wheel on computers; drag to look around; swipe changes photo only when not zoomed.
+const ST = $('stage'), VI = $('vimg'), pts = new Map();
+let zs = 1, tx = 0, ty = 0, g0 = null, lastTap = { t: 0, x: 0, y: 0 };
+const rel = e => { const r = ST.getBoundingClientRect(); return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }; };
+function zapply(anim) {
+  zs = Math.min(5, Math.max(1, zs));
+  const mx = Math.max(0, (VI.offsetWidth * zs - ST.clientWidth) / 2), my = Math.max(0, (VI.offsetHeight * zs - ST.clientHeight) / 2);
+  tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
+  if (zs === 1) { tx = 0; ty = 0; }
+  VI.style.transition = anim ? 'transform .25s ease' : 'none';
+  VI.style.transform = zs === 1 ? '' : `translate(${tx}px,${ty}px) scale(${zs})`;
+  V.classList.toggle('zoomed', zs > 1);
+}
+function zoomAt(s, m, anim) { const p = { x: (m.x - tx) / zs, y: (m.y - ty) / zs }; zs = Math.min(5, Math.max(1, s)); tx = m.x - p.x * zs; ty = m.y - p.y * zs; zapply(anim); }
+function zreset() { zs = 1; tx = 0; ty = 0; pts.clear(); g0 = null; zapply(false); }
+function gstart() {
+  const a = [...pts.values()];
+  if (a.length >= 2) { const m = { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; g0 = { pinch: true, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, m, s: zs, tx, ty, moved: true }; }
+  else if (a.length === 1) g0 = { pinch: false, x: a[0].x, y: a[0].y, tx, ty, moved: false, t: Date.now() };
+  else g0 = null;
+}
+ST.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  try { ST.setPointerCapture(e.pointerId); } catch (x) {} pts.set(e.pointerId, rel(e)); gstart();
+});
+ST.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId) || !g0) return;
+  pts.set(e.pointerId, rel(e)); const a = [...pts.values()];
+  if (g0.pinch && a.length >= 2) {
+    const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), m = { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 };
+    const s = Math.min(5, Math.max(1, g0.s * d / g0.d)), p = { x: (g0.m.x - g0.tx) / g0.s, y: (g0.m.y - g0.ty) / g0.s };
+    zs = s; tx = m.x - p.x * s; ty = m.y - p.y * s; zapply(false);
+  } else if (!g0.pinch) {
+    const dx = a[0].x - g0.x, dy = a[0].y - g0.y;
+    if (Math.hypot(dx, dy) > 8) g0.moved = true;
+    if (zs > 1) { tx = g0.tx + dx; ty = g0.ty + dy; zapply(false); }
+  }
+});
+function pend(e) {
+  if (!pts.has(e.pointerId)) return;
+  const p = rel(e), g = g0; pts.delete(e.pointerId);
+  if (g && !g.pinch && pts.size === 0) {
+    const dx = p.x - g.x, dy = p.y - g.y;
+    if (!g.moved) {
+      const now = Date.now();
+      if (now - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) { lastTap.t = 0; if (zs > 1) { zs = 1; zapply(true); } else zoomAt(2.5, p, true); }
+      else lastTap = { t: now, x: p.x, y: p.y };
+    } else if (zs === 1 && e.type === 'pointerup' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+  }
+  if (pts.size) { gstart(); if (g0) g0.moved = true; } else g0 = null;
+}
+ST.addEventListener('pointerup', pend);
+ST.addEventListener('pointercancel', pend);
+ST.addEventListener('wheel', e => { e.preventDefault(); zoomAt(zs * Math.exp(-e.deltaY * 0.0015), rel(e), false); }, { passive: false });
+addEventListener('resize', () => { if (V.open) zapply(false); });
 $('vshare').onclick = async () => {
   // album.tomyjeyan.com/s/<id> gives chat apps this photo as the link preview, then opens the album at it (workers/album).
   const url = LOCAL ? `${location.origin}${location.pathname}#p=${vlist[vi].i}` : `${MEDIA}/s/${vlist[vi].i}`;
