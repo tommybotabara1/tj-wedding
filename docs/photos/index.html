@@ -109,7 +109,6 @@ p{ margin:0 0 1em; }
   font-family:var(--serif); font-size:30px; font-weight:500; color:#4a200e;
   text-shadow:0 1px 0 rgba(255,216,132,.56);
 }
-.lantern.j{ transform:translateY(-14px); }
 
 /* Lit paper against the night, as the invitation's panels are */
 .card{
@@ -512,6 +511,8 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
   .grid .ph{ border-radius:10px; }
 }
 
+.btn.album{ margin-top:22px; }
+.album-note{ margin:8px auto 22px; max-width:34ch; color:var(--soft); font-size:13px; }
 @media (prefers-reduced-motion:reduce){
   .btn, .sendbig, .sendbig .go{ transition:none; }
   .btn:hover, .sendbig:hover, .sendbig:active .go{ transform:none; }
@@ -530,6 +531,10 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
     <p class="kicker">through your eyes</p>
     <h1>Our day, the way you saw it</h1>
     <p class="lede">The photos and videos you sent us so far, with more still coming in. Thank you for catching so much of it.</p>
+
+    <!-- The photographers' full album lives on its own page (docs/album, media on album.tomyjeyan.com). -->
+    <a class="btn album" href="/album/">Our wedding album</a>
+    <p class="album-note">Every photo from our photographers. Find the ones you're in.</p>
 
     <noscript><p class="soon">This page needs JavaScript turned on to show the photos.</p></noscript>
 
