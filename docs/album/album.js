@@ -111,6 +111,9 @@ function zip(files) {
 // State
 let A, byId = new Map(), part = '', kind = 'all', list = [], drawn = 0, sections = new Map();
 let person = null, vlist = [], vi = 0;
+let SUP = [];  // Our suppliers (suppliers.json, tools/album_suppliers.py)
+const photosN = n => `${nf(n)} ${n === 1 ? 'photo' : 'photos'}`;
+const hashOf = g => g.fav ? '#fav' : g.sup ? '#s=' + g.sup : '#g=' + encodeURIComponent(g.n);
 
 // Favourites: kept on this device only (no sign-in).
 const FKEY = 'tj-album-favourites';
@@ -129,7 +132,7 @@ function showFavs() { showPerson({ n: 'My favourites', a: favList().map(p => p.i
 
 function tile(p, i, arr) {
   const b = el('button', { type: 'button', className: 'tile' }); b.dataset.i = p.i;
-  b.setAttribute('aria-label', `${p.v ? 'Video' : 'Photo'} at ${clock(p.t)}`);
+  b.setAttribute('aria-label', p.s ? `Photo ${i + 1}` : `${p.v ? 'Video' : 'Photo'} at ${clock(p.t)}`);
   const im = el('img', { alt: '', loading: 'lazy', decoding: 'async', width: 160, height: 160 });
   im.onload = () => im.classList.add('in'); im.src = p.v ? `${MEDIA}/v/${p.i}.jpg` : thumb(p.i);
   b.append(im);
@@ -142,7 +145,7 @@ function tile(p, i, arr) {
 function chips() {
   const counts = {}; for (const p of A.photos) counts[p.p] = (counts[p.p] || 0) + 1;
   const mk = (k, label, n) => { const b = el('button', { type: 'button' }); b.dataset.k = k; b.append(label); if (n) b.append(el('small', { textContent: nf(n) })); b.setAttribute('aria-pressed', String(k === part)); return b; };
-  $('parts').replaceChildren(mk('', 'Whole day', A.photos.length), ...A.parts.filter(x => counts[x.k]).map(x => mk(x.k, x.n, 0)));
+  $('parts').replaceChildren(mk('', 'Whole day', A.photos.length), ...(SUP.length ? [mk('sup', 'Our suppliers', SUP.length)] : []), ...A.parts.filter(x => counts[x.k]).map(x => mk(x.k, x.n, 0)));
   $('parts').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.k === 'fav') return showFavs(); part = b.dataset.k; build(); scrollTo({ top: $('browse').offsetTop - 8, behavior: 'smooth' }); };
   favChip();
   if (A.videos.length) {
@@ -153,10 +156,22 @@ function chips() {
   }
 }
 
+// Our suppliers: a card for each, then their own page of photos (album/#s=<name>) they can be sent.
+function supplierCards() {
+  list = []; drawn = 0; sections = new Map(); $('status').textContent = '';
+  const cards = SUP.map(s => {
+    const im = el('img', { alt: '', loading: 'lazy', decoding: 'async' }); im.onload = () => im.classList.add('in'); im.src = thumb(s.c);
+    const b = el('button', { type: 'button', className: 'scard' }, [el('span', { className: 'pic' }, [im]), el('span', { className: 'sn', textContent: s.n }), el('span', { className: 'srole', textContent: s.r }), el('span', { className: 'sc', textContent: photosN(s.a.length) })]);
+    b.onclick = () => showSupplier(s); return b;
+  });
+  $('sections').replaceChildren(el('section', { className: 'sec' }, [el('h2', {}, ['Our suppliers', el('small', { textContent: 'The people who made our day' })]), el('div', { className: 'scards' }, cards)]));
+}
+function showSupplier(s, quiet) { showPerson({ n: s.n, a: s.a, sup: s.k, s }, quiet); }
 function build() {
   $('parts').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === part)));
   favChip();
   $('kinds').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === kind)));
+  if (part === 'sup') return supplierCards();
   const all = [...(kind === 'video' ? [] : A.photos), ...(kind === 'photo' ? [] : A.videos)].filter(p => !part || p.p === part).sort((a, b) => a.t - b.t);
   list = all; drawn = 0; sections = new Map();
   $('sections').replaceChildren();
@@ -188,12 +203,17 @@ function search() {
   if (!q) { $('matches').replaceChildren(); $('qinfo').textContent = ''; return; }
   const nq = norm(q);
   const found = A.guests.filter(g => norm(g.n).includes(nq)).sort((a, b) => norm(a.n).indexOf(nq) - norm(b.n).indexOf(nq) || b.a.length - a.a.length).slice(0, 12);
-  $('qinfo').textContent = found.length ? `${found.length === 12 ? 'Top 12' : found.length} ${found.length === 1 ? 'guest matches' : 'guests match'} “${q}”` : `No guest named “${q}” yet. Try your first or last name.`;
+  const sup = SUP.filter(s => norm(s.n + ' ' + s.r).includes(nq)).slice(0, 4);
+  $('qinfo').textContent = !found.length && sup.length ? '' : found.length ? `${found.length === 12 ? 'Top 12' : found.length} ${found.length === 1 ? 'guest matches' : 'guests match'} “${q}”` : `No guest named “${q}” yet. Try your first or last name.`;
   $('matches').replaceChildren(...found.map(g => {
     const at = norm(g.n).indexOf(nq), nm = el('span', { className: 'nm' });
     nm.append(g.n.slice(0, at), el('mark', { textContent: g.n.slice(at, at + q.length) }), g.n.slice(at + q.length), el('span', { className: 'ct', textContent: `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'}` }));
     const b = el('button', { type: 'button' }, [el('span', { className: 'ini', textContent: g.n.trim()[0].toUpperCase() }), nm, el('span', { className: 'go', textContent: 'See photos ›' })]);
     b.onclick = () => showPerson(g);
+    return el('li', {}, [b]);
+  }), ...sup.map(s => {
+    const b = el('button', { type: 'button' }, [el('span', { className: 'ini', textContent: s.n[0] }), el('span', { className: 'nm' }, [s.n, el('span', { className: 'ct', textContent: `${s.r} · ${photosN(s.a.length)}` })]), el('span', { className: 'go', textContent: 'See photos ›' })]);
+    b.onclick = () => showSupplier(s);
     return el('li', {}, [b]);
   }));
 }
@@ -201,26 +221,42 @@ function showPerson(g, quiet) {
   person = g;
   $('matches').replaceChildren(); $('qinfo').textContent = '';
   $('browse').hidden = true; $('person').hidden = false;
-  $('pname').textContent = g.n; $('pcount').textContent = g.fav ? `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'} · saved on this device` : `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'} of you`;
+  $('pback').textContent = g.sup ? 'All suppliers' : 'Whole album';
+  $('pname').textContent = g.n; $('pcount').textContent = g.sup ? `${g.s.r} · ${photosN(g.a.length)}` : g.fav ? `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'} · saved on this device` : `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'} of you`;
   const arr = g.a.map(i => byId.get(i)).filter(Boolean);
   const grid = $('pgrid'); grid.replaceChildren(); let n = 0;
+  grid.className = g.sup ? '' : 'grid';
+  if (g.sup) for (const x of g.s.g) {
+    if (x.n) grid.append(el('h3', { className: 'sgroup' }, [x.n, el('small', { textContent: photosN(x.a.length) })]));
+    grid.append(el('div', { className: 'grid' }, x.a.map(i => tile(byId.get(i), arr.indexOf(byId.get(i)), arr)))); n = arr.length;
+  }
   const more = () => { const end = Math.min(arr.length, n + 90); for (; n < end; n++) grid.append(tile(arr[n], n, arr)); };
   more(); grid.onscroll = null; window.onscroll = () => { if (!$('person').hidden && n < arr.length && innerHeight + scrollY > document.body.offsetHeight - 1500) more(); };
   const box = $('pdl'); box.replaceChildren();
   const SIZE = 150, chunks = Math.ceil(arr.length / SIZE);
   for (let c = 0; c < chunks; c++) {
     const from = c * SIZE, to = Math.min(arr.length, from + SIZE);
-    const b = el('button', { type: 'button', className: c ? 'ghost' : 'primary', textContent: chunks === 1 ? (arr.length === 1 ? 'Download it with a look' : `Download all ${nf(arr.length)} with a look`) : `Download ${nf(from + 1)}–${nf(to)}` });
+    const b = el('button', { type: 'button', className: c ? 'ghost' : 'primary', textContent: chunks === 1 ? (arr.length === 1 ? 'Download it with a look' : `Download all ${nf(arr.length)}${g.sup ? ' photos' : ' with a look'}`) : `Download ${nf(from + 1)}–${nf(to)}` });
     b.onclick = () => openSheet({ ids: arr.slice(from, to).map(p => p.i), label: g.n, part: chunks > 1 ? c + 1 : 0 });
+    box.append(b);
+  }
+  if (g.sup) {
+    const b = el('button', { type: 'button', className: 'ghost', textContent: '↗ Share this page' });
+    b.onclick = async () => {
+      const url = `${location.origin}${location.pathname}#s=${g.sup}`;
+      if (navigator.share) { try { await navigator.share({ title: `${g.n} at Tommy & Jeyan's wedding`, url }); } catch (e) {} return; }
+      try { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; setTimeout(() => { b.textContent = '↗ Share this page'; }, 1800); } catch (e) {}
+    };
     box.append(b);
   }
   if (chunks > 1) box.append(el('p', { textContent: `In sets of ${SIZE}, so each download stays a manageable size. You pick a look for each set.` }));
   if (!arr.length) box.append(el('p', { textContent: 'Tap ♥ on any photo to keep it here.' }));
-  if (!quiet) { history.replaceState(null, '', g.fav ? '#fav' : '#g=' + encodeURIComponent(g.n)); scrollTo({ top: $('person').offsetTop - 10, behavior: 'smooth' }); }
+  if (!quiet) { history.replaceState(null, '', hashOf(g)); scrollTo({ top: $('person').offsetTop - 10, behavior: 'smooth' }); }
 }
 function hidePerson() {
-  person = null; $('person').hidden = true; $('browse').hidden = false; $('q').value = ''; search();
-  history.replaceState(null, '', location.pathname);
+  const sup = person && person.sup; person = null; $('person').hidden = true; $('browse').hidden = false; $('q').value = ''; search();
+  history.replaceState(null, '', location.pathname + (sup ? '#suppliers' : ''));
+  if (sup) { part = 'sup'; build(); scrollTo({ top: $('browse').offsetTop - 8 }); } else if (part !== 'sup') build();
 }
 $('q').addEventListener('input', search);
 $('qx').onclick = () => { $('q').value = ''; search(); $('q').focus(); };
@@ -231,9 +267,9 @@ const V = $('viewer');
 function openViewer(arr, i) { vlist = arr; vi = i; show(); if (!V.open) V.showModal(); }
 function show() {
   const p = vlist[vi], info = A.parts.find(x => x.k === p.p);
-  $('vpart').textContent = `${info ? info.n : 'Our day'} · ${clock(p.t)}`;
+  $('vpart').textContent = p.s ? (person && person.sup ? person.n : 'Our suppliers') : `${info ? info.n : 'Our day'} · ${clock(p.t)}`;
   $('vpos').textContent = `${nf(vi + 1)} of ${nf(vlist.length)}`;
-  const img = $('vimg'); img.alt = `Photo at ${clock(p.t)}`; img.src = thumb(p.i);
+  const img = $('vimg'); img.alt = p.s ? 'Photo from the wedding' : `Photo at ${clock(p.t)}`; img.src = thumb(p.i);
   const full = new Image(); full.onload = () => { if (vlist[vi] === p) img.src = full.src; }; full.src = big(p.i);
   [vi - 1, vi + 1].forEach(j => { if (vlist[j]) new Image().src = big(vlist[j].i); });
   const f = $('vfav'), on = favs.has(p.i); f.setAttribute('aria-pressed', String(on)); f.setAttribute('aria-label', on ? 'Remove from favourites' : 'Add to favourites'); f.textContent = on ? '♥' : '♡';
@@ -247,7 +283,7 @@ V.addEventListener('click', ev => {
   if (ev.target.closest('[data-sheet-close]')) closeSheet();
 });
 V.addEventListener('close', () => {
-  closeSheet(); history.replaceState(null, '', person ? (person.fav ? '#fav' : '#g=' + encodeURIComponent(person.n)) : location.pathname);
+  closeSheet(); history.replaceState(null, '', person ? hashOf(person) : location.pathname + (part === 'sup' ? '#suppliers' : ''));
   if (person && person.fav) showFavs();
 });
 $('vfav').onclick = () => {
@@ -283,16 +319,17 @@ async function openSheet(j) {
   const small = el('canvas'); const sc = 160 / Math.max(base.width, base.height); small.width = Math.round(base.width * sc); small.height = Math.round(base.height * sc);
   small.getContext('2d').drawImage(base, 0, 0, small.width, small.height);
   LOOKS.forEach((l, n) => {
+    if (l[1] === 'pro' && j.ids.every(i => byId.get(i).s)) return;  // supplier photos are edited already
     const cv = el('canvas', { width: small.width, height: small.height }), ctx = cv.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(small, 0, 0); applyLook(ctx, cv.width, cv.height, l, j.ids[0]);
     const wrap = el('div', {}, [cv]); if (l[7]) wrap.append(el('span', { className: 'tag', textContent: 'SUBTLE' }));
-    const b = el('button', { type: 'button', className: 'look', role: 'radio' }, [wrap, el('span', { textContent: l[0] })]);
-    b.setAttribute('aria-checked', String(n === chosen)); b.onclick = () => pick(n); box.append(b);
+    const b = el('button', { type: 'button', className: 'look', role: 'radio' }, [wrap, el('span', { textContent: !n && byId.get(j.ids[0]).s ? 'As shown' : l[0] })]);
+    b.dataset.n = n; b.setAttribute('aria-checked', String(n === chosen)); b.onclick = () => pick(n); box.append(b);
   });
   preview();
 }
-function pick(n) { chosen = n; $('looks').querySelectorAll('.look').forEach((b, i) => b.setAttribute('aria-checked', String(i === n))); label(); preview(); }
-function label() { $('sgo').textContent = chosen ? `Download with ${LOOKS[chosen][0]}` : (job && job.ids.length > 1 ? 'Download originals' : 'Download original'); }
+function pick(n) { chosen = n; $('looks').querySelectorAll('.look').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.n === n))); label(); preview(); }
+function label() { $('sgo').textContent = chosen ? `Download with ${LOOKS[chosen][0]}` : (job && job.ids.every(i => byId.get(i).s) ? (job.ids.length > 1 ? 'Download all as shown' : 'Download as shown') : job && job.ids.length > 1 ? 'Download originals' : 'Download original'); }
 function preview() {
   if (!base) return; const cv = $('spreview'); cv.width = base.width; cv.height = base.height;
   const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(base, 0, 0); applyLook(ctx, cv.width, cv.height, LOOKS[chosen], job && job.ids[0]);
@@ -314,14 +351,18 @@ $('sgo').onclick = async () => {
 };
 
 // Start
-fetch('album.json?v=2').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(data => {
-  A = data; A.videos = A.videos || [];
+const suppliers = fetch('suppliers.json?v=1').then(r => r.ok ? r.json() : { suppliers: [] }).catch(() => ({ suppliers: [] }));
+fetch('album.json?v=2').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(async data => {
+  A = data; SUP = (await suppliers).suppliers; A.videos = A.videos || [];
   for (const p of A.photos) byId.set(p.i, p);
   for (const v of A.videos) { v.v = true; byId.set(v.i, v); }
+  for (const s of SUP) { s.a = [...new Set(s.g.flatMap(x => x.a))]; s.a.forEach(i => { if (!byId.has(i)) byId.set(i, { i, s: true, t: 1e10 + i }); }); }
   chips(); build();
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === 'fav') showFavs();
   else if (h.startsWith('g=')) { const g = A.guests.find(x => x.n === h.slice(2)); if (g) showPerson(g); }
-  else if (h.startsWith('p=')) { const i = +h.slice(2), at = list.findIndex(p => p.i === i); if (at >= 0) openViewer(list, at); }
+  else if (h.startsWith('p=')) { const i = +h.slice(2), at = list.findIndex(p => p.i === i); if (at >= 0) openViewer(list, at); else if (byId.has(i)) openViewer([byId.get(i)], 0); }
+  else if (h === 'suppliers') { part = 'sup'; build(); }
+  else if (h.startsWith('s=')) { const s = SUP.find(x => x.k === h.slice(2)); if (s) showSupplier(s); }
 }).catch(() => { $('status').textContent = 'The album could not open. Check your connection and refresh.'; });
 })();
