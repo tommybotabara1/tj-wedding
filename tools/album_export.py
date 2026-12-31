@@ -55,6 +55,39 @@ def make(job):
     return aid, size
 
 
+# The Photographer look: fitted Dec 31 2026 on the 258 camera/edit pairs (photographer's edits vs raws).
+# Their edits put faces at about 61% brightness (from about 37%), clean the yellow cast out of whites,
+# and lift everything else with the faces. Per photo we store [gamma, R, G, B white-balance gains, black point];
+# the page applies them (album.js photographerLook). Supplier edits themselves get no settings: they are already edited.
+FACE_TARGET = .62
+MEDIAN_FIT = (-0.914, 1.842, 0.014)   # median brightness -> where the photographers put it, for photos without faces
+
+
+def look_settings(job):
+    import numpy as np
+    from PIL import Image
+    aid, boxes = job
+    with Image.open(OUT / 't' / f'{aid}.jpg') as im: a = np.asarray(im.convert('RGB'), dtype=np.float32) / 255
+    luma = lambda x: 0.2126 * x[..., 0] + 0.7152 * x[..., 1] + 0.0722 * x[..., 2]
+    L = luma(a); mx = a.max(-1); mn = a.min(-1)
+    m = (L > np.percentile(L, 70)) & ((mx - mn) < .18) & (mx < .98)
+    if m.sum() < 200: m = L >= np.percentile(L, 80)
+    if m.sum() < 50: g = np.ones(3)
+    else:
+        mean = a[m].mean(0); g = 1 + (mean.mean() / np.maximum(mean, 1e-3) - 1) * .75
+        if g.max() > 1.25: g = g / g.max()
+    w = np.clip(a * g, 0, 1); H, W = w.shape[:2]; vals = []
+    for x, y, bw, bh in boxes:  # face boxes: x and width are fractions of the width, y and height of the height
+        x0, y0, x1, y1 = max(0, int(x * W)), max(0, int(y * H)), min(W, int((x + bw) * W)), min(H, int((y + bh) * H))
+        if x1 - x0 > 3 and y1 - y0 > 3: vals.append(float(np.median(luma(w[y0:y1, x0:x1]))))
+    if vals: cur, target = float(np.median(vals)), FACE_TARGET
+    else: cur = float(np.median(luma(w))); target = float(np.polyval(MEDIAN_FIT, cur))
+    target = min(.9, max(.05, target))
+    gam = min(1.6, max(.35, float(np.log(target) / np.log(min(.97, max(.03, cur))))))
+    lo = float(np.percentile(luma(np.power(w, gam)), 1))
+    return aid, [round(gam, 3), *[round(float(v), 3) for v in g], round(lo, 3)]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--limit', type=int, default=0)
@@ -75,6 +108,14 @@ def main():
             sizes[aid] = size; done += 1
             if done % 250 == 0: print(f'{done:,}/{len(keep):,}  {time.time() - t0:.0f}s', flush=True)
     photos = [{'i': r[0], 'p': part_of(r[3]), 't': r[3], 'w': sizes[r[0]][0], 'h': sizes[r[0]][1]} for r in keep]
+    faces = {}
+    for asset, x, y, bw, bh in c.execute('select asset,x,y,w,h from faces'): faces.setdefault(asset, []).append((x, y, bw, bh))
+    jobs = [(p['i'], faces.get(p['i'], [])) for p in photos if p['i'] not in pairs]
+    with ProcessPoolExecutor(a.workers) as ex:
+        looks = dict(ex.map(look_settings, jobs, chunksize=16))
+    for p in photos:
+        if p['i'] in looks: p['k'] = looks[p['i']]
+    print(f'Photographer look settings for {len(looks):,} photos', flush=True)
     shown = {p['i'] for p in photos}
     people = {}
     for pid, name, asset in c.execute("select p.id,p.name,f.asset from faces f join people p on p.id=f.person "

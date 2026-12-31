@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="album.css?v=1" />
+<link rel="stylesheet" href="album.css?v=2" />
 </head>
 <body>
 <header class="top">
@@ -81,9 +81,12 @@
     <button class="nav next" type="button" data-go="1" aria-label="Next photo">›</button>
   </div>
   <div class="vbar">
+    <button id="vfav" class="favbtn" type="button" aria-pressed="false" aria-label="Add to favourites">♡</button>
     <button id="vshare" class="ghost" type="button">↗ Share</button>
     <button id="vdl" class="light" type="button">↓ Download</button>
   </div>
+
+  <p class="toast" id="toast" role="status" hidden></p>
 
   <div class="sheet" id="sheet" hidden>
     <div class="grab" aria-hidden="true"></div>
@@ -96,6 +99,6 @@
   </div>
 </dialog>
 
-<script src="album.js?v=1" defer></script>
+<script src="album.js?v=2" defer></script>
 </body>
 </html>
