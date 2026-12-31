@@ -146,3 +146,6 @@ main{max-width:1100px;margin:0 auto;padding:14px 14px 30px}
 .sgroup{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:18px 2px 8px;font:600 22px/1.15 var(--serif);color:var(--ivory)}
 .sgroup small{font:400 12px var(--sans);color:var(--rose-light)}
 @media (prefers-reduced-motion:reduce){.scard img{transition:none}}
+
+/* iPhone: photos are ready, one more tap opens Save to Photos */
+#sgo.ready{background:var(--gold);color:var(--plum);box-shadow:0 0 0 3px rgba(216,188,130,.45),0 0 26px rgba(255,178,77,.35)}

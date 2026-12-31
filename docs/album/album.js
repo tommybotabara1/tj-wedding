@@ -79,15 +79,21 @@ async function photoBlob(id, look) {
   if (!look || look.length < 3) { const r = await fetch(big(id)); if (!r.ok) throw new Error('Could not load the photo'); return r.blob(); }
   return toBlob(await rendered(id, look));
 }
+// Saving. Guests (many of them older) should get photos straight into their phone's gallery, never a zip:
+//  iPhone/iPad: the share menu's "Save Image(s)" puts them in Photos. Safari only opens it right after a tap, so
+//               photos are made first, then one tap per set of SET_IOS opens it.
+//  Android: each photo downloads on its own; Downloads shows up in Gallery and Google Photos.
+//  Computers: one photo downloads as is; many come as one zip.
 const TOUCH = matchMedia('(pointer:coarse)').matches;
-async function save(blob, name) {
-  const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
-  if (TOUCH && navigator.canShare && blob.size < 60e6 && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const SHARE_FILES = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'image/jpeg' })], 'x.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; } })();
+const TO_PHOTOS = IOS && SHARE_FILES, PHONE = TOUCH || IOS;
+const SET_IOS = 20;
+function download(blob, name) {
   const url = URL.createObjectURL(blob), a = el('a', { href: url, download: name });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
+const wait = ms => new Promise(ok => setTimeout(ok, ms));
 
 // Zip (stored, no compression: JPEGs don't shrink) for Download all.
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -311,7 +317,7 @@ async function openSheet(j) {
   if (!V.open) { vlist = j.ids.map(i => byId.get(i)); vi = 0; show(); V.showModal(); }
   const many = j.ids.length > 1;
   $('stitle').textContent = many ? `Download ${nf(j.ids.length)} photos` : 'Download this photo';
-  $('snote').textContent = many ? 'One zip file. The look you pick goes on every photo. Looks are made on your device, so a big set takes a minute.' : 'Looks are made on your device. Your download is the full-size photo.';
+  $('snote').textContent = saveNote(j.ids.length);
   $('sheet').hidden = false; $('sgo').disabled = false; label();
   const box = $('looks'); box.replaceChildren();
   base = null;
@@ -328,26 +334,59 @@ async function openSheet(j) {
   });
   preview();
 }
-function pick(n) { chosen = n; $('looks').querySelectorAll('.look').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.n === n))); label(); preview(); }
+function pick(n) { if (ready) { ready = null; $('sgo').classList.remove('ready'); $('sgo').disabled = false; } chosen = n; $('looks').querySelectorAll('.look').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.n === n))); label(); preview(); }
 function label() { $('sgo').textContent = chosen ? `Download with ${LOOKS[chosen][0]}` : (job && job.ids.every(i => byId.get(i).s) ? (job.ids.length > 1 ? 'Download all as shown' : 'Download as shown') : job && job.ids.length > 1 ? 'Download originals' : 'Download original'); }
 function preview() {
   if (!base) return; const cv = $('spreview'); cv.width = base.width; cv.height = base.height;
   const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(base, 0, 0); applyLook(ctx, cv.width, cv.height, LOOKS[chosen], job && job.ids[0]);
 }
-function closeSheet() { $('sheet').hidden = true; job = null; }
+function closeSheet() { $('sheet').hidden = true; job = null; ready = null; $('sgo').classList.remove('ready'); }
+function saveNote(n) {
+  if (TO_PHOTOS) return n > 1 ? `They go straight to your Photos. Your phone will ask: tap “Save ${n > SET_IOS ? SET_IOS + ' Images' : n + ' Images'}”${n > SET_IOS ? `, then do it again for the next ${SET_IOS}` : ''}.` : 'It goes straight to your Photos. Your phone will ask: tap “Save Image”.';
+  if (PHONE) return n > 1 ? 'They save to your phone one by one and show up in your Gallery or Google Photos. If your phone asks to allow several downloads, tap Allow.' : 'It saves to your phone and shows up in your Gallery or Google Photos.';
+  return n > 1 ? 'One zip file. The look you pick goes on every photo. A big set takes a minute.' : 'Your download is the full-size photo.';
+}
+let ready = null;  // iPhone: photos made and waiting for the tap that opens Save to Photos
+function done(b) { ready = null; b.textContent = 'Saved ✓'; b.disabled = false; setTimeout(() => { if (!ready) label(); }, 2500); }
+async function shareReady(b) {
+  const { files, rest, look, total } = ready;
+  try { await navigator.share({ files }); }
+  catch (e) { if (e.name === 'AbortError') { b.textContent = `Save ${files.length === 1 ? 'to Photos' : files.length + ' to Photos'}`; return; } throw e; }
+  if (!rest.length) return done(b);
+  await prepareIOS(b, rest, look, total);
+}
+async function prepareIOS(b, ids, look, total) {
+  const set = ids.slice(0, SET_IOS), from = total - ids.length;
+  const files = [];
+  for (let n = 0; n < set.length; n++) {
+    b.textContent = total > 1 ? `Getting photo ${from + n + 1} of ${total}…` : 'Getting your photo…';
+    files.push(new File([await photoBlob(set[n], look)], fileName(set[n], look), { type: 'image/jpeg' }));
+  }
+  ready = { files, rest: ids.slice(SET_IOS), look, total };
+  b.disabled = false;
+  b.textContent = total > 1 ? `Save photos ${from + 1}–${from + set.length} to Photos` : 'Save to Photos';
+  b.classList.add('ready');
+}
 $('sgo').onclick = async () => {
-  if (!job) return; const b = $('sgo'), look = LOOKS[chosen], ids = job.ids; b.disabled = true;
+  const b = $('sgo');
+  if (ready) { b.classList.remove('ready'); b.disabled = true; try { await shareReady(b); } catch (e) { ready = null; b.textContent = 'Something went wrong. Tap to try again.'; b.disabled = false; } return; }
+  if (!job) return; const look = LOOKS[chosen], ids = job.ids; b.disabled = true;
   try {
-    if (ids.length === 1) { b.textContent = 'Preparing…'; await save(await photoBlob(ids[0], look), fileName(ids[0], look)); }
-    else {
+    if (TO_PHOTOS) return await prepareIOS(b, ids, look, ids.length);
+    if (PHONE || ids.length === 1) {
+      for (let n = 0; n < ids.length; n++) {
+        b.textContent = ids.length > 1 ? `Saving ${n + 1} of ${ids.length}…` : 'Saving…';
+        download(await photoBlob(ids[n], look), fileName(ids[n], look));
+        if (ids.length > 1) await wait(700);  // a short gap so the phone keeps every download
+      }
+    } else {
       const files = [];
       for (let n = 0; n < ids.length; n++) { b.textContent = `Preparing ${n + 1} of ${ids.length}…`; files.push({ name: fileName(ids[n], look), data: new Uint8Array(await (await photoBlob(ids[n], look)).arrayBuffer()) }); }
       const who = (job.label || 'Album').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-');
-      await save(zip(files), `Tommy-and-Jeyan-${who}${job.part ? '-' + job.part : ''}.zip`);
+      download(zip(files), `Tommy-and-Jeyan-${who}${job.part ? '-' + job.part : ''}.zip`);
     }
-    b.textContent = 'Saved ✓'; setTimeout(label, 2000);
-  } catch (e) { b.textContent = 'Something went wrong. Tap to try again.'; }
-  b.disabled = false;
+    done(b);
+  } catch (e) { ready = null; b.textContent = 'Something went wrong. Tap to try again.'; b.disabled = false; }
 };
 
 // Start
