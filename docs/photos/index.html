@@ -511,8 +511,7 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
   .grid .ph{ border-radius:10px; }
 }
 
-.btn.album{ margin-top:22px; }
-.album-note{ margin:8px auto 22px; max-width:34ch; color:var(--soft); font-size:13px; }
+.btn.album{ margin-top:18px; }
 @media (prefers-reduced-motion:reduce){
   .btn, .sendbig, .sendbig .go{ transition:none; }
   .btn:hover, .sendbig:hover, .sendbig:active .go{ transform:none; }
@@ -531,10 +530,6 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
     <p class="kicker">through your eyes</p>
     <h1>Our day, the way you saw it</h1>
     <p class="lede">The photos and videos you sent us so far, with more still coming in. Thank you for catching so much of it.</p>
-
-    <!-- The photographers' full album lives on its own page (docs/album, media on album.tomyjeyan.com). -->
-    <a class="btn album" href="/album/">Our Official Wedding Album</a>
-    <p class="album-note">Every photo from our photographers. Find the ones you're in.</p>
 
     <noscript><p class="soon">This page needs JavaScript turned on to show the photos.</p></noscript>
 
@@ -678,8 +673,17 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
       <ol class="board" id="board" aria-labelledby="cards-h"></ol>
     </section>
 
+    <!-- The photographers' full album lives on its own page (docs/album, media on album.tomyjeyan.com).
+         Kept low on purpose: guests' own photos first, the official album after (Tommy, Dec 31). -->
+    <section class="card block" id="official" aria-labelledby="official-h">
+      <p class="tag">From our photographers</p>
+      <h2 id="official-h">Our Official Wedding Album</h2>
+      <p class="sub">Every photo from our photographers. Find the ones you're in, pick a look, and keep them.</p>
+      <a class="btn album" href="/album/">Open the official album</a>
+    </section>
+
     <section class="card block" id="all" aria-labelledby="all-h">
-      <p class="tag">The full album</p>
+      <p class="tag">Everything you sent</p>
       <h2 id="all-h">All photos and videos</h2>
       <div class="seg" role="group" aria-label="Show">
         <button type="button" data-kind="" aria-pressed="true">All <span id="n-all"></span></button>
