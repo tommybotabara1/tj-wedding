@@ -1,0 +1,14 @@
+# tomyjeyan.com/album media: the web copies made by tools/album_export.py, served as static assets.
+# No script, just files. The page itself lives on GitHub Pages (docs/album/).
+# Deploy from this folder: npx wrangler deploy   (after py tools/album_export.py)
+# Free plan limits: 20,000 files a version, 25 MiB a file. Videos bigger than that need R2 instead.
+name = "tj-album"
+compatibility_date = "2026-09-01"
+workers_dev = false
+routes = [
+  { pattern = "album.tomyjeyan.com", custom_domain = true }
+]
+
+[assets]
+directory = "../../.tmp/album/media"
+not_found_handling = "none"

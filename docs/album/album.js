@@ -1,0 +1,279 @@
+// tomyjeyan.com/album: the wedding album. Data: album.json (tools/album_export.py). Media: <html data-media>.
+(() => {
+'use strict';
+const LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);  // laptop test: media from the export folder on :8812
+const MEDIA = LOCAL ? `http://${location.hostname}:8812` : document.documentElement.dataset.media.replace(/\/$/, '');
+const $ = id => document.getElementById(id);
+const el = (tag, props, kids) => { const n = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(k => n.append(k)); return n; };
+const big = i => `${MEDIA}/p/${i}.jpg`, thumb = i => `${MEDIA}/t/${i}.jpg`;
+const nf = n => n.toLocaleString('en-US');
+const clock = t => new Date(t * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+const startLabel = s => { const [h, m] = s.split(':').map(Number); return h === 0 ? 'Morning' : `${(h % 12) || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+
+// Looks. The studio's looks: [name, tint, brightness, contrast, saturate, glow, soft-light tint]. Photographer looks run at half strength.
+const STUDIO = [
+  ['Warm', '#ffbf7f', 1.045, 1.025, .97, 0, .17],
+  ['Champagne glow', '#f2ca92', 1.085, .965, .94, .095, .16],
+  ['Blush romance', '#f4a2b5', 1.07, .97, .91, .085, .19],
+  ['Soft sage', '#c1d4af', 1.075, .98, .80, .06, .16],
+  ['Silver mist', '#ffffff', 1.04, 1.045, 0, .085, .05],
+  ['Honey film', '#e8ac64', 1.035, 1.075, .89, .075, .23],
+  ['Pearl light', '#e5edf8', 1.115, .94, .84, .115, .11]];
+const SUPPLIER = [['Photographer', '#ffbf7f', 1.3, .97, .96, .04, .095], ['Photographer soft', '#ffbf7f', 1.15, .985, .97, .03, .07], ['Photographer film', '#c1d4af', 1, .875, .9, 0, .062]];
+const half = l => [l[0], l[1], 1 + (l[2] - 1) / 2, 1 + (l[3] - 1) / 2, 1 + (l[4] - 1) / 2, l[5] / 2, l[6] / 2, true];
+const LOOKS = [['Original'], ...STUDIO, ...SUPPLIER.map(half)];
+
+function applyLook(ctx, w, h, look) {
+  if (!look || look.length < 3) return;
+  const [, tint, b, c, s, glow, soft] = look;
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  const lut = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) { const x = Math.min(255, v * b); lut[v] = x * c + 127.5 * (1 - c); }
+  const a = .213, g = .715, k = .072;
+  const m = [a + (1 - a) * s, g - g * s, k - k * s, a - a * s, g + (1 - g) * s, k - k * s, a - a * s, g - g * s, k + (1 - k) * s];
+  for (let p = 0; p < d.length; p += 4) {
+    const r = lut[d[p]], gg = lut[d[p + 1]], bb = lut[d[p + 2]];
+    d[p] = m[0] * r + m[1] * gg + m[2] * bb; d[p + 1] = m[3] * r + m[4] * gg + m[5] * bb; d[p + 2] = m[6] * r + m[7] * gg + m[8] * bb;
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.save();
+  if (soft) { ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = soft; ctx.fillStyle = tint; ctx.fillRect(0, 0, w, h); }
+  if (glow) {
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = glow;
+    ctx.setTransform(w, 0, 0, h, 0, 0);
+    const gr = ctx.createRadialGradient(.5, .4, 0, .5, .4, .78);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(.35, tint); gr.addColorStop(.75, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, 1, 1);
+  }
+  ctx.restore();
+}
+const loadImg = src => new Promise((ok, bad) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => bad(new Error('Could not load the photo')); i.src = src; });
+async function rendered(id, look, max) {
+  const im = await loadImg(big(id));
+  const sc = max ? Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)) : 1;
+  const cv = el('canvas', { width: Math.round(im.naturalWidth * sc), height: Math.round(im.naturalHeight * sc) });
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(im, 0, 0, cv.width, cv.height); applyLook(ctx, cv.width, cv.height, look);
+  return cv;
+}
+const toBlob = cv => new Promise(ok => cv.toBlob(ok, 'image/jpeg', .92));
+const fileName = (id, look) => `Tommy-and-Jeyan-${id}${look && look.length > 2 ? '-' + look[0].replace(/\s+/g, '-') : ''}.jpg`;
+async function photoBlob(id, look) {
+  if (!look || look.length < 3) { const r = await fetch(big(id)); if (!r.ok) throw new Error('Could not load the photo'); return r.blob(); }
+  return toBlob(await rendered(id, look));
+}
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+async function save(blob, name) {
+  const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+  if (TOUCH && navigator.canShare && blob.size < 60e6 && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob), a = el('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// Zip (stored, no compression: JPEGs don't shrink) for Download all.
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(8, 0, true);
+    h.setUint32(14, crc, true); h.setUint32(18, n, true); h.setUint32(22, n, true); h.setUint16(26, name.length, true);
+    parts.push(h.buffer, name, f.data);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true);
+    c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    cen.push(c.buffer, name); off += 30 + name.length + n;
+  }
+  const size = cen.reduce((s, x) => s + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e.buffer], { type: 'application/zip' });
+}
+
+// State
+let A, byId = new Map(), part = '', kind = 'all', list = [], drawn = 0, sections = new Map();
+let person = null, vlist = [], vi = 0;
+
+function tile(p, i, arr) {
+  const b = el('button', { type: 'button', className: 'tile' });
+  b.setAttribute('aria-label', `${p.v ? 'Video' : 'Photo'} at ${clock(p.t)}`);
+  const im = el('img', { alt: '', loading: 'lazy', decoding: 'async', width: 160, height: 160 });
+  im.onload = () => im.classList.add('in'); im.src = p.v ? `${MEDIA}/v/${p.i}.jpg` : thumb(p.i);
+  b.append(im);
+  if (p.v) b.append(el('span', { className: 'play' }, [el('span', { textContent: '▶' })]), el('span', { className: 'len', textContent: p.len || '' }));
+  b.onclick = () => openViewer(arr, i);
+  return b;
+}
+
+function chips() {
+  const counts = {}; for (const p of A.photos) counts[p.p] = (counts[p.p] || 0) + 1;
+  const mk = (k, label, n) => { const b = el('button', { type: 'button' }); b.dataset.k = k; b.append(label); if (n) b.append(el('small', { textContent: nf(n) })); b.setAttribute('aria-pressed', String(k === part)); return b; };
+  $('parts').replaceChildren(mk('', 'Whole day', A.photos.length), ...A.parts.filter(x => counts[x.k]).map(x => mk(x.k, x.n, 0)));
+  $('parts').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; part = b.dataset.k; build(); scrollTo({ top: $('browse').offsetTop - 8, behavior: 'smooth' }); };
+  if (A.videos.length) {
+    $('kinds').hidden = false;
+    const k = (v, t) => { const b = el('button', { type: 'button', textContent: t }); b.dataset.v = v; b.setAttribute('aria-pressed', String(v === kind)); return b; };
+    $('kinds').replaceChildren(k('all', `All · ${nf(A.photos.length + A.videos.length)}`), k('photo', 'Photos'), k('video', 'Videos'));
+    $('kinds').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; kind = b.dataset.v; build(); };
+  }
+}
+
+function build() {
+  $('parts').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === part)));
+  $('kinds').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === kind)));
+  const all = [...(kind === 'video' ? [] : A.photos), ...(kind === 'photo' ? [] : A.videos)].filter(p => !part || p.p === part).sort((a, b) => a.t - b.t);
+  list = all; drawn = 0; sections = new Map();
+  $('sections').replaceChildren();
+  $('status').textContent = all.length ? '' : 'Nothing here yet.';
+  draw();
+}
+function draw() {
+  const end = Math.min(list.length, drawn + 90);
+  for (; drawn < end; drawn++) {
+    const p = list[drawn];
+    let s = sections.get(p.p);
+    if (!s) {
+      const info = A.parts.find(x => x.k === p.p) || { n: 'More from the day', s: '' };
+      const n = list.filter(x => x.p === p.p).length;
+      const g = el('div', { className: 'grid' });
+      const h = el('h2', {}, [info.n, el('small', { textContent: `${info.s ? startLabel(info.s) + ' · ' : ''}${nf(n)} ${A.videos.length ? (n === 1 ? 'item' : 'items') : (n === 1 ? 'photo' : 'photos')}` })]);
+      $('sections').append(el('section', { className: 'sec' }, [h, g]));
+      s = g; sections.set(p.p, g);
+    }
+    s.append(tile(p, drawn, list));
+  }
+}
+new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && list && drawn < list.length) draw(); }, { rootMargin: '1200px 0px' }).observe($('more'));
+
+// Find your photos
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function search() {
+  const q = $('q').value.trim(); $('qx').hidden = !q;
+  if (!q) { $('matches').replaceChildren(); $('qinfo').textContent = ''; return; }
+  const nq = norm(q);
+  const found = A.guests.filter(g => norm(g.n).includes(nq)).sort((a, b) => norm(a.n).indexOf(nq) - norm(b.n).indexOf(nq) || b.a.length - a.a.length).slice(0, 12);
+  $('qinfo').textContent = found.length ? `${found.length === 12 ? 'Top 12' : found.length} ${found.length === 1 ? 'guest matches' : 'guests match'} “${q}”` : `No guest named “${q}” yet. Try your first or last name.`;
+  $('matches').replaceChildren(...found.map(g => {
+    const at = norm(g.n).indexOf(nq), nm = el('span', { className: 'nm' });
+    nm.append(g.n.slice(0, at), el('mark', { textContent: g.n.slice(at, at + q.length) }), g.n.slice(at + q.length), el('span', { className: 'ct', textContent: `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'}` }));
+    const b = el('button', { type: 'button' }, [el('span', { className: 'ini', textContent: g.n.trim()[0].toUpperCase() }), nm, el('span', { className: 'go', textContent: 'See photos ›' })]);
+    b.onclick = () => showPerson(g);
+    return el('li', {}, [b]);
+  }));
+}
+function showPerson(g, quiet) {
+  person = g;
+  $('matches').replaceChildren(); $('qinfo').textContent = '';
+  $('browse').hidden = true; $('person').hidden = false;
+  $('pname').textContent = g.n; $('pcount').textContent = `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'} of you`;
+  const arr = g.a.map(i => byId.get(i)).filter(Boolean);
+  const grid = $('pgrid'); grid.replaceChildren(); let n = 0;
+  const more = () => { const end = Math.min(arr.length, n + 90); for (; n < end; n++) grid.append(tile(arr[n], n, arr)); };
+  more(); grid.onscroll = null; window.onscroll = () => { if (!$('person').hidden && n < arr.length && innerHeight + scrollY > document.body.offsetHeight - 1500) more(); };
+  const box = $('pdl'); box.replaceChildren();
+  const SIZE = 150, chunks = Math.ceil(arr.length / SIZE);
+  for (let c = 0; c < chunks; c++) {
+    const from = c * SIZE, to = Math.min(arr.length, from + SIZE);
+    const b = el('button', { type: 'button', className: c ? 'ghost' : 'primary', textContent: chunks === 1 ? `Download all ${nf(arr.length)}` : `Download ${nf(from + 1)}–${nf(to)}` });
+    b.onclick = () => openSheet({ ids: arr.slice(from, to).map(p => p.i), label: g.n, part: chunks > 1 ? c + 1 : 0 });
+    box.append(b);
+  }
+  if (chunks > 1) box.append(el('p', { textContent: `In sets of ${SIZE}, so each download stays a manageable size.` }));
+  if (!quiet) { history.replaceState(null, '', '#g=' + encodeURIComponent(g.n)); scrollTo({ top: $('person').offsetTop - 10, behavior: 'smooth' }); }
+}
+function hidePerson() {
+  person = null; $('person').hidden = true; $('browse').hidden = false; $('q').value = ''; search();
+  history.replaceState(null, '', location.pathname);
+}
+$('q').addEventListener('input', search);
+$('qx').onclick = () => { $('q').value = ''; search(); $('q').focus(); };
+$('pback').onclick = hidePerson;
+
+// Viewer
+const V = $('viewer');
+function openViewer(arr, i) { vlist = arr; vi = i; show(); if (!V.open) V.showModal(); }
+function show() {
+  const p = vlist[vi], info = A.parts.find(x => x.k === p.p);
+  $('vpart').textContent = `${info ? info.n : 'Our day'} · ${clock(p.t)}`;
+  $('vpos').textContent = `${nf(vi + 1)} of ${nf(vlist.length)}`;
+  const img = $('vimg'); img.alt = `Photo at ${clock(p.t)}`; img.src = thumb(p.i);
+  const full = new Image(); full.onload = () => { if (vlist[vi] === p) img.src = full.src; }; full.src = big(p.i);
+  [vi - 1, vi + 1].forEach(j => { if (vlist[j]) new Image().src = big(vlist[j].i); });
+  V.querySelector('.prev').hidden = vi === 0; V.querySelector('.next').hidden = vi === vlist.length - 1;
+  history.replaceState(null, '', '#p=' + p.i);
+}
+const step = d => { const j = vi + d; if (j >= 0 && j < vlist.length) { vi = j; show(); } };
+V.addEventListener('click', ev => {
+  const g = ev.target.closest('[data-go]'); if (g) step(+g.dataset.go);
+  if (ev.target.closest('[data-close]')) V.close();
+  if (ev.target.closest('[data-sheet-close]')) closeSheet();
+});
+V.addEventListener('close', () => { closeSheet(); history.replaceState(null, '', person ? '#g=' + encodeURIComponent(person.n) : location.pathname); });
+V.addEventListener('keydown', ev => { if (!$('sheet').hidden) { if (ev.key === 'Escape') { ev.preventDefault(); closeSheet(); } return; } if (ev.key === 'ArrowLeft') step(-1); if (ev.key === 'ArrowRight') step(1); });
+let x0 = null;
+$('stage').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+$('stage').addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); });
+$('vshare').onclick = async () => {
+  const url = `${location.origin}${location.pathname}#p=${vlist[vi].i}`;
+  if (navigator.share) { try { await navigator.share({ title: 'Tommy & Jeyan', url }); } catch (e) {} return; }
+  try { await navigator.clipboard.writeText(url); $('vshare').textContent = 'Link copied'; setTimeout(() => { $('vshare').textContent = '↗ Share'; }, 1800); } catch (e) {}
+};
+$('vdl').onclick = () => openSheet({ ids: [vlist[vi].i] });
+
+// Download sheet with looks
+let job = null, chosen = 0, base = null;
+async function openSheet(j) {
+  job = j; chosen = 0;
+  if (!V.open) { vlist = j.ids.map(i => byId.get(i)); vi = 0; show(); V.showModal(); }
+  const many = j.ids.length > 1;
+  $('stitle').textContent = many ? `Download ${nf(j.ids.length)} photos` : 'Download this photo';
+  $('snote').textContent = many ? 'One zip file. The look you pick goes on every photo. Looks are made on your device, so a big set takes a minute.' : 'Looks are made on your device. Your download is the full-size photo.';
+  $('sheet').hidden = false; $('sgo').disabled = false; label();
+  const box = $('looks'); box.replaceChildren();
+  base = null;
+  try { base = await rendered(j.ids[0], null, 900); } catch (e) { $('snote').textContent = 'This photo could not load. Check your connection and try again.'; return; }
+  const small = el('canvas'); const sc = 160 / Math.max(base.width, base.height); small.width = Math.round(base.width * sc); small.height = Math.round(base.height * sc);
+  small.getContext('2d').drawImage(base, 0, 0, small.width, small.height);
+  LOOKS.forEach((l, n) => {
+    const cv = el('canvas', { width: small.width, height: small.height }), ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(small, 0, 0); applyLook(ctx, cv.width, cv.height, l);
+    const wrap = el('div', {}, [cv]); if (l[7]) wrap.append(el('span', { className: 'tag', textContent: 'SUBTLE' }));
+    const b = el('button', { type: 'button', className: 'look', role: 'radio' }, [wrap, el('span', { textContent: l[0] })]);
+    b.setAttribute('aria-checked', String(n === chosen)); b.onclick = () => pick(n); box.append(b);
+  });
+  preview();
+}
+function pick(n) { chosen = n; $('looks').querySelectorAll('.look').forEach((b, i) => b.setAttribute('aria-checked', String(i === n))); label(); preview(); }
+function label() { $('sgo').textContent = chosen ? `Download with ${LOOKS[chosen][0]}` : (job && job.ids.length > 1 ? 'Download originals' : 'Download original'); }
+function preview() {
+  if (!base) return; const cv = $('spreview'); cv.width = base.width; cv.height = base.height;
+  const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(base, 0, 0); applyLook(ctx, cv.width, cv.height, LOOKS[chosen]);
+}
+function closeSheet() { $('sheet').hidden = true; job = null; }
+$('sgo').onclick = async () => {
+  if (!job) return; const b = $('sgo'), look = LOOKS[chosen], ids = job.ids; b.disabled = true;
+  try {
+    if (ids.length === 1) { b.textContent = 'Preparing…'; await save(await photoBlob(ids[0], look), fileName(ids[0], look)); }
+    else {
+      const files = [];
+      for (let n = 0; n < ids.length; n++) { b.textContent = `Preparing ${n + 1} of ${ids.length}…`; files.push({ name: fileName(ids[n], look), data: new Uint8Array(await (await photoBlob(ids[n], look)).arrayBuffer()) }); }
+      const who = (job.label || 'Album').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-');
+      await save(zip(files), `Tommy-and-Jeyan-${who}${job.part ? '-' + job.part : ''}.zip`);
+    }
+    b.textContent = 'Saved ✓'; setTimeout(label, 2000);
+  } catch (e) { b.textContent = 'Something went wrong. Tap to try again.'; }
+  b.disabled = false;
+};
+
+// Start
+fetch('album.json?v=1').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(data => {
+  A = data; A.videos = A.videos || [];
+  for (const p of A.photos) byId.set(p.i, p);
+  for (const v of A.videos) { v.v = true; byId.set(v.i, v); }
+  chips(); build();
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('g=')) { const g = A.guests.find(x => x.n === h.slice(2)); if (g) showPerson(g); }
+  else if (h.startsWith('p=')) { const i = +h.slice(2), at = list.findIndex(p => p.i === i); if (at >= 0) openViewer(list, at); }
+}).catch(() => { $('status').textContent = 'The album could not open. Check your connection and refresh.'; });
+})();

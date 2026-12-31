@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" data-media="https://album.tomyjeyan.com">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Our wedding album · Tommy &amp; Jeyan</title>
+<meta name="description" content="Every photo from Tommy &amp; Jeyan's wedding on December 27, 2026. Find the ones you're in and download them." />
+<!-- The album: web copies of the studio library (tools/album_export.py), served from data-media above.
+     album.json here lists the photos, parts of the day and the Find your photos names. -->
+<link rel="canonical" href="https://tomyjeyan.com/album/" />
+<meta name="robots" content="noindex" />
+<meta property="og:site_name" content="Tommy &amp; Jeyan · #SoaringWithTJ" />
+<meta property="og:title" content="Our wedding album · Tommy &amp; Jeyan" />
+<meta property="og:description" content="Every photo from our day. Find the ones you're in and download them." />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="en_PH" />
+<meta property="og:url" content="https://tomyjeyan.com/album/" />
+<meta property="og:image" content="https://tomyjeyan.com/images/og-image.jpg?v=3" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Tommy and Jeyan hand in hand beneath a canopy of glowing lanterns." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#090706" />
+<link rel="icon" href="icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="album.css?v=1" />
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="logo.webp" width="120" height="110" alt="Tommy and Jeyan's TJ monogram" />
+  <p class="date">December 27, 2026</p>
+  <h1>Our wedding album</h1>
+  <p class="lede">Every photo from our day. Find the ones you're in, pick a look, and keep them.</p>
+</header>
+
+<main>
+  <div class="find" role="search">
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <span class="sr">Find your photos</span>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Find your photos: type your name" aria-controls="matches" />
+      <button id="qx" class="qx" type="button" hidden aria-label="Clear">✕</button>
+    </label>
+    <p id="qinfo" class="qinfo" aria-live="polite"></p>
+    <ul id="matches" class="matches"></ul>
+  </div>
+
+  <section id="person" class="person" hidden aria-labelledby="pname">
+    <div class="phead">
+      <div><h2 id="pname"></h2><p id="pcount"></p></div>
+      <button id="pback" class="ghost" type="button">Whole album</button>
+    </div>
+    <div id="pdl" class="pdl"></div>
+    <div id="pgrid" class="grid"></div>
+  </section>
+
+  <div id="browse">
+    <nav class="chips parts" id="parts" aria-label="Part of the day"></nav>
+    <div class="chips kinds" id="kinds" aria-label="Photos or videos" hidden></div>
+    <div id="sections"></div>
+    <div id="more" class="more" aria-hidden="true"></div>
+  </div>
+  <p id="status" class="status" role="status">Opening the album…</p>
+</main>
+
+<footer class="foot">
+  <a href="/">tomyjeyan.com</a> · <a href="/photos/">Guest photos</a> · #SoaringWithTJ
+</footer>
+
+<dialog id="viewer" class="viewer" aria-label="Photo">
+  <div class="vtop">
+    <button class="vclose" type="button" data-close aria-label="Close">✕</button>
+    <p class="vtitle"><strong id="vpart"></strong><span id="vpos"></span></p>
+    <span class="vsp"></span>
+  </div>
+  <div class="stage" id="stage">
+    <img id="vimg" alt="" />
+    <button class="nav prev" type="button" data-go="-1" aria-label="Previous photo">‹</button>
+    <button class="nav next" type="button" data-go="1" aria-label="Next photo">›</button>
+  </div>
+  <div class="vbar">
+    <button id="vshare" class="ghost" type="button">↗ Share</button>
+    <button id="vdl" class="light" type="button">↓ Download</button>
+  </div>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="grab" aria-hidden="true"></div>
+    <div class="shead"><h3 id="stitle">Download this photo</h3><button class="sx" type="button" data-sheet-close aria-label="Close">✕</button></div>
+    <canvas id="spreview" class="spreview" role="img" aria-label="Preview with the chosen look"></canvas>
+    <p class="kicker">Pick a look</p>
+    <div class="looks" id="looks" role="radiogroup" aria-label="Look"></div>
+    <button id="sgo" class="primary" type="button">Download</button>
+    <p class="snote" id="snote">Looks are made on your phone. Your download is the full-size photo.</p>
+  </div>
+</dialog>
+
+<script src="album.js?v=1" defer></script>
+</body>
+</html>
