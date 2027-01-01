@@ -1870,7 +1870,7 @@ html.android #next-lans .lantern.far{ animation:none !important; }
 a.btn, a.btn:hover, a.map-pin, a.menu-link, a.ctrl-pill{ text-decoration:none; }
 #day a.film-btn{ margin-bottom:26px; }
 </style>
-<link rel="stylesheet" href="keepsake/keepsake.css?v=1" />
+<link rel="stylesheet" href="keepsake/keepsake.css?v=2" />
 <script>
 /* A dropped image request used to be permanent. Every <img> on the page carried
    an inline onerror that added a "photo to follow" placeholder and then REMOVED
@@ -3285,8 +3285,8 @@ function imgFail(img, wrapSel) {
     <div class="menu-grid">
       <a class="menu-link primary wide" href="photos/"><svg aria-hidden="true"><use href="#ic-camera"/></svg> <span>Guest Photos &amp; Games<small>Photos, votes and lantern winners</small></span></a>
       <button class="menu-link" type="button" data-go="p-film"><svg aria-hidden="true"><use href="#ic-play"/></svg> <span>Our Films<small>Seven to watch</small></span></button>
-      <button class="menu-link" type="button" data-go="p-wall"><svg aria-hidden="true"><use href="#ic-wall"/></svg> <span>The Big Screen<small>Swipe the show</small></span></button>
-      <button class="menu-link" type="button" data-go="p-song"><svg aria-hidden="true"><use href="#ic-note"/></svg> <span>EL YOU<small>Listen and sing</small></span></button>
+      <button class="menu-link" type="button" data-go="p-wall"><svg aria-hidden="true"><use href="#ic-wall"/></svg> <span>The Big Screen<small>Run our LED show</small></span></button>
+      <button class="menu-link" type="button" data-go="p-song"><svg aria-hidden="true"><use href="#ic-note"/></svg> <span>EL YOU<small>Every version of our song</small></span></button>
       <button class="menu-link" type="button" data-go="p-program"><svg aria-hidden="true"><use href="#ic-prog"/></svg> <span>The Program<small>The evening</small></span></button>
       <a class="menu-link" href="seat/"><svg aria-hidden="true"><use href="#ic-seat"/></svg> <span>Find Your Seat<small>Your table</small></span></a>
       <button class="menu-link" type="button" data-go="p-entourage"><svg aria-hidden="true"><use href="#ic-users"/></svg> <span>Entourage<small>The wedding party</small></span></button>
@@ -3316,6 +3316,27 @@ function imgFail(img, wrapSel) {
 <dialog class="wall" id="p-wall" aria-label="The Big Screen">
   <div class="wall-in">
     <div class="wall-top"><span>The Big Screen<br><span id="wall-count">&nbsp;</span></span><button class="panel-close wall-close" type="button">Close</button></div>
+    <div class="wall-tabs">
+      <button type="button" data-wall="run" aria-pressed="true">Run the show</button>
+      <button type="button" data-wall="flip" aria-pressed="false">Swipe the slides</button>
+    </div>
+    <div class="run" id="wall-run">
+      <div class="led"><div class="led-box" id="led"></div></div>
+      <div class="run-pick">
+        <button type="button" data-side="remote" aria-pressed="true">Our remote</button>
+        <button type="button" data-side="guest" aria-pressed="false">A guest’s phone</button>
+      </div>
+      <div class="run-two">
+        <section class="side" id="side-remote" aria-label="Our remote">
+          <p class="side-h">We ran the big screen from a phone with this remote. It’s your turn.</p>
+          <div class="rm" id="rm"></div>
+        </section>
+        <section class="side" id="side-guest" aria-label="A guest’s phone">
+          <p class="side-h">Guests could follow along on their phones. This is what they saw.</p>
+          <div class="gp"><div class="gp-top"><span>Tommy &amp; Jeyan</span><span class="gp-live">Live</span></div><div class="sl gp-sl" id="gp"></div><div class="gp-foot">Changes by itself with the big screen</div></div>
+        </section>
+      </div>
+    </div>
     <div class="wall-bar" aria-hidden="true"><i id="wall-bar"></i></div>
     <div class="sl" id="wall-slide" aria-live="polite"></div>
     <div class="wall-nav">
@@ -3336,13 +3357,13 @@ function imgFail(img, wrapSel) {
     <p>Soaring with TJ. Written by us, with music by Franco Emil de Dios and Janelle Bantuan.</p>
     <div class="song-bar">
       <div class="pl">
-        <div class="pl-top"><button id="song-play" type="button" aria-label="Play EL YOU"><svg aria-hidden="true"><use href="#ic-playbtn"/></svg></button><span><b>EL YOU</b><small>The words follow the song</small></span></div>
+        <div class="pl-top"><button id="song-play" type="button" aria-label="Play EL YOU"><svg aria-hidden="true"><use href="#ic-playbtn"/></svg></button><span><b>EL YOU</b><small id="song-what">Our final song, with vocals</small></span></div>
         <input id="song-seek" type="range" min="0" max="452" step="1" value="0" aria-label="Place in the song" />
-        <div class="pl-time"><span id="song-now">0:00</span><span>7:32</span></div>
+        <div class="pl-time"><span id="song-now">0:00</span><span id="song-end">7:32</span></div>
       </div>
-      <div class="sg"><button type="button" data-song="el-you" aria-pressed="true">With vocals</button><button type="button" data-song="el-you-instrumental" aria-pressed="false">Sing along</button></div>
     </div>
-    <p class="who-key">J is Jeyan, T is Tommy, B is both of us. Tap a line to hear it.</p>
+    <div class="vs" id="song-versions" role="group" aria-label="Versions of the song"></div>
+    <p class="who-key" id="song-key">J is Jeyan, T is Tommy, B is both of us. Tap a line to hear it.</p>
     <div class="ly" id="song-words"></div>
   </div>
 </dialog>
@@ -5172,7 +5193,7 @@ function imgFail(img, wrapSel) {
   }
 })();
 </script>
-<script src="keepsake/keepsake.js?v=1"></script>
+<script src="keepsake/keepsake.js?v=2"></script>
 <script>
 /* Links from How We Made It open their keepsake, once the lights are joined */
 addEventListener('load', function () {

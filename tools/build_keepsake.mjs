@@ -14,13 +14,13 @@ const slides = [];
 for (const [id, s] of Object.entries(JSON.parse(read('workers/follow/src/slides.json')))) {
   if (SKIP.has(id) || s.k === 'qr' || s.k === 'wall') continue;
   // Phones got only the logo during the reveal. It's no longer a secret, so the film plays here.
-  if (id === 'reveal') { slides.push({ k: 'video', t: 'I Do', sub: 'Our civil wedding, December 27, 2024', film: 'civil-wedding' }); continue; }
+  if (id === 'reveal') { slides.push({ id, k: 'video', t: 'I Do', sub: 'Our civil wedding, December 27, 2024', film: 'civil-wedding' }); continue; }
   if (s.k === 'mono' && id !== 'standby') continue;
   if (s.k === 'video') {
     const film = s.src.replace('.mp4', '');
     if (!existsSync(root + `docs/keepsake/media/${film}.mp4`)) throw new Error('No keepsake copy of ' + film);
-    slides.push({ k: 'video', t: s.t, film });
-  } else slides.push(s);
+    slides.push({ id, k: 'video', t: s.t, film });
+  } else slides.push({ id, ...s });
 }
 
 const window = {};

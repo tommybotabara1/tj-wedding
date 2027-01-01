@@ -129,22 +129,142 @@
     var back = wallVideo && wallVideo.bedWas;
     if (wallVideo) { drop(wallVideo); wallVideo = null; }
     if (back) play(bed);
+    if (running) { step = 0; over = ''; if (singing) { sing(false); bed.pause(); } runShow(); return; }
     $('wall-slide').replaceChildren(draw(slides[at])); $('wall-slide').scrollTop = 0;
     $('wall-count').textContent = (at + 1) + ' of ' + slides.length;
     $('wall-bar').style.width = (at + 1) / slides.length * 100 + '%';
     $('wall-prev').disabled = at === 0; $('wall-next').disabled = at === slides.length - 1;
   }
   function play(m) { var p = m.play(); if (p) p.catch(function () {}); }
+
+  /* Run the show: the real LED wall page (show-r8m3/screen.html), driven by a copy of our remote,
+   * beside what a guest's phone showed. Nothing here reaches the booth or anyone else's screen. */
+  var running = true, step = 0, over = '', wall = null, wallReady = false, CUE = {}, sent = 0, singing = false, line = -2;
+  function steps(s) { return s.k === 'lyrics' ? 1 + s.st.length : 1; }
+  function label(s) { return s.k === 'mono' ? 'Our monogram' : s.kick && s.kick !== 'Wedding Entourage' && s.t !== 'Tommy & Jeyan' ? s.t + ' · ' + s.kick : s.t; }
+  function tell(s) {
+    if (!wallReady || !wall) return;
+    var film = s.k === 'video';
+    /* the wall's own films are the full-size files, so a film plays from the small copy laid over it */
+    wall.contentWindow.postMessage({ __tj: 1, type: 'state', at: Date.now() + (++sent) / 1000, mid: 'keep-' + Date.now() + '-' + sent,
+      line: line, state: { i: film ? 0 : CUE[s.id], step: step, black: over === 'black' || film, mono: over === 'mono', view: '' } }, location.origin);
+  }
+  function guest(s) {
+    var box = $('gp'), d;
+    if (s.id === 'reveal') {
+      d = draw({ k: 'mono' }); d.appendChild(el('p', 'gp-note', 'Phones only showed our logo here, so the civil wedding stayed a surprise.'));
+    } else if (s.k === 'video') {
+      d = el('div'); d.appendChild(el('p', 'kick', 'Now on the big screen')); d.appendChild(amp(el('h3'), s.t));
+      d.appendChild(el('p', 'gp-note', 'Guests could also watch it here, without sound.'));
+    } else if (s.k === 'lyrics' && step) {
+      d = el('div'); d.appendChild(el('p', 'kick', 'EL YOU'));
+      var st = d.appendChild(el('div', 'st')); s.st[step - 1].forEach(function (l) { st.appendChild(el('p', '', l)); });
+    } else if (s.k === 'lyrics') {
+      d = draw({ k: 'title', kick: 'Now performing', t: s.t, sub: s.sub });
+    } else d = draw(s);
+    box.replaceChildren(d); box.scrollTop = 0;
+  }
+  function key(text, cls, fn, icon2, off) {
+    var b = el('button', cls); b.type = 'button'; b.disabled = !!off; b.dataset.k = text;
+    if (icon2) { var i = el('span'); i.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + icon2 + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; b.appendChild(i.firstChild); }
+    b.appendChild(el('span', '', text)); b.onclick = fn; return b;
+  }
+  /* as on the night: while the song plays, it turns the lyrics by itself */
+  function sing(on) {
+    singing = on; line = on ? -1 : -2;
+    if (on) { var l = step && TJ_KEEP.song[step - 1].l[0]; bed.currentTime = l ? l[2] : 0; play(bed); }
+  }
+  function follow() {
+    if (!singing || !running || over || bed.paused) return;
+    var t = bed.currentTime + 0.15, n = 0, k = -1;
+    TJ_KEEP.song.forEach(function (st, i) { st.l.forEach(function (l, j) { if (l[2] <= t) { n = i + 1; k = j; } }); });
+    if (n === step && k === line) return;
+    var turn = n !== step; step = n; line = k;
+    if (turn) runShow(); else tell(slides[at]);
+  }
+  function move(d) {
+    var s = slides[at];
+    if (!over && step + d >= 0 && step + d < steps(s)) { step += d; if (singing) sing(!bed.paused); return runShow(); }
+    if (over) { over = ''; }
+    if (at + d < 0 || at + d >= slides.length) return runShow();
+    go(at + d);
+    if (d < 0 && steps(slides[at]) > 1) { step = steps(slides[at]) - 1; runShow(); }
+  }
+  function remote(s) {
+    var box = $('rm'), had = box.contains(document.activeElement) && document.activeElement.dataset.k;
+    var now = el('div', 'rm-card rm-on'), nx = slides[at + 1], more = step + 1 < steps(s);
+    now.appendChild(el('p', 'rm-l', 'On the LED now'));
+    now.appendChild(el('p', 'rm-now', over === 'black' ? 'Black screen' : over === 'mono' ? 'Our monogram' : label(s)));
+    if (steps(s) > 1) now.appendChild(el('p', 'rm-sub', step ? 'Lyrics ' + step + ' of ' + (steps(s) - 1) : 'Title'));
+    var next = el('div', 'rm-card');
+    next.appendChild(el('p', 'rm-l', 'Next'));
+    next.appendChild(el('p', 'rm-next', more ? 'Lyrics ' + (step + 1) + ' of ' + (steps(s) - 1) : nx ? label(nx) : 'That’s the end of the show'));
+    var g = el('div', 'rm-go');
+    g.append(key('Back', '', function () { move(-1); }, 'M15 5l-7 7 7 7', !at && !step && !over),
+             key('Next', 'nx', function () { move(1); }, 'M9 5l7 7-7 7', !nx && !more && !over));
+    var q = el('div', 'rm-q');
+    [['Black screen', 'black', 'M3 4h18v14H3z M8 21h8 M4 17L20 5'], ['Monogram', 'mono', 'M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2Z']].forEach(function (o) {
+      var b = key(o[0], '', function () { over = over === o[1] ? '' : o[1]; runShow(); }, o[2]); b.setAttribute('aria-pressed', over === o[1]); q.appendChild(b);
+    });
+    var lyr = s.k === 'lyrics', on = !bed.paused && (!lyr || singing);
+    var m = key(on ? 'Pause the music' : lyr ? 'Play EL YOU and the lyrics' : 'Play the music', 'rm-music', function () {
+      if (on) { bed.pause(); singing = false; line = -2; } else if (lyr) sing(true); else play(bed);
+      runShow();
+    }, on ? 'M8 5v14 M16 5v14' : 'M7 4v16l13-8z'); m.dataset.k = 'music'; q.appendChild(m);
+    var j = el('label', 'rm-jump'), sel = el('select'); j.appendChild(el('span', '', 'Jump to a part'));
+    slides.forEach(function (x, i) { var o = el('option', '', (i + 1) + '. ' + label(x)); o.value = i; sel.appendChild(o); });
+    sel.value = at; sel.dataset.k = 'jump'; sel.onchange = function () { go(+sel.value); }; j.appendChild(sel);
+    box.replaceChildren(now, next, g, q, j);
+    if (had) { var f = box.querySelector('[data-k="' + had + '"]'); if (f) (f.disabled ? box.querySelector('button:not(:disabled)') : f).focus(); }
+  }
+  function film(s) {
+    var old = $('led').querySelector('.led-film'); if (old) old.remove();
+    if (s.k !== 'video' || over) { if (wallVideo) { drop(wallVideo); wallVideo = null; } return; }
+    var f = el('div', 'led-film'); f.appendChild(poster(s.film, function (v) { wallVideo = v; })); $('led').appendChild(f);
+  }
+  var shownFilm = null;
+  function runShow() {
+    var s = slides[at], k = at + over;
+    $('wall-count').textContent = (at + 1) + ' of ' + slides.length;
+    $('wall-bar').style.width = (at + 1) / slides.length * 100 + '%';
+    if (k !== shownFilm || s.k !== 'video') film(s);
+    shownFilm = k;
+    tell(s); remote(s); guest(s);
+  }
+  function startWall() {
+    if (wall) return;
+    wall = el('iframe'); wall.title = 'The LED wall'; wall.tabIndex = -1; wall.src = 'show-r8m3/screen.html?preview=1';
+    wall.onload = function () { wallReady = true; if (slides) tell(slides[at]); };
+    $('led').prepend(wall);
+  }
+  function stopWall() { singing = false; line = -2; if (wall) wall.remove(); wall = null; wallReady = false; }
+  function mode(run) {
+    running = run; $('p-wall').classList.toggle('running', run);
+    document.querySelectorAll('[data-wall]').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.wall === 'run') === run); });
+    shownFilm = null; $('wall-slide').replaceChildren(); var f = $('led').querySelector('.led-film'); if (f) f.remove();
+    if (run) startWall(); else stopWall();
+    go(at);
+  }
+  function side(n) {
+    $('wall-run').dataset.side = n;
+    document.querySelectorAll('[data-side][aria-pressed]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.side === n); });
+  }
   open['p-wall'] = function () {
     if (!bed) {
       bed = own(new Audio(BASE + 'media/el-you-instrumental.m4a')); bed.loop = true; bed.volume = 0.6;
       var btn = $('wall-music'), show = function () { btn.setAttribute('aria-pressed', !bed.paused); setIcon(btn, bed.paused ? 'ic-playbtn' : 'ic-pausebtn'); };
-      bed.addEventListener('play', show); bed.addEventListener('pause', show);
+      bed.addEventListener('play', show); bed.addEventListener('pause', show); bed.addEventListener('timeupdate', follow);
+      ['play', 'pause'].forEach(function (e) { bed.addEventListener(e, function () { if (slides && running && $('p-wall').open) remote(slides[at]); }); });
       btn.onclick = function () { if (bed.paused) play(bed); else bed.pause(); };
+      document.querySelectorAll('[data-wall]').forEach(function (b) { b.onclick = function () { mode(b.dataset.wall === 'run'); }; });
+      document.querySelectorAll('.run-pick [data-side]').forEach(function (b) { b.onclick = function () { side(b.dataset.side); }; });
+      side('remote');
+      $('p-wall').addEventListener('close', stopWall); /* a wall nobody is watching should not keep drawing */
       $('wall-prev').onclick = function () { go(at - 1); };
       $('wall-next').onclick = function () { go(at + 1); };
       document.addEventListener('keydown', function (e) { /* on the document: focus leaves the arrow that switches off at either end */
-        if (!$('p-wall').open || e.target.tagName === 'VIDEO') return;
+        if (!$('p-wall').open || !slides || /^(VIDEO|SELECT)$/.test(e.target.tagName)) return;
+        if (running) { if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); return; }
         if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1);
       });
       var x = null, y = 0, sl = $('wall-slide');
@@ -155,23 +275,34 @@
         if (Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(at + (dx < 0 ? 1 : -1));
       }, { passive: true });
       /* note whether a film interrupted the instrumental (capture: before own() pauses it) */
-      sl.addEventListener('play', function (e) { if (e.target.bedWas === undefined) e.target.bedWas = !bed.paused; }, true);
+      $('p-wall').addEventListener('play', function (e) { if (e.target.bedWas === undefined) e.target.bedWas = !bed.paused; }, true);
     }
     if (musicOn()) play(bed);
     var load = function () {
-      Promise.all([need(BASE + 'data.js?v=1'), need('live/logo.js')]).then(function () { slides = TJ_KEEP.slides; go(at); }, function () { oops($('wall-slide'), load); });
+      Promise.all([need(BASE + 'data.js?v=2'), need('live/logo.js'), need('show-r8m3/cues.js?v=20261227norom')]).then(function () {
+        slides = TJ_KEEP.slides; TJ_CUES.forEach(function (c, i) { CUE[c.id] = i; }); mode(running);
+      }, function () { oops($('wall-slide'), load); });
     };
     load();
   };
 
   /* ---- EL YOU: the song, with the words following it ---- */
-  var song = null, lines = [], now = -1, touched = 0;
+  /* name, title, what it is, length, and whether it is the full song the words are timed to */
+  var VERSIONS = [
+    ['media/el-you.m4a', 'The final song', 'With vocals', 452.6, true],
+    ['media/el-you-instrumental.m4a', 'The minus one', 'The one we sang to. Sing along', 452.6, true],
+    ['../audio/wedding-original-guitar.mp3', 'The invitation', 'Relaxed guitar, the one on our website', 199.5],
+    ['media/el-you-strumming.m4a', 'The invitation, strumming', 'The same song with strummed guitar', 199.5],
+    ['media/el-you-no-guitars.m4a', 'The invitation, no guitars', 'The softest one', 199.5],
+    ['media/el-you-journey.m4a', 'The Journey', 'The score from the US trip film Axl edited', 264.2]
+  ];
+  var song = null, ver = VERSIONS[0], lines = [], now = -1, touched = 0;
   function mark() {
     var t = song.currentTime, n = -1;
     lines.forEach(function (l, i) { if (l.t <= t + 0.15) n = i; });
     $('song-seek').value = t; $('song-now').textContent = clock(t);
     $('song-seek').setAttribute('aria-valuetext', clock(t));
-    if (n === now) return;
+    if (n === now || !ver[4]) return;
     if (lines[now]) { lines[now].b.classList.remove('now'); lines[now].b.removeAttribute('aria-current'); }
     now = n;
     if (!lines[n]) return;
@@ -183,29 +314,37 @@
   }
   open['p-song'] = function () {
     if (song) return;
-    var btn = $('song-play'), seek = $('song-seek'), picks = document.querySelectorAll('#p-song [data-song]');
+    var btn = $('song-play'), seek = $('song-seek');
     song = own(new Audio()); song.preload = 'metadata'; song.src = BASE + 'media/el-you.m4a';
     var show = function () { btn.setAttribute('aria-label', song.paused ? 'Play EL YOU' : 'Pause EL YOU'); setIcon(btn, song.paused ? 'ic-playbtn' : 'ic-pausebtn'); };
     song.addEventListener('play', show); song.addEventListener('pause', show);
     song.addEventListener('timeupdate', mark); song.addEventListener('seeked', mark);
     btn.onclick = function () { touched = 0; if (song.paused) play(song); else song.pause(); };
     seek.oninput = function () { song.currentTime = +seek.value; };
-    picks.forEach(function (p) {
-      p.onclick = function () {
-        if (p.getAttribute('aria-pressed') === 'true') return;
-        picks.forEach(function (o) { o.setAttribute('aria-pressed', o === p); });
-        /* both recordings share one timeline, so carry on from the same spot */
-        var t = song.currentTime, on = !song.paused;
-        song.src = BASE + 'media/' + p.dataset.song + '.m4a';
-        song.addEventListener('loadedmetadata', function () { song.currentTime = t; }, { once: true });
-        if (on) play(song);
+    var picks = VERSIONS.map(function (v) {
+      var b = $('song-versions').appendChild(el('button')); b.type = 'button';
+      var t = b.appendChild(el('span')); t.append(el('b', '', v[1]), el('small', '', v[2])); b.appendChild(el('u', '', clock(v[3])));
+      b.setAttribute('aria-pressed', v === ver);
+      b.onclick = function () {
+        touched = 0;
+        if (v === ver) { if (song.paused) play(song); return; }
+        /* the two full recordings share one timeline, so those carry on from the same spot */
+        var t = v[4] && ver[4] ? song.currentTime : 0;
+        ver = v; picks.forEach(function (o) { o.setAttribute('aria-pressed', o === b); });
+        $('song-what').textContent = v[1] + '. ' + v[2]; $('song-end').textContent = clock(v[3]);
+        seek.max = Math.floor(v[3]); seek.value = t; $('song-now').textContent = clock(t);
+        $('song-words').hidden = $('song-key').hidden = !v[4];
+        song.src = BASE + v[0];
+        song.addEventListener('loadedmetadata', function () { if (ver === v && t) song.currentTime = t; }, { once: true });
+        play(song);
       };
+      return b;
     });
     var inner = document.querySelector('#p-song .panel-inner');
     ['wheel', 'touchmove'].forEach(function (e) { inner.addEventListener(e, function () { touched = Date.now(); }, { passive: true }); });
     var box = $('song-words');
     var load = function () {
-      need(BASE + 'data.js?v=1').then(function () {
+      need(BASE + 'data.js?v=2').then(function () {
         box.replaceChildren(); lines = [];
         TJ_KEEP.song.forEach(function (st) {
           var s = box.appendChild(el('section'));
