@@ -458,6 +458,7 @@ fetch('album.json?v=2').then(r => { if (!r.ok) throw new Error(); return r.json(
   chips(); build();
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === 'fav') showFavs();
+  else if (h === 'find') $('q').focus();
   else if (h.startsWith('g=')) { const g = A.guests.find(x => x.n === h.slice(2)); if (g) showPerson(g); }
   else if (h.startsWith('p=')) { const i = +h.slice(2), at = list.findIndex(p => p.i === i); if (at >= 0) openViewer(list, at); else if (byId.has(i)) openViewer([byId.get(i)], 0); }
   else if (h === 'suppliers') { part = 'sup'; build(); }
