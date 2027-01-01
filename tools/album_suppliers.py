@@ -33,8 +33,8 @@ WHO = {
     '16': ('printing', 'EV Printing and Rico', 'Program, name cards and prenup posters', 'official_2155'),
 }
 # Order on the page (Tommy, Jan 2027): church first, coordinators last.
-ORDER = ['church', 'fr-carlo', 'gallio', 'tropical-bloom', 'alceeo', 'hershey-trixie', 'jv-cruz', 'memory-station', 'brewery-station',
-         'ibarras', 'albert-cifra', 'yang-ella-bridal', 'rp-collection', 'rings', 'printing', 'coordinators']
+ORDER = ['church', 'fr-carlo', 'gallio', 'ibarras', 'tropical-bloom', 'alceeo', 'hershey-trixie', 'jv-cruz', 'memory-station', 'brewery-station',
+         'albert-cifra', 'yang-ella-bridal', 'rp-collection', 'rings', 'printing', 'coordinators']
 # Photos in a supplier's folder that are not their work: the engagement ring on its own is not from the Ongpin jeweller.
 SKIP = {('rings', 'official_849')}
 # Photos shown as a crop of just the supplier's work (the gold bands, without the engagement ring): x0, y0, x1, y1 as fractions.
