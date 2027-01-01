@@ -1500,7 +1500,7 @@ html.reduced .cd span, html:not(.js-anim) .cd span{ color:var(--soft); }
 html.reduced .cd-cap, html:not(.js-anim) .cd-cap{ color:var(--rose-deep); }
 .next-copy .add-light{ display:block; margin-top:24px; }
 html.reduced .next-copy .add-light, html:not(.js-anim) .next-copy .add-light{ color:var(--rose-deep); }
-#photos-cta{ margin-top:14px; }
+#rsvp-cta{ margin-top:14px; }
 /* Keepsakes — a scroll-settled photo stack below the RSVP: three prints drift
    in one-by-one (staggered along the finale scrub) and land into a softly
    overlapping collage, then lift on hover/focus like picking one up. The tilt +
@@ -1590,7 +1590,7 @@ html.reduced .keepsake-tilt, html.reduced .keepsake-btn{ transition:none; }
   .cd{ margin-top:10px; }
   .cd-cap{ margin-top:2px; }
   .next-copy .add-light{ margin-top:8px; }
-  #photos-cta{ margin-top:6px; }
+  #rsvp-cta{ margin-top:6px; }
   .keepsakes{ margin-top:10px; }
   .keepsake{ width:clamp(52px,7vw,74px); }
 }
@@ -1621,7 +1621,7 @@ html.reduced .keepsake-tilt, html.reduced .keepsake-btn{ transition:none; }
   .cd{ margin-top:8px; }
   .cd strong{ font-size:clamp(20px,2.6vw,26px); }
   .next-copy .add-light{ margin-top:6px; }
-  #photos-cta{ margin-top:6px; min-height:44px; padding:11px 26px; }
+  #rsvp-cta{ margin-top:6px; min-height:44px; padding:11px 26px; }
   .keepsakes{ margin-top:10px; }
   /* Small and close to the prints, rather than a full-size button pushed to the
      bottom of the block where it collides with the dock. */
@@ -1658,7 +1658,7 @@ html.reduced .keepsake-tilt, html.reduced .keepsake-btn{ transition:none; }
   .cd{ margin-top:12px; }
   .cd strong{ font-size:clamp(24px,3vw,32px); }
   .next-copy .add-light{ margin-top:10px; }
-  #photos-cta{ margin-top:10px; }
+  #rsvp-cta{ margin-top:10px; }
   /* the block must also leave room ABOVE it: the T & J pair lands over the
      headline, and at 720px tall there is only headroom for both if the copy
      stays under ~600px */
@@ -1690,13 +1690,16 @@ html.off-canvas #sky{ display:none !important; }
 html.off-shadow #next *, html.off-shadow #next{ filter:none !important; box-shadow:none !important; text-shadow:none !important; }
 html.off-anim #next *, html.off-anim .lantern *, html.off-anim .lantern{ animation:none !important; }
 
-/* The keepsake note: this page is the original invitation, minus RSVP, gift fund, FAQ and countdown */
-.kept{ position:absolute; z-index:3; top:calc(14px + env(safe-area-inset-top,0px)); left:0; right:0; padding:0 16px; text-align:center; font-size:14px; line-height:1.5; color:var(--moon-soft); }
-.kept a{ display:inline-flex; align-items:center; min-height:44px; margin-top:8px; padding:0 20px; border-radius:99px; border:1px solid rgba(244,237,221,.4); background:rgba(244,237,221,.06); color:var(--moon); font-weight:500; text-decoration:none; }
-.kept a:hover{ background:rgba(244,237,221,.14); }
+/* The keepsake note: this page is the full original invitation. Replies are closed, and the gift codes and phone number are left out */
+.kept{ position:absolute; z-index:3; top:calc(12px + env(safe-area-inset-top,0px)); left:0; right:0; padding:0 12px 0 16px; display:flex; align-items:center; justify-content:space-between; gap:14px; text-align:left; font-size:13.5px; line-height:1.4; color:var(--moon-soft); }
+.kept a{ flex:none; display:inline-flex; align-items:center; min-height:44px; padding:0 20px; border-radius:99px; border:1px solid var(--rose-light); background:var(--rose); color:#fff; font-size:14px; font-weight:500; text-decoration:none; }
+.kept a:hover{ background:var(--rose-deep); }
 #curtain{ position:relative; }
-a.btn, a.btn:hover, a.ctrl-pill, a.menu-link{ text-decoration:none; }
 html.lights-joined #gate{ display:none; }
+
+.closed-note{ margin:14px 0 18px; padding:14px 16px; border-radius:12px; background:rgba(156,170,143,.18); color:var(--ink); font-size:14.5px; line-height:1.5; }
+#p-rsvp section[inert]{ opacity:.72; }
+footer .back{ display:inline-flex; align-items:center; min-height:44px; margin-top:12px; font-size:14px; color:var(--rose-deep); text-underline-offset:4px; }
 
 /* Footer — morning after */
 footer{
@@ -1772,8 +1775,8 @@ html.reduced #music-btn .eq i{ animation:none; }
 }
 .ctrl-pill svg{ width:16px; height:16px; flex:none; }
 .ctrl-pill:hover{ border-color:rgba(var(--lan-glow),.5); box-shadow:0 0 34px rgba(var(--lan-glow),.34); transform:translateY(-1px); }
-.ctrl-pill.photos{ background:var(--rose); border-color:var(--rose-light); color:#fff; box-shadow:0 0 30px rgba(178,124,117,.4); }
-.ctrl-pill.photos:hover{ background:var(--rose-deep); box-shadow:0 6px 30px rgba(178,124,117,.5); }
+.ctrl-pill.rsvp{ background:var(--rose); border-color:var(--rose-light); color:#fff; box-shadow:0 0 30px rgba(178,124,117,.4); }
+.ctrl-pill.rsvp:hover{ background:var(--rose-deep); box-shadow:0 6px 30px rgba(178,124,117,.5); }
 /* phones: shrink the floating dock so it doesn't crowd the screen */
 @media (max-width:560px){
   .ctrls{ right:12px; bottom:12px; gap:8px; }
@@ -1793,7 +1796,7 @@ html.reduced #music-btn .eq i{ animation:none; }
     backdrop-filter:none;
     background:rgba(28,21,17,.88);
   }
-  .ctrl-pill.photos{ background:var(--rose); }
+  .ctrl-pill.rsvp{ background:var(--rose); }
 }
 
 /* Menu panel — big tappable rows to every section */
@@ -1965,14 +1968,14 @@ function imgFail(img, wrapSel) {
 
   <!-- TITLE CURTAIN -->
   <section id="curtain" aria-label="Welcome to Our Journey">
-    <div class="kept">Our original invitation, from before the wedding.<br><a href="./">Back to our keepsakes</a></div>
+    <div class="kept"><span>Our original invitation, from before the wedding</span><a href="./">Our Keepsakes</a></div>
     <div class="inner">
       <div class="w-line"><span class="w">Welcome</span></div>
       <div class="w-line"><span class="w small">to</span></div>
       <div class="w-line"><span class="w">Our Journey</span></div>
       <div class="rule" aria-hidden="true"></div>
       <p class="meta rv">Tommy &amp; Jeyan · December 27, 2026</p>
-      <p class="signpost rv">Scroll down for our story, or tap <b>Menu</b> (bottom&#8209;right) any time for the wedding details.</p>
+      <p class="signpost rv">Scroll down for our story, or tap <b>Menu</b> (bottom&#8209;right) any time for the wedding details &amp; RSVP.</p>
     </div>
     <div class="scrollcue" aria-hidden="true">Scroll</div>
   </section>
@@ -2238,7 +2241,7 @@ function imgFail(img, wrapSel) {
     <div class="head">
       <span class="script-accent rv">chart your course by starlight</span>
       <h2 class="rv">Wedding Details</h2>
-      <p class="rv">Everything for the day: itinerary, directions, attire and entourage. Tap any glowing marker below to open it.</p>
+      <p class="rv">Everything for the day: itinerary, directions, attire, entourage, gifts and RSVP. Tap any glowing marker below to open it.</p>
     </div>
     <div class="world-map rv" id="world-map">
       <!-- decorative sky-chart layer: graticule, constellations, scattered stars -->
@@ -2303,12 +2306,14 @@ function imgFail(img, wrapSel) {
           <circle cx="0" cy="5.4" r="1.5" fill="#fff3d2"/>
         </g>
       </svg>
-      <button class="map-pin" type="button" data-panel="p-itinerary" style="--mx:29;--my:20;--x:14;--y:60" aria-label="Itinerary, stop 1"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-clock"/></svg><i class="pin-num">1</i></span><span class="pin-label">Itinerary</span><span class="pin-place">Hourglass Bay</span></button>
-      <button class="map-pin" type="button" data-panel="p-directions" style="--mx:71;--my:40;--x:38;--y:42" aria-label="Directions, stop 2"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-pin"/></svg><i class="pin-num">2</i></span><span class="pin-label">Directions</span><span class="pin-place">Wayfarer&rsquo;s Cross</span></button>
-      <button class="map-pin" type="button" data-panel="p-attire" style="--mx:29;--my:60;--x:62;--y:36" aria-label="Attire guide, stop 3"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-hanger"/></svg><i class="pin-num">3</i></span><span class="pin-label">Attire Guide</span><span class="pin-place">Linen Shores</span></button>
-      <button class="map-pin" type="button" data-panel="p-entourage" style="--mx:70;--my:80;--x:86;--y:56" aria-label="Entourage, stop 4"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-users"/></svg><i class="pin-num">4</i></span><span class="pin-label">Entourage</span><span class="pin-place">Company Cove</span></button>
+      <button class="map-pin" type="button" data-panel="p-itinerary" style="--mx:29;--my:9;--x:12;--y:62" aria-label="Itinerary, stop 1"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-clock"/></svg><i class="pin-num">1</i></span><span class="pin-label">Itinerary</span><span class="pin-place">Hourglass Bay</span></button>
+      <button class="map-pin" type="button" data-panel="p-directions" style="--mx:71;--my:23;--x:30;--y:44" aria-label="Directions, stop 2"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-pin"/></svg><i class="pin-num">2</i></span><span class="pin-label">Directions</span><span class="pin-place">Wayfarer&rsquo;s Cross</span></button>
+      <button class="map-pin" type="button" data-panel="p-attire" style="--mx:29;--my:40;--x:47;--y:35" aria-label="Attire guide, stop 3"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-hanger"/></svg><i class="pin-num">3</i></span><span class="pin-label">Attire Guide</span><span class="pin-place">Linen Shores</span></button>
+      <button class="map-pin" type="button" data-panel="p-entourage" style="--mx:71;--my:55;--x:63;--y:35" aria-label="Entourage, stop 4"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-users"/></svg><i class="pin-num">4</i></span><span class="pin-label">Entourage</span><span class="pin-place">Company Cove</span></button>
+      <button class="map-pin" type="button" data-panel="p-gift" style="--mx:29;--my:70;--x:79;--y:45" aria-label="Gift fund, stop 5"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-gift"/></svg><i class="pin-num">5</i></span><span class="pin-label">Gift Fund</span><span class="pin-place">Cape of Beginnings</span></button>
+      <button class="map-pin" type="button" data-panel="p-faq" style="--mx:70;--my:86;--x:89;--y:62" aria-label="FAQ and contact, stop 6"><span class="pin-dot"><svg aria-hidden="true"><use href="#ic-help"/></svg><i class="pin-num">6</i></span><span class="pin-label">FAQ &amp; Contact</span><span class="pin-place">Lantern Light</span></button>
     </div>
-    <p class="map-hint rv">Tap any marker to open the details &middot; stops 1&ndash;4</p>
+    <p class="map-hint rv">Tap any marker to open the details &middot; stops 1&ndash;6</p>
   </section>
 
   <!-- INTERLUDE — THE PROMISE -->
@@ -2350,9 +2355,15 @@ function imgFail(img, wrapSel) {
         <h2 class="scrub-hide" id="arr1">The best part of the journey is still ahead.</h2>
         <p class="join scrub-hide" id="arr2">Join us as we begin our next chapter.</p>
         <p class="date-stamp scrub-hide" id="next-date">Sunday, December 27, 2026</p>
+        <div class="cd scrub-hide" id="cd" role="timer" aria-label="Countdown to December 27, 2026, 1:30 PM">
+          <div><strong id="cd-d">--</strong><span>Days</span></div>
+          <div><strong id="cd-h">--</strong><span>Hours</span></div>
+          <div><strong id="cd-m">--</strong><span>Minutes</span></div>
+          <div><strong id="cd-s">--</strong><span>Seconds</span></div>
+        </div>
         <p class="cd-cap scrub-hide">until forever</p>
         <p class="script-accent add-light scrub-hide">Add your light to our sky.</p>
-        <a class="btn dark scrub-hide" id="photos-cta" href="./">Back to our keepsakes</a>
+        <button class="btn dark scrub-hide" id="rsvp-cta" type="button" data-panel="p-rsvp">RSVP to the Journey</button>
         <!-- A few of us — closing keepsakes. Drop these into docs/images/closing/
              and each frame fills automatically (portrait ~1200×1600 .webp, no text):
                · us-candid.webp  — a relaxed, unposed candid of the two of you
@@ -2444,6 +2455,7 @@ function imgFail(img, wrapSel) {
   <small>Sunday, December 27, 2026 · Newport City &amp; Aseana City</small>
   <small style="margin-top:6px;">Music by Franco Emil de Dios</small>
   <small class="credit">Wedding invitation · concept by Jeyan ·<a href="https://tommybotabara1.github.io/" target="_blank" rel="noopener noreferrer"> design &amp; build by Tommy</a></small>
+  <a class="back" href="./">Back to our keepsakes</a>
 </footer>
 
 <!-- ============================================================
@@ -2509,6 +2521,130 @@ function imgFail(img, wrapSel) {
         <div class="ent-tk"><b>Flower Girls</b><div class="ent-role-names"><span>Bea Bianca B. Botabara</span><span>Nina Ysabelle B. Botabara</span></div></div>
       </div>
     </div>
+  </div>
+</dialog>
+
+<!-- RSVP -->
+<dialog class="panel" id="p-rsvp" aria-label="RSVP">
+  <div class="panel-inner">
+    <div class="panel-head">
+      <div><span class="panel-kicker">save a seat</span><h3>RSVP</h3></div>
+      <button class="panel-close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <p>Kindly respond by <strong>November 14, 2026</strong> so we can finalize seats with Gallio Events Hall. One reply per guest &mdash; you can come back and change it any time.</p>
+    <p class="closed-note">Replies are closed now. Thank you to everyone who answered.</p>
+
+    <ol class="rsvp-steps" id="rsvp-steps">
+      <li class="on" id="step-1"><i>1</i><span>Your name</span></li>
+      <li id="step-2"><i>2</i><span>Your reply</span></li>
+      <li id="step-3"><i>3</i><span>Confirmed</span></li>
+    </ol>
+
+    <!-- ── STEP 1 · who is replying ─────────────────────────────────────────
+         Identity is settled before anything else is asked. That is what keeps
+         one guest from quietly becoming five rows in the sheet. -->
+    <section id="rsvp-s1" inert aria-label="Step 1, find your name">
+      <div class="rsvp-known" id="rsvp-known" hidden>
+        <p id="known-line"></p>
+        <div class="rsvp-card-note">
+          <div class="rsvp-card-note-copy">
+            <strong>Keep the details close</strong>
+            <small>Save the phone-sized invitation card for the day.</small>
+          </div>
+          <a class="btn dark rsvp-card-link" href="images/invitation-card.png?v=6" download="tommy-jeyan-invitation.png">Download invitation image</a>
+        </div>
+        <div class="rsvp-known-btns">
+          <button class="btn dark" type="button" id="known-edit">Change my response</button>
+          <button class="btn quiet" type="button" id="known-notme">Not you? Start fresh</button>
+        </div>
+      </div>
+      <div id="s1-body">
+        <div class="field">
+          <label for="rsvp-search">Your name *</label>
+          <div class="search-row">
+            <input id="rsvp-search" autocomplete="name" enterkeyhint="search" placeholder="Your full name" aria-describedby="search-hint" />
+            <button class="search-btn" type="button" id="search-btn">
+              <svg aria-hidden="true"><use href="#ic-search"/></svg><span>Search</span>
+            </button>
+          </div>
+          <p class="field-hint" id="search-hint">Any part of your name works &mdash; first name, surname, even a few letters. Tap Search and pick yourself from the list.</p>
+        </div>
+        <div id="search-results" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ── STEP 2 · the reply ─────────────────────────────────────────────── -->
+    <section id="rsvp-s2" inert aria-label="Step 2, your reply">
+      <div class="who-bar" hidden style="display:none">
+        <div class="who-txt">
+          <span class="role" id="who-role">Replying as</span>
+          <b id="who-name"></b>
+          <small id="who-sub"></small>
+        </div>
+        <button class="btn quiet sm" type="button" id="who-change">Change</button>
+      </div>
+      <form id="rsvp-form" novalidate onsubmit="return false">
+        <!-- Honeypot: hidden from people, irresistible to bots. Must stay empty. -->
+        <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">
+          <label for="rsvp-website">Website</label>
+          <input id="rsvp-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label id="att-label">Will you be joining us?</label>
+          <div class="toggle-group" role="group" aria-labelledby="att-label">
+            <button class="toggle-btn" type="button" data-value="yes" aria-pressed="false">Yes, joyfully</button>
+            <button class="toggle-btn" type="button" data-value="no" aria-pressed="false">Regretfully, no</button>
+          </div>
+        </div>
+        <div id="att-extra">
+          <div class="field">
+            <label>Which parts of the day?</label>
+            <div class="check-row">
+              <label><input type="checkbox" id="att-cer" checked /> Ceremony · seated by 1:00 PM</label>
+              <label><input type="checkbox" id="att-rec" checked /> Reception · Gallio Events Hall</label>
+            </div>
+          </div>
+          <div class="field" id="party-size-group">
+            <label id="party-label">How many of you are coming?</label>
+            <div class="stepper" role="group" aria-labelledby="party-label">
+              <button class="step-btn" type="button" id="party-minus" aria-label="One fewer guest">&minus;</button>
+              <!-- Deliberately NOT an <output>. A form reset restores an <output> to its
+                   defaultValue, and WebKit implements that faithfully — on iOS Safari it
+                   replaced these children with the text "1guest", so the very next
+                   setParty() hit a null #party-num and threw. Chromium ignores it, which
+                   is why it only ever broke on iPhones. -->
+              <div class="step-val" id="party-out" role="status" aria-live="polite"><b id="party-num">1</b><span id="party-word">guest</span></div>
+              <button class="step-btn" type="button" id="party-plus" aria-label="One more guest">+</button>
+            </div>
+            <input type="hidden" id="rsvp-party-size" name="party_size" value="1" />
+            <p class="field-hint" id="party-hint">Counting you. Seats are by name, so tell us who else is coming.</p>
+          </div>
+          <div id="guest-fields-wrapper"></div>
+        </div>
+        <div class="field"><label for="rsvp-email">Email <span class="opt">optional</span></label><input id="rsvp-email" name="email" type="email" autocomplete="email" placeholder="your@email.com" /><p class="field-hint">Only used to send you a copy of this reply.</p></div>
+        <!-- Two boxes so a peanut allergy never gets buried inside a paragraph of
+             well-wishes. They are joined back into one string for the sheet's
+             single Notes column — see combineNotes()/splitNotes(). -->
+        <div class="field"><label for="rsvp-meal">Meal notes <span class="opt">optional</span></label><textarea id="rsvp-meal" name="meal_notes" class="compact" placeholder="Allergies or dietary needs"></textarea></div>
+        <div class="field"><label for="rsvp-message">A message for us <span class="opt">optional</span></label><textarea id="rsvp-message" name="message" placeholder="Anything you&#8217;d like to say to the couple"></textarea></div>
+        <div class="form-error" id="form-error" role="alert"></div>
+        <button class="btn dark" id="submit-btn" type="submit" style="width:100%">Send RSVP</button>
+      </form>
+    </section>
+
+    <!-- ── STEP 3 · confirmed ─────────────────────────────────────────────── -->
+    <section id="rsvp-s3" aria-label="Save the invitation">
+      <div class="success" id="rsvp-success" role="status" aria-live="polite"></div>
+      <div class="rsvp-card-download">
+        <span class="panel-kicker">keep the details close</span>
+        <h4>Save the invitation</h4>
+        <p>Download the full phone-sized guide with the share-preview cover, itinerary, map, and attire guide.</p>
+        <figure class="rsvp-card-preview">
+          <img src="images/invitation-card.png?v=6" width="1080" height="3542" loading="lazy" alt="Tommy and Jeyan wedding guide with the share-preview cover, itinerary, map, and Smart Formal attire guide" />
+        </figure>
+        <a class="btn dark" href="images/invitation-card.png?v=6" download="tommy-jeyan-invitation.png">Download invitation image</a>
+      </div>
+    </section>
   </div>
 </dialog>
 
@@ -3346,6 +3482,47 @@ function imgFail(img, wrapSel) {
   </div>
 </dialog>
 
+<!-- Gift Fund -->
+<dialog class="panel" id="p-gift" aria-label="Our First Journey Fund">
+  <div class="panel-inner">
+    <div class="panel-head">
+      <div><span class="panel-kicker">a small blessing</span><h3>Our First Journey Fund</h3></div>
+      <button class="panel-close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="gift-pass">
+      <div class="gp-head"><span>Boarding Pass · Gift</span><span>TJ · 27 DEC 2026</span></div>
+      <div class="gp-body">
+        <div class="gp-route"><span>Today</span><svg aria-hidden="true"><use href="#ic-plane"/></svg><span class="dots" aria-hidden="true"></span><span>Forever</span></div>
+        <p style="font-size:14px; color:var(--soft); margin:0">Your presence is already a gift. Should you wish to bless us further, you may help us begin our first journey together, toward our first home and travels as a married couple.</p>
+      </div>
+      <div class="gp-foot"><small>Passenger: You, with love</small><span class="barcode" aria-hidden="true"></span></div>
+    </div>
+    <p class="closed-note">The gift codes are put away now. Thank you for every blessing you sent us.</p>
+  </div>
+</dialog>
+
+<!-- FAQs -->
+<dialog class="panel" id="p-faq" aria-label="FAQ and contact">
+  <div class="panel-inner">
+    <div class="panel-head">
+      <div><span class="panel-kicker">questions &amp; help desk</span><h3>FAQ &amp; Contact</h3></div>
+      <button class="panel-close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <details class="faq"><summary>Can I bring a plus one?</summary><p>Our guest list is by name, so the seats reserved for you are shown when you RSVP. If you're unsure how many seats are yours, message us and we'll gladly confirm.</p></details>
+    <details class="faq"><summary>What should I wear?</summary><p>Smart formal in soft, dreamy tones: cream, ivory, champagne, sage, dusty rose, soft taupe. See the Attire Guide for the full palette. Kindly skip loud colours, heavy black, and neon.</p></details>
+    <details class="faq"><summary>Where can I park?</summary><p>On-site parking is available at both the Shrine of St. Thérèse of the Child Jesus (Newport City, Pasay) and Gallio Events Hall (Aseana City, Parañaque). The two are about a 15–20 minute drive apart, so ride-hailing is easy too.</p></details>
+    <details class="faq"><summary>What time should I arrive?</summary><p>The ceremony begins at 1:30 PM sharp. We suggest being seated by 1:00 PM so you can settle in before the doors close for the processional.</p></details>
+    <details class="faq"><summary>Are children invited?</summary><p>We love your little ones. Seats are limited, so please include everyone joining you by name in your RSVP so we can plan their places with care.</p></details>
+    <details class="faq"><summary>Where can we share our photos and videos?</summary><p>We'd love to see them. At the reception, scan the photo code on your table and type the password printed under it, or open <a href="photos/">tomyjeyan.com/photos</a>. Take photos and videos right there and they come straight to us, no sign-in needed.</p></details>
+    <div class="divider-sm">Still need us? The help desk</div>
+    <p>Questions about seats, directions, or the day itself? Our crew is happy to help.</p>
+    <div class="contact-cards">
+      <div class="ccard"><span class="role">Guest list &amp; RSVP desk</span><h4>Elaine M. Botabara</h4><p>Wedding coordinator</p></div>
+      <div class="ccard"><span class="role">Anything else</span><h4>Tommy &amp; Jeyan</h4><p>Message us on our socials · #ToMyJeyan</p></div>
+    </div>
+  </div>
+</dialog>
+
 <!-- Menu — quick links to every section -->
 <dialog class="panel" id="p-menu" aria-label="Menu">
   <div class="panel-inner">
@@ -3355,11 +3532,13 @@ function imgFail(img, wrapSel) {
     </div>
     <p>Tap a section to open it. No scrolling needed.</p>
     <div class="menu-grid">
-      <a class="menu-link primary wide" href="./"><svg aria-hidden="true"><use href="#ic-compass"/></svg> <span>Our Keepsakes<small>Photos, films and more</small></span></a>
+      <button class="menu-link primary wide" type="button" data-go="p-rsvp"><svg aria-hidden="true"><use href="#ic-mail"/></svg> <span>RSVP<small>Let us know if you can join</small></span></button>
       <button class="menu-link" type="button" data-go="p-itinerary"><svg aria-hidden="true"><use href="#ic-clock"/></svg> <span>Itinerary<small>Times for the day</small></span></button>
       <button class="menu-link" type="button" data-go="p-directions"><svg aria-hidden="true"><use href="#ic-pin"/></svg> <span>Directions<small>Church &amp; reception maps</small></span></button>
       <button class="menu-link" type="button" data-go="p-attire"><svg aria-hidden="true"><use href="#ic-hanger"/></svg> <span>Attire Guide<small>What to wear</small></span></button>
       <button class="menu-link" type="button" data-go="p-entourage"><svg aria-hidden="true"><use href="#ic-users"/></svg> <span>Entourage<small>The wedding party</small></span></button>
+      <button class="menu-link" type="button" data-go="p-gift"><svg aria-hidden="true"><use href="#ic-gift"/></svg> <span>Gift Fund<small>A small blessing</small></span></button>
+      <button class="menu-link" type="button" data-go="p-faq"><svg aria-hidden="true"><use href="#ic-help"/></svg> <span>FAQ &amp; Contact<small>Questions &amp; help</small></span></button>
       <button class="menu-link wide" type="button" data-go="p-film"><svg aria-hidden="true"><use href="#ic-play"/></svg> <span>Save-the-Date Film<small>Watch our short film</small></span></button>
     </div>
   </div>
@@ -3388,6 +3567,7 @@ function imgFail(img, wrapSel) {
     <button class="panel-close lb-close" type="button" aria-label="Close photo">&times;</button>
     <img id="lb-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" />
     <figcaption id="lb-cap"></figcaption>
+    <a id="lb-dl" class="btn lb-dl" href="#" download>Download QR</a>
     <div class="lb-nav">
       <button id="lb-prev" type="button" aria-label="Previous photo">&#8592;</button>
       <button id="lb-next" type="button" aria-label="Next photo">&#8594;</button>
@@ -3418,7 +3598,9 @@ function imgFail(img, wrapSel) {
     <button id="menu-btn" class="ctrl-pill" type="button" aria-haspopup="dialog" aria-label="Open the menu of wedding details">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> Menu
     </button>
-    <a class="ctrl-pill photos" href="./">Keepsakes</a>
+    <button class="ctrl-pill rsvp" type="button" data-panel="p-rsvp" aria-label="Open the RSVP form">
+      <svg aria-hidden="true"><use href="#ic-mail"/></svg> RSVP
+    </button>
   </div>
 </div>
 
@@ -3989,6 +4171,22 @@ function imgFail(img, wrapSel) {
     }).catch(function () { /* native scroll still works */ });
   }
 
+  /* ---------- countdown ---------- */
+  (function () {
+    var target = new Date('2026-12-27T13:30:00+08:00');
+    var dEl = $('cd-d'), hEl = $('cd-h'), mEl = $('cd-m'), sEl = $('cd-s');
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    function tick() {
+      var diff = Math.max(0, target - new Date());
+      dEl.textContent = Math.floor(diff / 86400000);
+      hEl.textContent = pad(Math.floor(diff % 86400000 / 3600000));
+      mEl.textContent = pad(Math.floor(diff % 3600000 / 60000));
+      sEl.textContent = pad(Math.floor(diff % 60000 / 1000));
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+
   /* ---------- Our World — draw the wandering dotted route between pins ---------- */
   (function () {
     var map = $('world-map'), svg = $('map-lines');
@@ -4173,7 +4371,7 @@ function imgFail(img, wrapSel) {
       t.addEventListener('click', function () {
         lastTrigger = t;
         activeGallery = 'tiles';
-        lb.classList.remove('solo');
+        lb.classList.remove('solo', 'qr-mode');
         show(i);
         if (window.__lenis) window.__lenis.stop();
         lb.setAttribute('data-lenis-prevent', '');
@@ -4205,6 +4403,7 @@ function imgFail(img, wrapSel) {
     var az = $('attire-zoom');
     if (az) az.addEventListener('click', function () {
       lastTrigger = az;
+      lb.classList.remove('qr-mode');
       lb.classList.add('solo');
       lbImg.src = 'images/attire-guide.webp?v=3';
       lbImg.alt = 'Attire guide, enlarged';
@@ -4229,6 +4428,7 @@ function imgFail(img, wrapSel) {
         btn.classList.add('mem-open');
         btn.addEventListener('click', function () {
           lastTrigger = btn;
+          lb.classList.remove('qr-mode');
           lb.classList.add('solo');
           lbImg.src = img.currentSrc || img.src;
           lbImg.alt = img.alt || '';
@@ -4279,6 +4479,7 @@ function imgFail(img, wrapSel) {
       if (!keeps[idx] || !keeps[idx].ready) return;
       activeGallery = 'keeps';
       lastTrigger = keeps[idx].btn;
+      lb.classList.remove('qr-mode');
       var readyN = keeps.filter(function (x) { return x.ready; }).length;
       lb.classList.toggle('solo', readyN < 2);   /* one photo → no arrows; two+ → browsable */
       keepShow(idx);
@@ -4308,6 +4509,7 @@ function imgFail(img, wrapSel) {
       if (!book[idx] || !book[idx].ready) return;
       activeGallery = 'book';
       lastTrigger = book[idx].btn;
+      lb.classList.remove('qr-mode');
       var readyN = book.filter(function (x) { return x.ready; }).length;
       lb.classList.toggle('solo', readyN < 2);
       bookShow(idx);
@@ -5088,7 +5290,7 @@ function imgFail(img, wrapSel) {
       /* Arrival copy — pinned phase only (starts at t5.3, after the ~t4.5 pin), so
          it reveals on screen and then stays put to the end; a fast flick lands on
          fully-visible copy, a slow scroll reveals it line by line. */
-      var copyEls = ['#arr1', '#arr2', '#next-date', '.cd-cap', '.add-light', '#photos-cta'];
+      var copyEls = ['#arr1', '#arr2', '#next-date', '#cd', '.cd-cap', '.add-light', '#rsvp-cta'];
       gsap.set(copyEls, { opacity: 0, y: 20 });
       /* keepsakes: each print starts faded, dropped, and a touch over-rotated so
          it can drift up and un-tilt into place. Rotation here is on the OUTER
@@ -5133,8 +5335,8 @@ function imgFail(img, wrapSel) {
         gsap.timeline()
           .to('#arr1', { opacity: 1, y: 0, ease: 'power2.out', duration: 0.8 }, 0)
           .to('#arr2', { opacity: 1, y: 0, ease: 'power2.out', duration: 0.7 }, joinStart - copyStart)
-          .to(['#next-date', '.cd-cap'], { opacity: 1, y: 0, ease: 'power2.out', duration: 0.7, stagger: 0.18 }, detailStart - copyStart)
-          .to(['.add-light', '#photos-cta'], { opacity: 1, y: 0, ease: 'power2.out', duration: 0.7, stagger: 0.2 }, ctaStart - copyStart);
+          .to(['#next-date', '#cd', '.cd-cap'], { opacity: 1, y: 0, ease: 'power2.out', duration: 0.7, stagger: 0.18 }, detailStart - copyStart)
+          .to(['.add-light', '#rsvp-cta'], { opacity: 1, y: 0, ease: 'power2.out', duration: 0.7, stagger: 0.2 }, ctaStart - copyStart);
       }
       /* THE DAWN WASH — the single most expensive thing in the finale, and the
          part the couple identified as causing the jank.
@@ -5161,8 +5363,8 @@ function imgFail(img, wrapSel) {
           .to('.sky-dawn', { opacity: 1, ease: 'power1.inOut', duration: 2.0 }, 0)
           .to('.sky-warm', { opacity: 1, ease: 'power1.inOut', duration: 1.8 }, 0.9)
           /* colours must cross with the sky, not after it */
-          .to(['.next-copy', '#arr1', '.next-copy .date-stamp'], { color: '#2e2b27', ease: 'none', duration: 2.0 }, 0.2)
-          .to('#arr2', { color: '#5f584f', ease: 'none', duration: 2.0 }, 0.2)
+          .to(['.next-copy', '#arr1', '.next-copy .date-stamp', '.cd strong'], { color: '#2e2b27', ease: 'none', duration: 2.0 }, 0.2)
+          .to(['#arr2', '.cd span'], { color: '#5f584f', ease: 'none', duration: 2.0 }, 0.2)
           .to(['.add-light', '.cd-cap'], { color: '#945a52', ease: 'none', duration: 2.0 }, 0.2);
       }
       /* the prints land one-by-one, in the order the collage fans out */
