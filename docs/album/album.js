@@ -449,7 +449,7 @@ $('sgo').onclick = async () => {
 addEventListener('scroll', () => $('totop').classList.toggle('on', scrollY > innerHeight * 1.5), { passive: true });
 $('totop').onclick = () => { $('title').focus({ preventScroll: true }); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 
-const suppliers = fetch('suppliers.json?v=4').then(r => r.ok ? r.json() : { suppliers: [] }).catch(() => ({ suppliers: [] }));
+const suppliers = fetch('suppliers.json?v=5').then(r => r.ok ? r.json() : { suppliers: [] }).catch(() => ({ suppliers: [] }));
 fetch('album.json?v=2').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(async data => {
   A = data; SUP = (await suppliers).suppliers; A.videos = A.videos || [];
   for (const p of A.photos) byId.set(p.i, p);

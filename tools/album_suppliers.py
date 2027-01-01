@@ -20,18 +20,21 @@ WHO = {
     '03': ('tropical-bloom', 'Tropical Blooms Florist', 'Styling, flowers, dance floor, lights and sound', 'official_5123'),
     '04': ('albert-cifra', 'Albert Cifra', 'DJ', 'official_3049'),
     '05': ('alceeo', 'ALCEEO', 'Photo and video', 'official_1954'),
-    '06': ('coordinators', 'Our coordinators', 'On-the-day coordination', 'official_8087'),
+    '06': ('coordinators', 'Alore Event Management', 'On-the-day coordination', 'official_8087'),
     '07': ('yang-ella-bridal', 'Yang Ella Bridal', "Jeyan's gown", 'official_6526'),
     '08': ('rp-collection', 'R&P Collection', "Tommy's suit, veil and sleeves, entourage", 'official_170'),
     '09': ('fr-carlo', 'Fr. Carlo del Rosario', 'Officiating priest', 'official_292'),
     '10': ('memory-station', 'The Memory Station', 'Photobooth and selfie mirror', 'official_310'),
     '11': ('brewery-station', 'The Brewery Station', 'Coffee cart', 'official_2152'),
-    '12': ('hershey-trixie', 'Hershey and Trixie', 'Hair and makeup', 'official_929'),
-    '13': ('church', 'Little Way FS and the Shrine of St. Therese', 'Church flowers and church', 'official_281'),
+    '12': ('hershey-trixie', 'Hershey Gonzales', 'Hair and makeup', 'official_929'),
+    '13': ('church', 'Shrine of St. Thérèse and Little Way FS', 'Church and church flowers', 'official_281'),
     '14': ('gallio', 'Gallio Events Hall', 'Venue', 'official_8177'),
-    '15': ('rings', 'Ongpin jeweller', 'Gold wedding bands', 'official_106'),
-    '16': ('printing', 'Printing', 'Program, name cards and prenup posters', 'official_2155'),
+    '15': ('rings', 'QT Gift Shop, Ongpin', 'Gold wedding bands', 'official_106'),
+    '16': ('printing', 'EV Printing and Rico', 'Program, name cards and prenup posters', 'official_2155'),
 }
+# Order on the page (Tommy, Jan 2027): church first, coordinators last.
+ORDER = ['church', 'fr-carlo', 'gallio', 'tropical-bloom', 'alceeo', 'hershey-trixie', 'jv-cruz', 'memory-station', 'brewery-station',
+         'ibarras', 'albert-cifra', 'yang-ella-bridal', 'rp-collection', 'rings', 'printing', 'coordinators']
 # Photos in a supplier's folder that are not their work: the engagement ring on its own is not from the Ongpin jeweller.
 SKIP = {('rings', 'official_849')}
 # Photos shown as a crop of just the supplier's work (the gold bands, without the engagement ring): x0, y0, x1, y1 as fractions.
@@ -79,6 +82,7 @@ def main():
         if len(s['g']) == 1: s['g'][0]['n'] = ''
         assert s['c'], f'no cover for {name}'
         out.append(s)
+    out.sort(key=lambda s: ORDER.index(s['k']))
 
     def make(kv):
         i, (f, box, crop) = kv
