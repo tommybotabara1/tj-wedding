@@ -85,6 +85,15 @@ main{max-width:1100px;margin:0 auto;padding:14px 14px 30px}
 .foot{text-align:center;padding:10px 16px calc(28px + env(safe-area-inset-bottom));font-size:12px;color:rgba(244,237,221,.6)}
 .foot a{color:var(--gold-light)}
 
+/* Back to top: shows after about a screen and a half */
+.totop{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;width:48px;height:48px;padding:0;border:0;border-radius:50%;
+  display:grid;place-items:center;background:var(--ivory);color:var(--plum);box-shadow:0 0 0 1px rgba(216,188,130,.6),0 6px 20px rgba(0,0,0,.5);
+  opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.totop.on{opacity:1;visibility:visible}
+.totop svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#title{outline:none}
+@media (prefers-reduced-motion:reduce){.totop{transition:none}}
+
 /* Viewer */
 .viewer{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--night);color:var(--moon);overflow:hidden}
 .viewer[open]{display:flex;flex-direction:column}

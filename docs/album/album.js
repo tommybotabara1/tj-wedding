@@ -443,6 +443,10 @@ $('sgo').onclick = async () => {
 };
 
 // Start
+// Back to top
+addEventListener('scroll', () => $('totop').classList.toggle('on', scrollY > innerHeight * 1.5), { passive: true });
+$('totop').onclick = () => { $('title').focus({ preventScroll: true }); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+
 const suppliers = fetch('suppliers.json?v=3').then(r => r.ok ? r.json() : { suppliers: [] }).catch(() => ({ suppliers: [] }));
 fetch('album.json?v=2').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(async data => {
   A = data; SUP = (await suppliers).suppliers; A.videos = A.videos || [];
