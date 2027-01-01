@@ -5,7 +5,9 @@ const LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);  // laptop t
 const MEDIA = LOCAL ? `http://${location.hostname}:8812` : document.documentElement.dataset.media.replace(/\/$/, '');
 const $ = id => document.getElementById(id);
 const el = (tag, props, kids) => { const n = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(k => n.append(k)); return n; };
-const big = i => `${MEDIA}/p/${i}.jpg`, thumb = i => `${MEDIA}/t/${i}.jpg`;
+const here = i => i >= 990000 && i < 1000000;  // supplier crops, kept next to this page (tools/album_suppliers.py CROP)
+const root = i => here(i) ? '.' : MEDIA;
+const big = i => `${root(i)}/p/${i}.jpg`, thumb = i => `${root(i)}/t/${i}.jpg`;
 const nf = n => n.toLocaleString('en-US');
 const clock = t => new Date(t * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
 const startLabel = s => { const [h, m] = s.split(':').map(Number); return h === 0 ? 'Morning' : `${(h % 12) || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
@@ -357,7 +359,7 @@ ST.addEventListener('wheel', e => { e.preventDefault(); zoomAt(zs * Math.exp(-e.
 addEventListener('resize', () => { if (V.open) zapply(false); });
 $('vshare').onclick = async () => {
   // album.tomyjeyan.com/s/<id> gives chat apps this photo as the link preview, then opens the album at it (workers/album).
-  const url = LOCAL ? `${location.origin}${location.pathname}#p=${vlist[vi].i}` : `${MEDIA}/s/${vlist[vi].i}`;
+  const url = LOCAL || here(vlist[vi].i) ? `${location.origin}${location.pathname}#p=${vlist[vi].i}` : `${MEDIA}/s/${vlist[vi].i}`;
   if (navigator.share) { try { await navigator.share({ title: "A photo from Tommy & Jeyan's wedding", url }); } catch (e) {} return; }
   try { await navigator.clipboard.writeText(url); $('vshare').textContent = 'Link copied'; setTimeout(() => { $('vshare').textContent = '↗ Share'; }, 1800); } catch (e) {}
 };
@@ -447,7 +449,7 @@ $('sgo').onclick = async () => {
 addEventListener('scroll', () => $('totop').classList.toggle('on', scrollY > innerHeight * 1.5), { passive: true });
 $('totop').onclick = () => { $('title').focus({ preventScroll: true }); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 
-const suppliers = fetch('suppliers.json?v=3').then(r => r.ok ? r.json() : { suppliers: [] }).catch(() => ({ suppliers: [] }));
+const suppliers = fetch('suppliers.json?v=4').then(r => r.ok ? r.json() : { suppliers: [] }).catch(() => ({ suppliers: [] }));
 fetch('album.json?v=2').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(async data => {
   A = data; SUP = (await suppliers).suppliers; A.videos = A.videos || [];
   for (const p of A.photos) byId.set(p.i, p);

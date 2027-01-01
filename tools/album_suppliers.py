@@ -34,6 +34,10 @@ WHO = {
 }
 # Photos in a supplier's folder that are not their work: the engagement ring on its own is not from the Ongpin jeweller.
 SKIP = {('rings', 'official_849')}
+# Photos shown as a crop of just the supplier's work (the gold bands, without the engagement ring): x0, y0, x1, y1 as fractions.
+# Crops get ids 990000 + the studio id and live next to suppliers.json (docs/album/p and t), not with the album's media.
+CROP = {('rings', 'official_106'): (.443, .42, 1, .975), ('rings', 'official_850'): (.352, .0, 1, .53),
+        ('rings', 'official_854'): (.555, .522, 1, .905), ('rings', 'official_855'): (.497, .25, 1, .664)}
 # The bridal car's plate number is blurred on the website copies: x0, y0, x1, y1 as fractions of the photo.
 BLUR = {'video-still_9134_1': (.415, .77, .535, .855), 'video-still_9139_4': (.71, .665, .835, .805)}
 
@@ -50,7 +54,8 @@ def main():
     ap.add_argument('--json', type=Path, default=ROOT / 'docs' / 'album' / 'suppliers.json')
     ap.add_argument('--fresh', action='store_true', help='remake copies that already exist')
     a = ap.parse_args(); t0 = time.time()
-    for d in 'pt': (a.media / d).mkdir(parents=True, exist_ok=True)
+    for d in 'pt':
+        for r in (a.media, a.json.parent): (r / d).mkdir(parents=True, exist_ok=True)
     seen, jobs, out = {}, {}, []
     for top in sorted(p for p in a.src.iterdir() if p.is_dir()):
         slug, name, role, cover = WHO[top.name[:2]]
@@ -61,9 +66,14 @@ def main():
             for f in sorted(d.glob('*.jpg')):
                 src, n = re.match(r'\d+_([a-z-]+)_(.+)\.jpg$', f.name).groups()
                 if (slug, f'{src}_{n}') in SKIP: continue
+                crop = CROP.get((slug, f'{src}_{n}'))
+                if crop:
+                    i = 990000 + int(n); jobs[i] = (f, None, crop); ids.append(i)
+                    if f'{src}_{n}' == cover: s['c'] = i
+                    continue
                 i = number(src, n); h = hashlib.md5(f.read_bytes()).hexdigest()
                 if seen.setdefault(i, h) != h: i += 50000; assert seen.setdefault(i, h) == h, f
-                jobs[i] = (f, BLUR.get(f'{src}_{n}')); ids.append(i)
+                jobs[i] = (f, BLUR.get(f'{src}_{n}'), None); ids.append(i)
                 if f'{src}_{n}' == cover: s['c'] = i
             if ids: s['g'].append({'n': '' if d == top else re.sub(r'^\d+ ', '', d.name), 'a': ids})
         if len(s['g']) == 1: s['g'][0]['n'] = ''
@@ -71,11 +81,17 @@ def main():
         out.append(s)
 
     def make(kv):
-        i, (f, box) = kv
-        big, small = a.media / 'p' / f'{i}.jpg', a.media / 't' / f'{i}.jpg'
+        i, (f, box, crop) = kv
+        root = a.json.parent if crop else a.media
+        big, small = root / 'p' / f'{i}.jpg', root / 't' / f'{i}.jpg'
         if not a.fresh and big.exists() and small.exists() and small.stat().st_mtime > f.stat().st_mtime: return
         with Image.open(f) as im:
-            im = im.convert('RGB'); im.thumbnail((2048, 2048), Image.LANCZOS)
+            im = im.convert('RGB')
+            if crop:
+                W, H = im.size; im = im.crop([round(v * (W if n % 2 == 0 else H)) for n, v in enumerate(crop)])
+                k = 1600 / max(im.size)
+                if k > 1: im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+            im.thumbnail((2048, 2048), Image.LANCZOS)
             if box:
                 W, H = im.size; b = [round(v * (W if n % 2 == 0 else H)) for n, v in enumerate(box)]
                 im.paste(im.crop(b).filter(ImageFilter.GaussianBlur((b[3] - b[1]) / 3)), b)
