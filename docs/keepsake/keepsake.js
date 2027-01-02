@@ -301,8 +301,8 @@
   /* file, name, what it is, length; the full songs also have how far their words sit from the final song's (seconds) */
   var VERSIONS = [
     ['media/el-you.m4a', 'Final song', 'Our final song, with vocals', 452.6, 0],
-    ['media/el-you-acoustic.m4a', 'Acoustic', 'Our practice version, no vocals', 447.8, -0.35],
     ['media/el-you-instrumental.m4a', 'Minus one', 'The minus one we sang to. Sing along', 452.6, 0],
+    ['media/el-you-acoustic.m4a', 'Acoustic', 'Our practice version, no vocals', 447.8, -0.35],
     ['../audio/wedding-original-guitar.mp3', 'Our invitation', 'Relaxed guitar', 199.5],
     ['media/el-you-strumming.m4a', 'Our invitation', 'Strummed guitar', 199.5],
     ['media/el-you-no-guitars.m4a', 'Our invitation', 'No guitars', 199.5],
