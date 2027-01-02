@@ -320,9 +320,33 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
   const viewer = $('viewer');
   const stage = $('viewer-stage');
 
+  // The photo and its two neighbours lie side by side, and follow the finger like in a phone's own gallery.
+  const GAP = 20;
+  const touchScreen = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let slots = [], pulled = 0;
+
   function stopVideo() {
     const v = stage.querySelector('video');
-    if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+    if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.previousElementSibling.style.visibility = ''; v.remove(); }
+  }
+
+  function slotFor(it) {
+    const s = el('div', 'v-slot'), img = new Image();
+    img.src = src(it);
+    img.draggable = false;
+    s.item = it;
+    s.append(img);
+    return s;
+  }
+
+  function place(x, anim) {
+    pulled = x;
+    const w = stage.clientWidth + GAP;
+    slots.forEach((s, k) => {
+      if (!s) return;
+      s.style.transition = anim && !calm.matches ? 'transform .32s cubic-bezier(.2,.8,.25,1)' : 'none';
+      s.style.transform = `translateX(${x + (k - 1) * w}px)`;
+    });
   }
 
   function draw() {
@@ -337,27 +361,33 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
     syncVote();
     $('viewer-prev').disabled = viewing.i === 0;
     $('viewer-next').disabled = viewing.i === viewing.list.length - 1;
+    // Pictures already on the stage are kept, so nothing flashes.
+    const had = new Map([...stage.children].map((s) => [s.item, s]));
+    slots = [-1, 0, 1].map((d) => {
+      const o = viewing.list[viewing.i + d];
+      return o ? had.get(o) || slotFor(o) : null;
+    });
+    had.forEach((s) => { if (!slots.includes(s)) s.remove(); });
+    slots.forEach((s, k) => {
+      if (!s) return;
+      if (!s.isConnected) stage.append(s);
+      s.firstElementChild.alt = k === 1 ? describe(s.item) : '';
+      s.setAttribute('aria-hidden', String(k !== 1));
+    });
+    place(0, false);
     if (it.kind === 'video') {
-      const v = el('video');
+      const v = el('video'), slot = slots[1], still = slot.firstElementChild;
       v.controls = v.playsInline = v.autoplay = true;
       v.poster = src(it);
       v.setAttribute('aria-label', describe(it));
+      v.addEventListener('loadeddata', () => { if (v.isConnected) still.style.visibility = 'hidden'; });
       v.addEventListener('error', () => {
         if (!v.getAttribute('src')) return; // we took it down ourselves
-        const img = new Image();
-        img.src = src(it);
-        img.alt = describe(it);
-        stage.replaceChildren(img, el('p', 'v-err', "This video can't play on this phone. Try another browser."));
+        still.style.visibility = '';
+        slot.replaceChildren(still, el('p', 'v-err', "This video can't play on this phone. Try another browser."));
       });
       v.src = mediaUrl(base, it.orig);
-      stage.replaceChildren(v);
-    } else {
-      const img = new Image();
-      img.alt = describe(it);
-      img.src = src(it);
-      stage.replaceChildren(img);
-      const next = viewing.list[viewing.i + 1];
-      if (next) new Image().src = src(next); // ready before the next tap
+      slot.replaceChildren(still, v);
     }
   }
 
@@ -365,17 +395,23 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
     viewing = { list, i, from, vote };
     const film = $('film').querySelector('video');
     if (film) film.pause();
-    draw();
     viewer.showModal();
+    draw();
     document.documentElement.classList.add('viewing');
     $('viewer-close').focus();
   }
 
-  function move(d) {
+  // On phones the next photo slides in from where the finger left it; on computers it changes at once.
+  function move(d, glide = touchScreen) {
     const i = step(viewing.i, d, viewing.list.length);
     if (i === viewing.i) return;
+    const w = stage.clientWidth + GAP, from = pulled;
     viewing.i = i;
     draw();
+    if (!glide) return;
+    place(Math.max(-1.6 * w, Math.min(1.6 * w, from + d * w)), false);
+    slots[1].getBoundingClientRect();
+    place(0, true);
   }
 
   // Runs however it was closed: the button, Esc or the phone's back gesture.
@@ -399,23 +435,46 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
     if (viewing && viewing.list[viewing.i] === it) $('save-msg').textContent = say; // still on that one
   });
   $('viewer-prev').addEventListener('click', () => move(-1));
+  window.addEventListener('resize', () => { if (viewer.open) place(0, false); });
   $('viewer-next').addEventListener('click', () => move(1));
   viewer.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'VIDEO') return; // arrows seek in a video
     if (e.key === 'ArrowLeft') move(-1);
     if (e.key === 'ArrowRight') move(1);
   });
+  // Zoomed in, a finger looks around the photo instead. The bottom of a video is its own buttons and time bar.
   let touch = null;
+  const zoomed = () => window.visualViewport && window.visualViewport.scale > 1.05;
+  const onControls = (t, y) => t.tagName === 'VIDEO' && y > t.getBoundingClientRect().bottom - 80;
+  const letGo = () => { touch = null; if (viewing && pulled) place(0, true); };
   stage.addEventListener('touchstart', (e) => {
-    touch = e.touches.length === 1 && e.target.tagName !== 'VIDEO' ? [e.touches[0].clientX, e.touches[0].clientY] : null;
+    const t = e.touches[0];
+    if (e.touches.length !== 1 || zoomed() || onControls(e.target, t.clientY)) { letGo(); return; }
+    const at = new DOMMatrix(getComputedStyle(slots[1]).transform).m41; // catch a photo that is still gliding
+    if (Math.abs(at) > 1) place(at, false);
+    touch = { x: t.clientX, y: t.clientY, from: pulled, axis: '', trail: [[Date.now(), t.clientX]] };
   }, { passive: true });
+  stage.addEventListener('touchmove', (e) => {
+    if (!touch || e.touches.length !== 1) return;
+    const { clientX, clientY } = e.touches[0], dx = clientX - touch.x, dy = clientY - touch.y, now = Date.now();
+    if (!touch.axis && Math.hypot(dx, dy) > 8) touch.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (touch.axis !== 'x') return;
+    if (e.cancelable) e.preventDefault();
+    touch.trail.push([now, clientX]);
+    while (touch.trail.length > 2 && now - touch.trail[0][0] > 90) touch.trail.shift();
+    const x = touch.from + dx;
+    place(viewing.list[viewing.i + (x < 0 ? 1 : -1)] ? x : x * 0.3, false); // the first and last only give a little
+  }, { passive: false });
   stage.addEventListener('touchend', (e) => {
-    // Zoomed in, a swipe looks around the photo instead.
-    if (!touch || (window.visualViewport && window.visualViewport.scale > 1.05)) return;
-    const dx = e.changedTouches[0].clientX - touch[0], dy = e.changedTouches[0].clientY - touch[1];
-    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) move(dx < 0 ? 1 : -1);
+    if (!touch) return;
+    // A quick flick or a pull past a third of the screen changes the photo; anything less springs back.
+    const g = touch, x = e.changedTouches[0].clientX, v = (x - g.trail[0][1]) / Math.max(16, Date.now() - g.trail[0][0]);
+    const d = g.axis !== 'x' ? 0 : Math.abs(v) > 0.3 && v * (x - g.x) > 0 ? (v < 0 ? 1 : -1)
+      : Math.abs(pulled) > stage.clientWidth / 3 ? (pulled < 0 ? 1 : -1) : 0;
     touch = null;
+    if (d && viewing.list[viewing.i + d]) move(d, true); else if (pulled) place(0, true);
   }, { passive: true });
+  stage.addEventListener('touchcancel', letGo, { passive: true });
 
   return { load: () => { load(); poll(); }, titleOf: (id) => titles.get(id) || '' };
 }

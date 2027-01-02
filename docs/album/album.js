@@ -282,31 +282,56 @@ $('pback').onclick = hidePerson;
 
 // Viewer
 const V = $('viewer');
-function openViewer(arr, i) { vlist = arr; vi = i; show(); if (!V.open) V.showModal(); }
+function openViewer(arr, i) { vlist = arr; vi = i; if (!V.open) V.showModal(); show(); }
 function show() {
   const p = vlist[vi], info = A.parts.find(x => x.k === p.p);
   $('vpart').textContent = p.s ? (person && person.sup ? person.n : 'Our suppliers') : `${info ? info.n : 'Our day'} · ${clock(p.t)}`;
   $('vby').textContent = p.c === 'francis' ? `Photo by ${FR.n}` : '';
   $('vpos').textContent = `${nf(vi + 1)} of ${nf(vlist.length)}`;
   zreset();
-  clipOff(); const img = $('vimg'); img.hidden = !!p.v;
-  if (p.v) clipOn(p);
-  img.alt = p.s ? 'Photo from the wedding' : `Photo at ${clock(p.t)}`; 
-  if (!p.v) { img.src = thumb(p.i); const full = new Image(); full.onload = () => { if (vlist[vi] === p) img.src = full.src; }; full.src = big(p.i); }
-  [vi - 1, vi + 1].forEach(j => { if (vlist[j] && !vlist[j].v) new Image().src = big(vlist[j].i); });
+  // This photo and its two neighbours, side by side. A picture that is already on the stage is kept, so nothing flashes.
+  if (clip && clip.p !== p) clipOff();
+  const had = new Map([...ST.querySelectorAll('.slide')].map(n => [n.p, n]));
+  slides = [-1, 0, 1].map(d => { const q = vlist[vi + d]; if (!q) return null; const n = had.get(q) || slide(q); had.delete(q); return n; });
+  had.forEach(n => n.remove()); VI = slides[1];
+  slides.forEach((n, k) => { if (!n) return; if (!n.isConnected) ST.prepend(n); n.alt = k !== 1 ? '' : p.v ? 'Photo booth clip' : p.s ? 'Photo from the wedding' : `Photo at ${clock(p.t)}`; n.ariaHidden = String(k !== 1); fit(n); });
+  if (p.v && !clip) clipOn(p);
+  place(0, false);
   const f = $('vfav'), on = favs.has(p.i); f.setAttribute('aria-pressed', String(on)); f.setAttribute('aria-label', on ? 'Remove from favourites' : 'Add to favourites'); f.textContent = on ? '♥' : '♡';
   V.querySelector('.prev').hidden = vi === 0; V.querySelector('.next').hidden = vi === vlist.length - 1;
   history.replaceState(null, '', '#p=' + p.i);
 }
-let clip = null;
+let clip = null, slides = [], VI = null, sx = 0;  // sx: how far the row of photos is pulled sideways
+const GAP = 20, CALM = matchMedia('(prefers-reduced-motion:reduce)');
+function slide(p) {
+  const n = el('img', { className: 'slide', draggable: false }); n.p = p;
+  if (p.v) { n.src = `${MEDIA}/v/${p.i}.jpg`; return n; }
+  n.src = thumb(p.i); const full = new Image(); full.onload = () => { n.src = full.src; }; full.src = big(p.i);
+  return n;
+}
+function fit(n) {
+  const w = n.p.v ? 1280 : n.p.w, h = n.p.v ? 720 : n.p.h; if (!w || !h) return;
+  const k = Math.min(1, ST.clientWidth / w, ST.clientHeight / h); n.style.width = `${Math.round(w * k)}px`; n.style.height = `${Math.round(h * k)}px`;
+}
+function place(x, anim) {
+  sx = x; const W = ST.clientWidth + GAP;
+  slides.concat(clip).forEach((n, k) => { if (!n) return; n.style.transition = anim && !CALM.matches ? 'transform .32s cubic-bezier(.2,.8,.25,1)' : 'none'; n.style.transform = `translateX(${x + (k < 3 ? k - 1 : 0) * W}px)`; });
+}
 function clipOff() { if (!clip) return; clip.pause(); if (clip.src) URL.revokeObjectURL(clip.src); clip.remove(); clip = null; }
 async function clipOn(p) {
-  const v = clip = el('video', { className: 'vclip', muted: true, loop: true, autoplay: true, playsInline: true, poster: `${MEDIA}/v/${p.i}.jpg` });
-  v.setAttribute('playsinline', ''); v.setAttribute('aria-label', 'Photo booth clip'); $('stage').prepend(v);
+  const v = clip = el('video', { className: 'vclip', muted: true, loop: true, autoplay: true, playsInline: true }); v.p = p; fit(v);
+  v.addEventListener('playing', () => v.classList.add('on'));  // its still picture shows until it moves
+  v.setAttribute('playsinline', ''); v.setAttribute('aria-label', 'Photo booth clip'); VI.after(v);
   try { const b = await clipBlob(p.i); if (clip === v) { v.src = URL.createObjectURL(b); v.play().catch(() => {}); } }
   catch (e) { if (clip === v) toast('This clip could not load. Check your connection.'); }
 }
-const step = d => { const j = vi + d; if (j >= 0 && j < vlist.length) { vi = j; show(); } };
+// The next photo slides in from where the finger left it. On computers the buttons and arrow keys change it at once.
+function step(d, glide = TOUCH) {
+  const j = vi + d; if (j < 0 || j >= vlist.length) return;
+  const W = ST.clientWidth + GAP, from = zs === 1 ? sx : 0; vi = j; show();
+  if (!glide) return;
+  place(Math.max(-1.6 * W, Math.min(1.6 * W, from + d * W)), false); VI.getBoundingClientRect(); place(0, true);
+}
 V.addEventListener('click', ev => {
   const g = ev.target.closest('[data-go]'); if (g) step(+g.dataset.go);
   if (ev.target.closest('[data-close]')) V.close();
@@ -324,17 +349,18 @@ $('vfav').onclick = () => {
 };
 V.addEventListener('keydown', ev => { if (!$('sheet').hidden) { if (ev.key === 'Escape') { ev.preventDefault(); closeSheet(); } return; } if (ev.key === 'ArrowLeft') step(-1); if (ev.key === 'ArrowRight') step(1); });
 // Zoom: pinch or double-tap on phones, double-click or wheel on computers; drag to look around; swipe changes photo only when not zoomed.
-const ST = $('stage'), VI = $('vimg'), pts = new Map();
+const ST = $('stage'), pts = new Map();
 let zs = 1, tx = 0, ty = 0, g0 = null, lastTap = { t: 0, x: 0, y: 0 };
 const rel = e => { const r = ST.getBoundingClientRect(); return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }; };
 function zapply(anim) {
+  if (!VI) return;
   if (clip) zs = 1;  // clips don't zoom, a swipe still changes them
   zs = Math.min(5, Math.max(1, zs));
   const mx = Math.max(0, (VI.offsetWidth * zs - ST.clientWidth) / 2), my = Math.max(0, (VI.offsetHeight * zs - ST.clientHeight) / 2);
   tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
-  if (zs === 1) { tx = 0; ty = 0; }
+  if (zs === 1) { tx = 0; ty = 0; place(0, anim); V.classList.remove('zoomed'); return; }
   VI.style.transition = anim ? 'transform .25s ease' : 'none';
-  VI.style.transform = zs === 1 ? '' : `translate(${tx}px,${ty}px) scale(${zs})`;
+  VI.style.transform = `translate(${tx}px,${ty}px) scale(${zs})`;
   V.classList.toggle('zoomed', zs > 1);
 }
 function zoomAt(s, m, anim) { const p = { x: (m.x - tx) / zs, y: (m.y - ty) / zs }; zs = Math.min(5, Math.max(1, s)); tx = m.x - p.x * zs; ty = m.y - p.y * zs; zapply(anim); }
@@ -342,11 +368,12 @@ function zreset() { zs = 1; tx = 0; ty = 0; pts.clear(); g0 = null; zapply(false
 function gstart() {
   const a = [...pts.values()];
   if (a.length >= 2) { const m = { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; g0 = { pinch: true, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, m, s: zs, tx, ty, moved: true }; }
-  else if (a.length === 1) g0 = { pinch: false, x: a[0].x, y: a[0].y, tx, ty, moved: false, t: Date.now() };
+  else if (a.length === 1) g0 = { pinch: false, x: a[0].x, y: a[0].y, tx, ty, moved: false, axis: '', from: sx, trail: [[Date.now(), a[0].x]] };
   else g0 = null;
 }
 ST.addEventListener('pointerdown', e => {
   if (e.target.closest('button')) return;
+  if (zs === 1 && VI && !pts.size) { const at = new DOMMatrix(getComputedStyle(VI).transform).m41; if (Math.abs(at) > 1) place(at, false); }  // catch a photo that is still gliding
   try { ST.setPointerCapture(e.pointerId); } catch (x) {} pts.set(e.pointerId, rel(e)); gstart();
 });
 ST.addEventListener('pointermove', e => {
@@ -359,7 +386,11 @@ ST.addEventListener('pointermove', e => {
   } else if (!g0.pinch) {
     const dx = a[0].x - g0.x, dy = a[0].y - g0.y;
     if (Math.hypot(dx, dy) > 8) g0.moved = true;
-    if (zs > 1) { tx = g0.tx + dx; ty = g0.ty + dy; zapply(false); }
+    if (zs > 1) { tx = g0.tx + dx; ty = g0.ty + dy; zapply(false); return; }
+    if (!g0.axis && g0.moved) g0.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (g0.axis !== 'x') return;
+    const now = Date.now(); g0.trail.push([now, a[0].x]); while (g0.trail.length > 2 && now - g0.trail[0][0] > 90) g0.trail.shift();
+    const x = g0.from + dx; place(vlist[vi + (x < 0 ? 1 : -1)] ? x : x * .3, false);  // the first and last photo only give a little
   }
 });
 function pend(e) {
@@ -370,15 +401,20 @@ function pend(e) {
     if (!g.moved) {
       const now = Date.now();
       if (now - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) { lastTap.t = 0; if (zs > 1) { zs = 1; zapply(true); } else zoomAt(2.5, p, true); }
-      else lastTap = { t: now, x: p.x, y: p.y };
-    } else if (zs === 1 && e.type === 'pointerup' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+      else { lastTap = { t: now, x: p.x, y: p.y }; if (clip && clip.paused) clip.play().catch(() => {}); if (zs === 1 && sx) place(0, true); }
+    } else if (zs === 1) {
+      // A quick flick or a pull past a third of the screen changes the photo; anything less springs back.
+      const [t, x0] = g.trail[0], v = (p.x - x0) / Math.max(16, Date.now() - t), flick = Math.abs(v) > .3 && v * dx > 0;
+      const d = e.type !== 'pointerup' || g.axis !== 'x' ? 0 : flick ? (v < 0 ? 1 : -1) : Math.abs(sx) > ST.clientWidth / 3 ? (sx < 0 ? 1 : -1) : 0;
+      if (d && vlist[vi + d]) step(d, true); else place(0, true);
+    }
   }
   if (pts.size) { gstart(); if (g0) g0.moved = true; } else g0 = null;
 }
 ST.addEventListener('pointerup', pend);
 ST.addEventListener('pointercancel', pend);
 ST.addEventListener('wheel', e => { e.preventDefault(); zoomAt(zs * Math.exp(-e.deltaY * 0.0015), rel(e), false); }, { passive: false });
-addEventListener('resize', () => { if (V.open) zapply(false); });
+addEventListener('resize', () => { if (V.open) { slides.concat(clip).forEach(n => n && fit(n)); zapply(false); } });
 $('vshare').onclick = async () => {
   // album.tomyjeyan.com/s/<id> gives chat apps this photo as the link preview, then opens the album at it (workers/album).
   const url = LOCAL || here(vlist[vi].i) || vlist[vi].v ? `${location.origin}${location.pathname}#p=${vlist[vi].i}` : `${MEDIA}/s/${vlist[vi].i}`;

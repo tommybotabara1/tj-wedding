@@ -162,6 +162,8 @@ main{max-width:1100px;margin:0 auto;padding:14px 14px 30px}
 #sgo.ready{background:var(--gold);color:var(--plum);box-shadow:0 0 0 3px rgba(216,188,130,.45),0 0 26px rgba(255,178,77,.35)}
 
 /* Photo booth clips, and the credit on Francis's photos */
-.vclip{max-width:100%;max-height:100%;border-radius:6px}
-#vimg[hidden],#spreview[hidden],.looks[hidden],.kicker[hidden]{display:none}
+/* The photo and its neighbours sit on top of each other; album.js moves them side by side */
+.slide,.vclip{position:absolute;inset:0;margin:auto;will-change:transform}
+.vclip{opacity:0}.vclip.on{opacity:1}
+#spreview[hidden],.looks[hidden],.kicker[hidden]{display:none}
 .vtitle #vby{display:block;color:var(--gold-light)}.vtitle #vby:empty{display:none}
