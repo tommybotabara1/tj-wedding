@@ -18,7 +18,7 @@
 @media (min-width:720px){ .fl{ grid-template-columns:200px 1fr; gap:20px; } }
 
 /* EL YOU */
-.song-bar{ position:sticky; top:calc(-1 * clamp(24px,4vw,40px)); z-index:2; margin:6px -4px 0; padding:10px 4px 4px; background:var(--paper); }
+.song-bar{ position:sticky; top:calc(-1 * clamp(24px,4vw,40px)); z-index:2; margin:6px -4px 0; padding:10px 4px 10px; background:var(--paper); }
 .pl{ padding:16px; border-radius:16px; color:#4a200e; background:radial-gradient(90% 130% at 50% 20%,var(--lan-core),var(--lan-mid) 62%,#f2a23f 125%); }
 .pl-top{ display:flex; align-items:center; gap:13px; }
 .pl-top button{ flex:none; width:54px; height:54px; padding:0; border:0; border-radius:50%; display:grid; place-items:center; background:var(--paper); color:var(--rose-deep); cursor:pointer; }
@@ -27,15 +27,22 @@
 .pl small{ font-size:13px; font-weight:500; line-height:1.4; display:block; }
 .pl input{ display:block; width:100%; height:28px; margin:8px 0 0; accent-color:#4a200e; cursor:pointer; }
 .pl-time{ display:flex; justify-content:space-between; font:500 12.5px/1.3 var(--sans); }
-.vs{ display:grid; gap:0; margin:10px 0 4px; }
-.vs button{ display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:58px; padding:8px 14px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; color:var(--ink); text-align:left; cursor:pointer; }
-.vs b{ display:block; font:600 19px/1.15 var(--serif); }
-.vs small{ display:block; margin-top:2px; font:400 13px/1.35 var(--sans); color:var(--soft); }
-.vs u{ flex:none; font:500 13px var(--sans); text-decoration:none; color:var(--soft); }
-.vs [aria-pressed=true]{ border-radius:12px; border-color:transparent; background:var(--sage-deep); color:#fff; }
-.vs [aria-pressed=true] small, .vs [aria-pressed=true] u{ color:#fff; }
+.vs{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; }
+.vs button{ min-height:46px; padding:0 4px; border:1px solid var(--line); border-radius:99px; background:none; color:var(--ink); font:500 14px/1.2 var(--sans); cursor:pointer; }
+.vs [aria-pressed=true]{ border-color:transparent; background:var(--sage-deep); color:#fff; }
+/* the instrumentals: here for anyone who wants them, out of the way of the song */
+.more{ margin:14px 0 4px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.more summary{ display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:50px; font:500 14px/1.35 var(--sans); color:var(--soft); cursor:pointer; list-style:none; }
+.more summary::-webkit-details-marker{ display:none; }
+.more summary::after{ content:""; flex:none; width:8px; height:8px; margin-right:5px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg); }
+.more[open] summary::after{ transform:translateY(2px) rotate(225deg); }
+.more > div{ padding-bottom:8px; }
+.more button{ display:grid; grid-template-columns:20px auto 1fr auto; align-items:center; gap:0 10px; width:100%; min-height:44px; padding:0 6px 0 0; border:0; border-radius:10px; background:none; color:var(--ink); text-align:left; font:500 14px/1.3 var(--sans); cursor:pointer; }
+.more svg{ width:18px; height:18px; color:var(--rose-deep); }
+.more small, .more u{ font:400 13px/1.3 var(--sans); color:var(--soft); text-decoration:none; }
+.more [aria-pressed=true]{ color:var(--rose-deep); font-weight:600; }
 #p-song [hidden]{ display:none; }
-.panel-inner > p.who-key{ font-size:13px; margin:10px 0 0; }
+.panel-inner > p.who-key{ font-size:13px; margin:12px 0 16px; }
 .ly section{ margin-bottom:20px; }
 .ly h4{ margin:0 0 6px; font:500 12px/1.4 var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--sage-deep); }
 .ly button{ display:flex; gap:8px; align-items:baseline; width:100%; min-height:32px; padding:3px 0; border:0; background:none; text-align:left; font:500 20px/1.28 var(--serif); color:var(--soft); cursor:pointer; scroll-margin:260px 0 120px; }

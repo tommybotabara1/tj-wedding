@@ -298,22 +298,23 @@
   }
 
   /* ---- EL YOU: the song, with the words following it ---- */
-  /* name, title, what it is, length, and whether it is the full song the words are timed to */
+  /* file, name, what it is, length; the full songs also have how far their words sit from the final song's (seconds) */
   var VERSIONS = [
-    ['media/el-you.m4a', 'The final song', 'With vocals', 452.6, true],
-    ['media/el-you-instrumental.m4a', 'The minus one', 'The one we sang to. Sing along', 452.6, true],
-    ['../audio/wedding-original-guitar.mp3', 'The invitation', 'Relaxed guitar, the one on our website', 199.5],
-    ['media/el-you-strumming.m4a', 'The invitation, strumming', 'The same song with strummed guitar', 199.5],
-    ['media/el-you-no-guitars.m4a', 'The invitation, no guitars', 'The softest one', 199.5],
-    ['media/el-you-journey.m4a', 'The Journey', 'The score from the US trip film Axl edited', 264.2]
+    ['media/el-you.m4a', 'Final song', 'Our final song, with vocals', 452.6, 0],
+    ['media/el-you-acoustic.m4a', 'Acoustic', 'Our practice version, no vocals', 447.8, -0.35],
+    ['media/el-you-instrumental.m4a', 'Minus one', 'The minus one we sang to. Sing along', 452.6, 0],
+    ['../audio/wedding-original-guitar.mp3', 'Our invitation', 'Relaxed guitar', 199.5],
+    ['media/el-you-strumming.m4a', 'Our invitation', 'Strummed guitar', 199.5],
+    ['media/el-you-no-guitars.m4a', 'Our invitation', 'No guitars', 199.5],
+    ['media/el-you-journey.m4a', 'The Journey', 'From the US trip film Axl edited', 264.2]
   ];
   var song = null, ver = VERSIONS[0], lines = [], now = -1, touched = 0;
   function mark() {
     var t = song.currentTime, n = -1;
-    lines.forEach(function (l, i) { if (l.t <= t + 0.15) n = i; });
+    lines.forEach(function (l, i) { if (l.t + ver[4] <= t + 0.15) n = i; });
     $('song-seek').value = t; $('song-now').textContent = clock(t);
     $('song-seek').setAttribute('aria-valuetext', clock(t));
-    if (n === now || !ver[4]) return;
+    if (n === now || ver[4] === undefined) return;
     if (lines[now]) { lines[now].b.classList.remove('now'); lines[now].b.removeAttribute('aria-current'); }
     now = n;
     if (!lines[n]) return;
@@ -333,18 +334,19 @@
     btn.onclick = function () { touched = 0; if (song.paused) play(song); else song.pause(); };
     seek.oninput = function () { song.currentTime = +seek.value; };
     var picks = VERSIONS.map(function (v) {
-      var b = $('song-versions').appendChild(el('button')); b.type = 'button';
-      var t = b.appendChild(el('span')); t.append(el('b', '', v[1]), el('small', '', v[2])); b.appendChild(el('u', '', clock(v[3])));
+      var full = v[4] !== undefined, b = $(full ? 'song-versions' : 'song-more').appendChild(el('button')); b.type = 'button';
+      if (full) b.textContent = v[1];
+      else { b.append(icon('ic-play'), el('span', '', v[1]), el('small', '', v[2]), el('u', '', clock(v[3]))); }
       b.setAttribute('aria-pressed', v === ver);
       b.onclick = function () {
         touched = 0;
         if (v === ver) { if (song.paused) play(song); return; }
-        /* the two full recordings share one timeline, so those carry on from the same spot */
-        var t = v[4] && ver[4] ? song.currentTime : 0;
+        /* the full recordings share one timeline, so those carry on from the same spot */
+        var t = full && ver[4] !== undefined ? Math.max(0, song.currentTime - ver[4] + v[4]) : 0;
         ver = v; picks.forEach(function (o) { o.setAttribute('aria-pressed', o === b); });
-        $('song-what').textContent = v[1] + '. ' + v[2]; $('song-end').textContent = clock(v[3]);
+        $('song-what').textContent = full ? v[2] : v[1] + '. ' + v[2]; $('song-end').textContent = clock(v[3]);
         seek.max = Math.floor(v[3]); seek.value = t; $('song-now').textContent = clock(t);
-        $('song-words').hidden = $('song-key').hidden = !v[4];
+        $('song-words').hidden = $('song-key').hidden = !full;
         song.src = BASE + v[0];
         song.addEventListener('loadedmetadata', function () { if (ver === v && t) song.currentTime = t; }, { once: true });
         play(song);
@@ -363,7 +365,7 @@
           st.l.forEach(function (l) {
             var b = s.appendChild(el('button')); b.type = 'button';
             b.append(el('s', '', l[0]), el('span', '', l[1]));
-            b.onclick = function () { touched = 0; song.currentTime = l[2]; play(song); };
+            b.onclick = function () { touched = 0; song.currentTime = l[2] + ver[4]; play(song); };
             lines.push({ t: l[2], b: b });
           });
         });
