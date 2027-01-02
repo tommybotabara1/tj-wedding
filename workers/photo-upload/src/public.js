@@ -217,7 +217,8 @@ export async function gallery(request, env, svc) {
   const [settings, results, moments, recent] = await Promise.all([
     getSettings(svc.db), getResults(svc.db), listMoments(svc.db), recentEntries(svc.db, GALLERY_MAX),
   ]);
-  const rows = recent.filter((e) => !e.practice && onWall(e, settings));
+  // The photo booth's pictures moved to the official album (tomyjeyan.com/album/#booth, Jan 2, 2027).
+  const rows = recent.filter((e) => !e.practice && e.device !== 'photobooth' && onWall(e, settings));
   const titles = new Map(moments.map((m) => [m.id, m.title]));
   const names = new Map(Object.entries((results && results.names) || {}));
   const item = (e) => toItem({ ...e, guest: names.get(e.guest) ?? e.guest }, titles.get(e.moment) || null, url.origin, env, now);

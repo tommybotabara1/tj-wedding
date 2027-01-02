@@ -229,7 +229,6 @@ export function createGallery({ base, device, getPassword, $, onTitles, onMoment
       $('grid').append(...added.filter((it) => inAlbum(it, kind)).map(gridTile));
       from = r.body.next;
     }
-    $('n-booth').textContent = items.filter((it) => inAlbum(it, 'booth')).length || '';
     drawFew();
     note(items.length ? '' : 'No photos here yet.');
   }

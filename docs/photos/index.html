@@ -513,6 +513,9 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
 }
 
 .btn.album{ margin-top:18px; }
+.moved{ margin-top:22px; padding-top:20px; border-top:1px solid rgba(46,43,39,.14); text-align:center; }
+.moved h3{ margin:0 0 4px; font:600 21px/1.2 var(--serif); }
+.moved p{ margin:0 0 14px; }
 @media (prefers-reduced-motion:reduce){
   .btn, .sendbig, .sendbig .go{ transition:none; }
   .btn:hover, .sendbig:hover, .sendbig:active .go{ transform:none; }
@@ -681,6 +684,11 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
       <h2 id="official-h">Our Official Wedding Album</h2>
       <p class="sub">Every photo from our photographers. Find the ones you're in, pick a look, and keep them.</p>
       <a class="btn album" href="/album/">Open the official album</a>
+      <div class="moved">
+        <h3>Looking for the photo booth pictures?</h3>
+        <p>We moved them to the official album. You can find yourself there by name too.</p>
+        <a class="btn ghost" href="/album/#booth">See the photo booth</a>
+      </div>
     </section>
 
     <section class="card block" id="all" aria-labelledby="all-h">
@@ -690,7 +698,6 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
         <button type="button" data-kind="" aria-pressed="true">All <span id="n-all"></span></button>
         <button type="button" data-kind="photo" aria-pressed="false">Photos <span id="n-photo"></span></button>
         <button type="button" data-kind="video" aria-pressed="false">Videos <span id="n-video"></span></button>
-        <button type="button" data-kind="booth" aria-pressed="false">Photo booth <span id="n-booth"></span></button>
       </div>
       <div class="grid" id="grid"></div>
     </section>
@@ -713,6 +720,6 @@ button.btn:disabled{ opacity:.6; cursor:default; transform:none; box-shadow:none
      Written by tools/set_photo_album.py; don't edit by hand. -->
 <script type="application/json" id="vault">{"v":1,"iter":210000,"salt":"SYE4ccfJ+b67XvEW24ojBA==","iv":"ou0UhHZT2HboTvgt","ct":"cgRfdxU1HCz7tpAqbpx2gG7Hch1uLt8zFz33a5R6NpGH1wnxBsCwCvKq0WICEQrIY5GMsyElTxkrJpFvfYg96J1aqTPGqiQ="}</script>
 
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>

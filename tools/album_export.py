@@ -8,24 +8,31 @@ Reads studio/private/studio.sqlite (read-only). Writes to .tmp/album/media/ (dep
 Which photos: wedding-day photos (assets.taken set) that are not removed and not passed over.
 A camera original with a supplier edit (private/supplier-pairs.json) is replaced by the edit.
 Find your photos: named, not hidden people; faces with skip=0. Faces found on a raw count for its edit.
-Videos are not exported here yet (Tommy picks them later).
+Two sets that did not come from the photographers (added by tools/album_add_sets.py, Jan 2 2027):
+  Francis Valencia's photos sit in their part of the day with c='francis' (the page credits him and gives him his own button);
+  the photo booth's photos and 4-second clips are a part of their own, after the day (v/<id>.mp4 + v/<id>.jpg for the clips).
+Neither gets Photographer look settings: Francis's are edited already and the booth has studio light.
+The photographers' videos are not exported here yet (Tommy picks them later).
 
 Usage: py tools/album_export.py [--limit N] [--workers N]
 Safe to re-run: existing files of the same source are skipped.
 """
-import argparse, json, sqlite3, sys, time
+import argparse, json, shutil, sqlite3, subprocess, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / 'studio' / 'private'
-OUT = ROOT / '.tmp' / 'album' / 'media'
-sys.path.insert(0, str(ROOT / 'studio'))
+# The library and the web copies live in the main checkout only; album.json is written to the checkout this runs from.
+HOME = Path(subprocess.check_output(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=ROOT, text=True).strip()).parent
+DATA = HOME / 'studio' / 'private'
+OUT = HOME / '.tmp' / 'album' / 'media'
+SETS = {'Francis-Valencia-2026-12-27': 'francis', 'Photobooth-2026-12-27': 'booth'}  # source folder -> set
 
 PARTS = [('ready', 'Getting ready', '00:00'), ('gown', 'Jeyan in her gown', '12:00'), ('processional', 'Church arrival and processional', '12:48'),
          ('mass', 'Mass and wedding rites', '13:43'), ('pictorial', 'Church pictorial and exit', '14:57'), ('gallio', 'Vows and photos at Gallio', '15:45'),
          ('entrance', 'Grand entrance and first dances', '17:48'), ('tables', 'Table photos with the couple', '18:42'), ('toasts', 'Toasts, cake, tosses, Dance of Blessings', '19:30'),
          ('messages', 'Messages and tributes', '20:40'), ('party', 'After party', '21:40')]
+BOOTH = {'k': 'booth', 'n': 'Photo booth', 's': ''}
 DAY = (2026, 12, 27)
 
 
@@ -36,6 +43,14 @@ def part_of(taken):
     for k, _, start in PARTS:
         if hm >= start: key = k
     return key
+
+
+def make_clip(job):
+    aid, path = job
+    clip, still = OUT / 'v' / f'{aid}.mp4', OUT / 'v' / f'{aid}.jpg'
+    if not clip.exists(): shutil.copyfile(path, clip)
+    if not still.exists():
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '1', '-i', path, '-frames:v', '1', '-vf', 'scale=480:-2', '-q:v', '4', str(still)], check=True)
 
 
 def make(job):
@@ -94,11 +109,15 @@ def main():
     ap.add_argument('--workers', type=int, default=12)
     a = ap.parse_args()
     (OUT / 'p').mkdir(parents=True, exist_ok=True); (OUT / 't').mkdir(parents=True, exist_ok=True)
+    (OUT / 'v').mkdir(exist_ok=True)
     c = sqlite3.connect(f'file:{DATA / "studio.sqlite"}?mode=ro', uri=True)
     pairs = {int(k): int(v) for k, v in json.loads((DATA / 'supplier-pairs.json').read_text(encoding='utf-8')).items()}
     to_edit = {raw: exp for exp, raw in pairs.items()}
-    rows = c.execute("select id,path,stamp,taken,name from assets where removed=0 and kind='photo' and taken is not null and pick!=-1 "
-                     "and lower(name) not like '%.nef' and lower(name) not like '%.png' order by taken,id").fetchall()
+    sets = {i: SETS[Path(src).name] for i, src in c.execute('select id,source from assets') if Path(src).name in SETS}
+    rows = [r for r in c.execute("select id,path,stamp,taken,name from assets where removed=0 and kind='photo' and taken is not null and pick!=-1 "
+                                 "and lower(name) not like '%.nef' order by taken,id") if r[0] in sets or not r[4].lower().endswith('.png')]
+    clips = [r for r in c.execute("select id,path,taken from assets where removed=0 and kind='video' and pick!=-1 order by taken,id") if sets.get(r[0]) == 'booth']
+    for r in clips: make_clip(r[:2])
     keep = [r for r in rows if r[0] not in to_edit]  # the edit row stands in for its raw
     if a.limit: keep = keep[:a.limit]
     print(f'{len(keep):,} photos', flush=True)
@@ -107,10 +126,12 @@ def main():
         for aid, size in ex.map(make, [(r[0], r[1], r[2]) for r in keep], chunksize=4):
             sizes[aid] = size; done += 1
             if done % 250 == 0: print(f'{done:,}/{len(keep):,}  {time.time() - t0:.0f}s', flush=True)
-    photos = [{'i': r[0], 'p': part_of(r[3]), 't': r[3], 'w': sizes[r[0]][0], 'h': sizes[r[0]][1]} for r in keep]
+    photos = [{'i': r[0], 'p': 'booth' if sets.get(r[0]) == 'booth' else part_of(r[3]), 't': r[3], 'w': sizes[r[0]][0], 'h': sizes[r[0]][1],
+               **({'c': 'francis'} if sets.get(r[0]) == 'francis' else {})} for r in keep]
+    photos.sort(key=lambda p: p['p'] == 'booth')  # the booth comes after the day
     faces = {}
     for asset, x, y, bw, bh in c.execute('select asset,x,y,w,h from faces'): faces.setdefault(asset, []).append((x, y, bw, bh))
-    jobs = [(p['i'], faces.get(p['i'], [])) for p in photos if p['i'] not in pairs]
+    jobs = [(p['i'], faces.get(p['i'], [])) for p in photos if p['i'] not in pairs and p['i'] not in sets]
     with ProcessPoolExecutor(a.workers) as ex:
         looks = dict(ex.map(look_settings, jobs, chunksize=16))
     for p in photos:
@@ -124,7 +145,8 @@ def main():
         if asset in shown: people.setdefault((pid, name.strip()), set()).add(asset)
     order = {p['i']: n for n, p in enumerate(photos)}
     guests = sorted(({'n': name, 'a': sorted(ids, key=order.get)} for (pid, name), ids in people.items() if ids), key=lambda g: g['n'].lower())
-    data = {'parts': [{'k': k, 'n': n, 's': s} for k, n, s in PARTS], 'photos': photos, 'guests': guests, 'videos': []}
+    data = {'parts': [{'k': k, 'n': n, 's': s} for k, n, s in PARTS] + [BOOTH], 'photos': photos, 'guests': guests,
+            'videos': [{'i': r[0], 'p': 'booth', 't': r[2]} for r in clips]}
     (ROOT / 'docs' / 'album' / 'album.json').write_text(json.dumps(data, separators=(',', ':')), encoding='utf-8')
     # Static-asset headers: the page on tomyjeyan.com draws these photos into a canvas for the looks, so it needs CORS.
     (OUT / '_headers').write_text('/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=31536000, immutable\n', encoding='utf-8')

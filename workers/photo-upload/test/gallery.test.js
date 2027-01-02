@@ -46,6 +46,15 @@ describe('GET /gallery', () => {
     expect(new Set([...a.items, ...b.items].map((i) => i.id)).size).toBe(130);
   });
 
+  it('leaves out the photo booth, which moved to the official album', async () => {
+    await mk('ok');
+    await mk('strip', { device: 'photobooth', guest: 'Photo booth' });
+    await mk('clip', { device: 'photobooth', guest: 'Photo booth', kind: 'video' });
+    const r = await get();
+    expect(r.items.map((i) => i.id)).toEqual(['ok']);
+    expect(r).toMatchObject({ total: 1, photos: 1, videos: 0 });
+  });
+
   it('leaves out held, hidden, removed, unfinished and practice photos, and never sends the phone id', async () => {
     await mk('ok');
     await mk('held', { check_state: 'held' });

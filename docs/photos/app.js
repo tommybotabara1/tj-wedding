@@ -10,7 +10,7 @@
 import { apiBase, call, norm } from './lib/api.js';
 import { deviceId } from './lib/contest-ui.js';
 import { createUploader } from './upload.js';
-import { createGallery } from './gallery.js?v=11';
+import { createGallery } from './gallery.js?v=12';
 
 const KEY = 'tj-photos-pw';
 const NAME_KEY = 'tj-photos-name';

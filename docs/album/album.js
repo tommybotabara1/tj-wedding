@@ -76,8 +76,12 @@ async function rendered(id, look, max) {
   return cv;
 }
 const toBlob = cv => new Promise(ok => cv.toBlob(ok, 'image/jpeg', .92));
-const fileName = (id, look) => `Tommy-and-Jeyan-${id}${look && look.length > 2 ? '-' + look[0].replace(/\s+/g, '-') : ''}.jpg`;
+// Photo booth clips: 4 seconds, no sound, about 1 MB. Fetched whole, because iPhones won't play a video from a server that can't send parts of it.
+async function clipBlob(id) { const r = await fetch(`${MEDIA}/v/${id}.mp4`); if (!r.ok) throw new Error('Could not load the clip'); return new Blob([await r.arrayBuffer()], { type: 'video/mp4' }); }
+const isClip = id => { const p = byId.get(id); return !!(p && p.v); };
+const fileName = (id, look) => isClip(id) ? `Tommy-and-Jeyan-${id}.mp4` : `Tommy-and-Jeyan-${id}${look && look.length > 2 ? '-' + look[0].replace(/\s+/g, '-') : ''}.jpg`;
 async function photoBlob(id, look) {
+  const clip = byId.get(id); if (clip && clip.v) return clipBlob(id);
   if (!look || look.length < 3) { const r = await fetch(big(id)); if (!r.ok) throw new Error('Could not load the photo'); return r.blob(); }
   return toBlob(await rendered(id, look));
 }
@@ -120,8 +124,10 @@ function zip(files) {
 let A, byId = new Map(), part = '', kind = 'all', list = [], drawn = 0, sections = new Map();
 let person = null, vlist = [], vi = 0;
 let SUP = [];  // Our suppliers (suppliers.json, tools/album_suppliers.py)
+// Photos by our friend Francis (album.json c='francis', tools/album_add_sets.py). They are in their part of the day and together here.
+const FR = { n: 'Francis Valencia', r: 'Our Official Unofficial Photographer', a: [], by: true };
 const photosN = n => `${nf(n)} ${n === 1 ? 'photo' : 'photos'}`;
-const hashOf = g => g.fav ? '#fav' : g.sup ? '#s=' + g.sup : '#g=' + encodeURIComponent(g.n);
+const hashOf = g => g.by ? '#francis' : g.fav ? '#fav' : g.sup ? '#s=' + g.sup : '#g=' + encodeURIComponent(g.n);
 
 // Favourites: kept on this device only (no sign-in).
 const FKEY = 'tj-album-favourites';
@@ -153,10 +159,10 @@ function tile(p, i, arr) {
 function chips() {
   const counts = {}; for (const p of A.photos) counts[p.p] = (counts[p.p] || 0) + 1;
   const mk = (k, label, n) => { const b = el('button', { type: 'button' }); b.dataset.k = k; b.append(label); if (n) b.append(el('small', { textContent: nf(n) })); b.setAttribute('aria-pressed', String(k === part)); return b; };
-  $('parts').replaceChildren(mk('', 'Whole day', A.photos.length), ...(SUP.length ? [mk('sup', 'Our suppliers', SUP.length)] : []), ...A.parts.filter(x => counts[x.k]).map(x => mk(x.k, x.n, 0)));
-  $('parts').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.k === 'fav') return showFavs(); part = b.dataset.k; build(); scrollTo({ top: $('browse').offsetTop - 8, behavior: 'smooth' }); };
+  $('parts').replaceChildren(mk('', 'Whole day', A.photos.length + A.videos.length), ...(SUP.length ? [mk('sup', 'Our suppliers', SUP.length)] : []), ...(FR.a.length ? [mk('francis', 'Photos by Francis', FR.a.length)] : []), ...A.parts.filter(x => counts[x.k]).map(x => mk(x.k, x.n, 0)));
+  $('parts').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.k === 'fav') return showFavs(); if (b.dataset.k === 'francis') return showPerson(FR); part = b.dataset.k; build(); scrollTo({ top: $('browse').offsetTop - 8, behavior: 'smooth' }); };
   favChip();
-  if (A.videos.length) {
+  if (A.videos.some(v => v.p !== 'booth')) {
     $('kinds').hidden = false;
     const k = (v, t) => { const b = el('button', { type: 'button', textContent: t }); b.dataset.v = v; b.setAttribute('aria-pressed', String(v === kind)); return b; };
     $('kinds').replaceChildren(k('all', `All · ${nf(A.photos.length + A.videos.length)}`), k('photo', 'Photos'), k('video', 'Videos'));
@@ -180,7 +186,7 @@ function build() {
   favChip();
   $('kinds').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === kind)));
   if (part === 'sup') return supplierCards();
-  const all = [...(kind === 'video' ? [] : A.photos), ...(kind === 'photo' ? [] : A.videos)].filter(p => !part || p.p === part).sort((a, b) => a.t - b.t);
+  const all = [...(kind === 'video' ? [] : A.photos), ...(kind === 'photo' ? [] : A.videos)].filter(p => !part || p.p === part).sort((a, b) => (a.p === 'booth') - (b.p === 'booth') || a.t - b.t);
   list = all; drawn = 0; sections = new Map();
   $('sections').replaceChildren();
   $('status').textContent = all.length ? '' : 'Nothing here yet.';
@@ -193,9 +199,9 @@ function draw() {
     let s = sections.get(p.p);
     if (!s) {
       const info = A.parts.find(x => x.k === p.p) || { n: 'More from the day', s: '' };
-      const n = list.filter(x => x.p === p.p).length;
+      const all = list.filter(x => x.p === p.p), c = all.filter(x => x.v).length, n = all.length - c;
       const g = el('div', { className: 'grid' });
-      const h = el('h2', {}, [info.n, el('small', { textContent: `${info.s ? startLabel(info.s) + ' · ' : ''}${nf(n)} ${A.videos.length ? (n === 1 ? 'item' : 'items') : (n === 1 ? 'photo' : 'photos')}` })]);
+      const h = el('h2', {}, [info.n, el('small', { textContent: `${info.s ? startLabel(info.s) + ' · ' : ''}${photosN(n)}${c ? ` and ${nf(c)} short ${c === 1 ? 'clip' : 'clips'}` : ''}` })]);
       $('sections').append(el('section', { className: 'sec' }, [h, g]));
       s = g; sections.set(p.p, g);
     }
@@ -211,14 +217,18 @@ function search() {
   if (!q) { $('matches').replaceChildren(); $('qinfo').textContent = ''; return; }
   const nq = norm(q);
   const found = A.guests.filter(g => norm(g.n).includes(nq)).sort((a, b) => norm(a.n).indexOf(nq) - norm(b.n).indexOf(nq) || b.a.length - a.a.length).slice(0, 12);
+  const by = FR.a.length && norm(`${FR.n} ${FR.r}`).includes(nq);
   const sup = SUP.filter(s => norm(s.n + ' ' + s.r).includes(nq)).slice(0, 4);
-  $('qinfo').textContent = !found.length && sup.length ? '' : found.length ? `${found.length === 12 ? 'Top 12' : found.length} ${found.length === 1 ? 'guest matches' : 'guests match'} “${q}”` : `No guest named “${q}” yet. Try your first or last name.`;
+  $('qinfo').textContent = !found.length && (sup.length || by) ? '' : found.length ? `${found.length === 12 ? 'Top 12' : found.length} ${found.length === 1 ? 'guest matches' : 'guests match'} “${q}”` : `No guest named “${q}” yet. Try your first or last name.`;
   $('matches').replaceChildren(...found.map(g => {
     const at = norm(g.n).indexOf(nq), nm = el('span', { className: 'nm' });
     nm.append(g.n.slice(0, at), el('mark', { textContent: g.n.slice(at, at + q.length) }), g.n.slice(at + q.length), el('span', { className: 'ct', textContent: `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'}` }));
     const b = el('button', { type: 'button' }, [el('span', { className: 'ini', textContent: g.n.trim()[0].toUpperCase() }), nm, el('span', { className: 'go', textContent: 'See photos ›' })]);
     b.onclick = () => showPerson(g);
     return el('li', {}, [b]);
+  }), ...(by ? [FR] : []).map(g => {
+    const b = el('button', { type: 'button' }, [el('span', { className: 'ini', textContent: '📷', ariaHidden: 'true' }), el('span', { className: 'nm' }, ['Photos by Francis', el('span', { className: 'ct', textContent: `${g.r} · ${photosN(g.a.length)}` })]), el('span', { className: 'go', textContent: 'See photos ›' })]);
+    b.onclick = () => showPerson(g); return el('li', {}, [b]);
   }), ...sup.map(s => {
     const b = el('button', { type: 'button' }, [el('span', { className: 'ini', textContent: s.n[0] }), el('span', { className: 'nm' }, [s.n, el('span', { className: 'ct', textContent: `${s.r} · ${photosN(s.a.length)}` })]), el('span', { className: 'go', textContent: 'See photos ›' })]);
     b.onclick = () => showSupplier(s);
@@ -230,7 +240,7 @@ function showPerson(g, quiet) {
   $('matches').replaceChildren(); $('qinfo').textContent = '';
   $('browse').hidden = true; $('person').hidden = false;
   $('pback').textContent = g.sup ? 'All suppliers' : 'Whole album';
-  $('pname').textContent = g.n; $('pcount').textContent = g.sup ? `${g.s.r} · ${photosN(g.a.length)}` : g.fav ? `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'} · saved on this device` : `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'} of you`;
+  $('pname').textContent = g.n; $('pcount').textContent = g.by ? `${g.r} · ${photosN(g.a.length)}` : g.sup ? `${g.s.r} · ${photosN(g.a.length)}` : g.fav ? `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'} · saved on this device` : `${nf(g.a.length)} ${g.a.length === 1 ? 'photo' : 'photos'} of you`;
   const arr = g.a.map(i => byId.get(i)).filter(Boolean);
   const grid = $('pgrid'); grid.replaceChildren(); let n = 0;
   grid.className = g.sup ? '' : 'grid';
@@ -244,7 +254,7 @@ function showPerson(g, quiet) {
   const SIZE = 150, chunks = Math.ceil(arr.length / SIZE);
   for (let c = 0; c < chunks; c++) {
     const from = c * SIZE, to = Math.min(arr.length, from + SIZE);
-    const b = el('button', { type: 'button', className: c ? 'ghost' : 'primary', textContent: chunks === 1 ? (arr.length === 1 ? 'Download it with a look' : `Download all ${nf(arr.length)}${g.sup ? ' photos' : ' with a look'}`) : `Download ${nf(from + 1)}–${nf(to)}` });
+    const b = el('button', { type: 'button', className: c ? 'ghost' : 'primary', textContent: chunks === 1 ? (arr.length === 1 ? 'Download it with a look' : `Download all ${nf(arr.length)}${g.sup || g.by ? ' photos' : ' with a look'}`) : `Download ${nf(from + 1)}–${nf(to)}` });
     b.onclick = () => openSheet({ ids: arr.slice(from, to).map(p => p.i), label: g.n, part: chunks > 1 ? c + 1 : 0 });
     box.append(b);
   }
@@ -276,14 +286,25 @@ function openViewer(arr, i) { vlist = arr; vi = i; show(); if (!V.open) V.showMo
 function show() {
   const p = vlist[vi], info = A.parts.find(x => x.k === p.p);
   $('vpart').textContent = p.s ? (person && person.sup ? person.n : 'Our suppliers') : `${info ? info.n : 'Our day'} · ${clock(p.t)}`;
+  $('vby').textContent = p.c === 'francis' ? `Photo by ${FR.n}` : '';
   $('vpos').textContent = `${nf(vi + 1)} of ${nf(vlist.length)}`;
   zreset();
-  const img = $('vimg'); img.alt = p.s ? 'Photo from the wedding' : `Photo at ${clock(p.t)}`; img.src = thumb(p.i);
-  const full = new Image(); full.onload = () => { if (vlist[vi] === p) img.src = full.src; }; full.src = big(p.i);
-  [vi - 1, vi + 1].forEach(j => { if (vlist[j]) new Image().src = big(vlist[j].i); });
+  clipOff(); const img = $('vimg'); img.hidden = !!p.v;
+  if (p.v) clipOn(p);
+  img.alt = p.s ? 'Photo from the wedding' : `Photo at ${clock(p.t)}`; 
+  if (!p.v) { img.src = thumb(p.i); const full = new Image(); full.onload = () => { if (vlist[vi] === p) img.src = full.src; }; full.src = big(p.i); }
+  [vi - 1, vi + 1].forEach(j => { if (vlist[j] && !vlist[j].v) new Image().src = big(vlist[j].i); });
   const f = $('vfav'), on = favs.has(p.i); f.setAttribute('aria-pressed', String(on)); f.setAttribute('aria-label', on ? 'Remove from favourites' : 'Add to favourites'); f.textContent = on ? '♥' : '♡';
   V.querySelector('.prev').hidden = vi === 0; V.querySelector('.next').hidden = vi === vlist.length - 1;
   history.replaceState(null, '', '#p=' + p.i);
+}
+let clip = null;
+function clipOff() { if (!clip) return; clip.pause(); if (clip.src) URL.revokeObjectURL(clip.src); clip.remove(); clip = null; }
+async function clipOn(p) {
+  const v = clip = el('video', { className: 'vclip', muted: true, loop: true, autoplay: true, playsInline: true, poster: `${MEDIA}/v/${p.i}.jpg` });
+  v.setAttribute('playsinline', ''); v.setAttribute('aria-label', 'Photo booth clip'); $('stage').prepend(v);
+  try { const b = await clipBlob(p.i); if (clip === v) { v.src = URL.createObjectURL(b); v.play().catch(() => {}); } }
+  catch (e) { if (clip === v) toast('This clip could not load. Check your connection.'); }
 }
 const step = d => { const j = vi + d; if (j >= 0 && j < vlist.length) { vi = j; show(); } };
 V.addEventListener('click', ev => {
@@ -292,7 +313,7 @@ V.addEventListener('click', ev => {
   if (ev.target.closest('[data-sheet-close]')) closeSheet();
 });
 V.addEventListener('close', () => {
-  closeSheet(); history.replaceState(null, '', person ? hashOf(person) : location.pathname + (part === 'sup' ? '#suppliers' : ''));
+  closeSheet(); clipOff(); history.replaceState(null, '', person ? hashOf(person) : location.pathname + (part === 'sup' ? '#suppliers' : part === 'booth' ? '#booth' : ''));
   if (person && person.fav) showFavs();
 });
 $('vfav').onclick = () => {
@@ -307,6 +328,7 @@ const ST = $('stage'), VI = $('vimg'), pts = new Map();
 let zs = 1, tx = 0, ty = 0, g0 = null, lastTap = { t: 0, x: 0, y: 0 };
 const rel = e => { const r = ST.getBoundingClientRect(); return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }; };
 function zapply(anim) {
+  if (clip) zs = 1;  // clips don't zoom, a swipe still changes them
   zs = Math.min(5, Math.max(1, zs));
   const mx = Math.max(0, (VI.offsetWidth * zs - ST.clientWidth) / 2), my = Math.max(0, (VI.offsetHeight * zs - ST.clientHeight) / 2);
   tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
@@ -359,11 +381,11 @@ ST.addEventListener('wheel', e => { e.preventDefault(); zoomAt(zs * Math.exp(-e.
 addEventListener('resize', () => { if (V.open) zapply(false); });
 $('vshare').onclick = async () => {
   // album.tomyjeyan.com/s/<id> gives chat apps this photo as the link preview, then opens the album at it (workers/album).
-  const url = LOCAL || here(vlist[vi].i) ? `${location.origin}${location.pathname}#p=${vlist[vi].i}` : `${MEDIA}/s/${vlist[vi].i}`;
+  const url = LOCAL || here(vlist[vi].i) || vlist[vi].v ? `${location.origin}${location.pathname}#p=${vlist[vi].i}` : `${MEDIA}/s/${vlist[vi].i}`;
   if (navigator.share) { try { await navigator.share({ title: "A photo from Tommy & Jeyan's wedding", url }); } catch (e) {} return; }
   try { await navigator.clipboard.writeText(url); $('vshare').textContent = 'Link copied'; setTimeout(() => { $('vshare').textContent = '↗ Share'; }, 1800); } catch (e) {}
 };
-$('vdl').onclick = () => openSheet({ ids: [vlist[vi].i] });
+$('vdl').onclick = () => openSheet({ ids: [vlist[vi].i] });  // a clip has no looks to pick: the sheet shows its picture and one button
 
 // Download sheet with looks
 let job = null, chosen = 0, base = null;
@@ -371,18 +393,20 @@ async function openSheet(j) {
   job = j; chosen = 0;
   if (!V.open) { vlist = j.ids.map(i => byId.get(i)); vi = 0; show(); V.showModal(); }
   const many = j.ids.length > 1;
-  $('stitle').textContent = many ? `Download ${nf(j.ids.length)} photos` : 'Download this photo';
-  $('snote').textContent = saveNote(j.ids.length);
+  const pic = j.ids.find(i => !isClip(i)), clips = pic === undefined;
+  $('stitle').textContent = many ? `Download ${photosN(j.ids.length)}` : clips ? 'Download this clip' : 'Download this photo';
+  $('spreview').hidden = V.querySelector('.kicker').hidden = $('looks').hidden = clips;
+  $('snote').textContent = clips && !many ? (TO_PHOTOS ? 'It goes straight to your Photos. Your phone will ask: tap “Save Video”.' : PHONE ? 'It saves to your phone and shows up in your Gallery or Google Photos.' : 'A 4-second video.') : saveNote(j.ids.length);
   $('sheet').hidden = false; $('sgo').disabled = false; label();
   const box = $('looks'); box.replaceChildren();
-  base = null;
-  try { base = await rendered(j.ids[0], null, 900); } catch (e) { $('snote').textContent = 'This photo could not load. Check your connection and try again.'; return; }
+  base = null; if (clips) return;
+  try { base = await rendered(pic, null, 900); } catch (e) { $('snote').textContent = 'This photo could not load. Check your connection and try again.'; return; }
   const small = el('canvas'); const sc = 160 / Math.max(base.width, base.height); small.width = Math.round(base.width * sc); small.height = Math.round(base.height * sc);
   small.getContext('2d').drawImage(base, 0, 0, small.width, small.height);
   LOOKS.forEach((l, n) => {
-    if (l[1] === 'pro' && j.ids.every(i => byId.get(i).s)) return;  // supplier photos are edited already
+    if (l[1] === 'pro' && j.ids.every(i => !byId.get(i).k)) return;  // supplier, booth and Francis's photos are edited already
     const cv = el('canvas', { width: small.width, height: small.height }), ctx = cv.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(small, 0, 0); applyLook(ctx, cv.width, cv.height, l, j.ids[0]);
+    ctx.drawImage(small, 0, 0); applyLook(ctx, cv.width, cv.height, l, pic);
     const wrap = el('div', {}, [cv]); if (l[7]) wrap.append(el('span', { className: 'tag', textContent: 'SUBTLE' }));
     const b = el('button', { type: 'button', className: 'look', role: 'radio' }, [wrap, el('span', { textContent: !n && byId.get(j.ids[0]).s ? 'As shown' : l[0] })]);
     b.dataset.n = n; b.setAttribute('aria-checked', String(n === chosen)); b.onclick = () => pick(n); box.append(b);
@@ -390,12 +414,13 @@ async function openSheet(j) {
   preview();
 }
 function pick(n) { if (ready) { ready = null; $('sgo').classList.remove('ready'); $('sgo').disabled = false; } chosen = n; $('looks').querySelectorAll('.look').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.n === n))); label(); preview(); }
-function label() { $('sgo').textContent = chosen ? `Download with ${LOOKS[chosen][0]}` : (job && job.ids.every(i => byId.get(i).s) ? (job.ids.length > 1 ? 'Download all as shown' : 'Download as shown') : job && job.ids.length > 1 ? 'Download originals' : 'Download original'); }
+function label() { $('sgo').textContent = job && job.ids.every(isClip) ? 'Download the clip' : chosen ? `Download with ${LOOKS[chosen][0]}` : (job && job.ids.every(i => byId.get(i).s) ? (job.ids.length > 1 ? 'Download all as shown' : 'Download as shown') : job && job.ids.length > 1 ? 'Download originals' : 'Download original'); }
 function preview() {
   if (!base) return; const cv = $('spreview'); cv.width = base.width; cv.height = base.height;
-  const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(base, 0, 0); applyLook(ctx, cv.width, cv.height, LOOKS[chosen], job && job.ids[0]);
+  const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(base, 0, 0); applyLook(ctx, cv.width, cv.height, LOOKS[chosen], job && job.ids.find(i => !isClip(i)));
 }
-function closeSheet() { $('sheet').hidden = true; job = null; ready = null; $('sgo').classList.remove('ready'); }
+function closeSheet() { const was = !$('sheet').hidden; $('sheet').hidden = true; if (was && V.open) $('vdl').focus({ preventScroll: true });  // so the arrow keys keep working
+  job = null; ready = null; $('sgo').classList.remove('ready'); }
 function saveNote(n) {
   if (TO_PHOTOS) return n > 1 ? `They go straight to your Photos. Your phone will ask: tap “Save ${n > SET_IOS ? SET_IOS + ' Images' : n + ' Images'}”${n > SET_IOS ? `, then do it again for the next ${SET_IOS}` : ''}.` : 'It goes straight to your Photos. Your phone will ask: tap “Save Image”.';
   if (PHONE) return n > 1 ? 'They save to your phone one by one and show up in your Gallery or Google Photos. If your phone asks to allow several downloads, tap Allow.' : 'It saves to your phone and shows up in your Gallery or Google Photos.';
@@ -415,7 +440,7 @@ async function prepareIOS(b, ids, look, total) {
   const files = [];
   for (let n = 0; n < set.length; n++) {
     b.textContent = total > 1 ? `Getting photo ${from + n + 1} of ${total}…` : 'Getting your photo…';
-    files.push(new File([await photoBlob(set[n], look)], fileName(set[n], look), { type: 'image/jpeg' }));
+    files.push(new File([await photoBlob(set[n], look)], fileName(set[n], look), { type: isClip(set[n]) ? 'video/mp4' : 'image/jpeg' }));
   }
   ready = { files, rest: ids.slice(SET_IOS), look, total };
   b.disabled = false;
@@ -450,9 +475,10 @@ addEventListener('scroll', () => $('totop').classList.toggle('on', scrollY > inn
 $('totop').onclick = () => { $('title').focus({ preventScroll: true }); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 
 const suppliers = fetch('suppliers.json?v=7').then(r => r.ok ? r.json() : { suppliers: [] }).catch(() => ({ suppliers: [] }));
-fetch('album.json?v=2').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(async data => {
+fetch('album.json?v=3').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(async data => {
   A = data; SUP = (await suppliers).suppliers; A.videos = A.videos || [];
   for (const p of A.photos) byId.set(p.i, p);
+  FR.a = A.photos.filter(p => p.c === 'francis').map(p => p.i);
   for (const v of A.videos) { v.v = true; byId.set(v.i, v); }
   for (const s of SUP) { s.a = [...new Set(s.g.flatMap(x => x.a))]; s.a.forEach(i => { if (!byId.has(i)) byId.set(i, { i, s: true, t: 1e10 + i }); }); }
   chips(); build();
@@ -462,6 +488,8 @@ fetch('album.json?v=2').then(r => { if (!r.ok) throw new Error(); return r.json(
   else if (h.startsWith('g=')) { const g = A.guests.find(x => x.n === h.slice(2)); if (g) showPerson(g); }
   else if (h.startsWith('p=')) { const i = +h.slice(2), at = list.findIndex(p => p.i === i); if (at >= 0) openViewer(list, at); else if (byId.has(i)) openViewer([byId.get(i)], 0); }
   else if (h === 'suppliers') { part = 'sup'; build(); }
+  else if (h === 'booth') { part = 'booth'; build(); scrollTo({ top: $('browse').offsetTop - 8 }); }
+  else if (h === 'francis') showPerson(FR);
   else if (h.startsWith('s=')) { const s = SUP.find(x => x.k === h.slice(2)); if (s) showSupplier(s); }
 }).catch(() => { $('status').textContent = 'The album could not open. Check your connection and refresh.'; });
 })();
