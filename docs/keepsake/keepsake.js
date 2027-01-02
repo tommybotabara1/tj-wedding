@@ -1,8 +1,10 @@
 /* The keepsake sections on the home page: Our Films, The Big Screen, EL YOU, The Program.
- * The home page's own script opens and closes the panels; this fills them. */
+ * The home page's own script opens and closes the panels; this fills them.
+ * How We Made It (made/) has Run the show right on the page: there #p-wall is a plain block, not a dialog. */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var BASE = 'keepsake/';
+  var ROOT = new URL('../', document.currentScript.src).href, BASE = ROOT + 'keepsake/';
+  var INLINE = !$('p-wall').showModal;
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
   function icon(id) { var s = el('span'); s.innerHTML = '<svg aria-hidden="true"><use href="#' + id + '"/></svg>'; return s.firstChild; }
   function setIcon(btn, id) { btn.querySelector('use').setAttribute('href', '#' + id); }
@@ -59,7 +61,7 @@
       var v = own(el('video'));
       v.controls = true; v.playsInline = true; v.preload = 'auto';
       v.poster = img.src; v.setAttribute('aria-label', f[1]);
-      v.src = name === 'save-the-date' ? 'video/save-the-date.mp4' : BASE + 'media/' + name + '.mp4';
+      v.src = name === 'save-the-date' ? ROOT + 'video/save-the-date.mp4' : BASE + 'media/' + name + '.mp4';
       v.addEventListener('error', function () { if (v.isConnected) { v.replaceWith(b); drop(v); b.querySelector('u').textContent = 'Try again'; } });
       b.replaceWith(v); v.focus();
       var p = v.play(); if (p) p.catch(function () {}); /* the controls are there to start it */
@@ -225,15 +227,17 @@
   var shownFilm = null;
   function runShow() {
     var s = slides[at], k = at + over;
-    $('wall-count').textContent = (at + 1) + ' of ' + slides.length;
-    $('wall-bar').style.width = (at + 1) / slides.length * 100 + '%';
+    if (!INLINE) {
+      $('wall-count').textContent = (at + 1) + ' of ' + slides.length;
+      $('wall-bar').style.width = (at + 1) / slides.length * 100 + '%';
+    }
     if (k !== shownFilm || s.k !== 'video') film(s);
     shownFilm = k;
     tell(s); remote(s); guest(s);
   }
   function startWall() {
     if (wall) return;
-    wall = el('iframe'); wall.title = 'The LED wall'; wall.tabIndex = -1; wall.src = 'show-r8m3/screen.html?preview=1';
+    wall = el('iframe'); wall.title = 'The LED wall'; wall.tabIndex = -1; wall.src = ROOT + 'show-r8m3/screen.html?preview=1';
     wall.onload = function () { wallReady = true; if (slides) tell(slides[at]); };
     $('led').prepend(wall);
   }
@@ -241,7 +245,7 @@
   function mode(run) {
     running = run; $('p-wall').classList.toggle('running', run);
     document.querySelectorAll('[data-wall]').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.wall === 'run') === run); });
-    shownFilm = null; $('wall-slide').replaceChildren(); var f = $('led').querySelector('.led-film'); if (f) f.remove();
+    shownFilm = null; if (!INLINE) $('wall-slide').replaceChildren(); var f = $('led').querySelector('.led-film'); if (f) f.remove();
     if (run) startWall(); else stopWall();
     go(at);
   }
@@ -251,22 +255,39 @@
   }
   open['p-wall'] = function () {
     if (!bed) {
-      bed = own(new Audio(BASE + 'media/el-you-instrumental.m4a')); bed.loop = true; bed.volume = 0.6;
-      var btn = $('wall-music'), show = function () { btn.setAttribute('aria-pressed', !bed.paused); setIcon(btn, bed.paused ? 'ic-playbtn' : 'ic-pausebtn'); };
-      bed.addEventListener('play', show); bed.addEventListener('pause', show); bed.addEventListener('timeupdate', follow);
-      ['play', 'pause'].forEach(function (e) { bed.addEventListener(e, function () { if (slides && running && $('p-wall').open) remote(slides[at]); }); });
-      btn.onclick = function () { if (bed.paused) play(bed); else bed.pause(); };
-      document.querySelectorAll('[data-wall]').forEach(function (b) { b.onclick = function () { mode(b.dataset.wall === 'run'); }; });
+      /* How We Made It already plays this same recording, so there the remote uses the page's own player */
+      bed = own(INLINE ? $('elyou') : new Audio(BASE + 'media/el-you-instrumental.m4a'));
+      if (!INLINE) { bed.loop = true; bed.volume = 0.6; }
+      bed.addEventListener('timeupdate', follow);
+      ['play', 'pause'].forEach(function (e) { bed.addEventListener(e, function () { if (slides && running && (INLINE || $('p-wall').open)) remote(slides[at]); }); });
       document.querySelectorAll('.run-pick [data-side]').forEach(function (b) { b.onclick = function () { side(b.dataset.side); }; });
       side('remote');
-      $('p-wall').addEventListener('close', stopWall); /* a wall nobody is watching should not keep drawing */
-      $('wall-prev').onclick = function () { go(at - 1); };
-      $('wall-next').onclick = function () { go(at + 1); };
+      /* note whether a film interrupted the instrumental (capture: before own() pauses it) */
+      $('p-wall').addEventListener('play', function (e) { if (e.target.bedWas === undefined) e.target.bedWas = !bed.paused; }, true);
       document.addEventListener('keydown', function (e) { /* on the document: focus leaves the arrow that switches off at either end */
-        if (!$('p-wall').open || !slides || /^(VIDEO|SELECT)$/.test(e.target.tagName)) return;
+        if (!(INLINE ? $('p-wall').contains(e.target) : $('p-wall').open) || !slides || /^(VIDEO|SELECT)$/.test(e.target.tagName)) return;
         if (running) { if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); return; }
         if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1);
       });
+      if (!INLINE) swiping();
+    }
+    if (musicOn()) play(bed);
+    var load = function () {
+      Promise.all([need(BASE + 'data.js?v=2'), need(ROOT + 'live/logo.js'), need(ROOT + 'show-r8m3/cues.js?v=20261227norom')]).then(function () {
+        slides = TJ_KEEP.slides; TJ_CUES.forEach(function (c, i) { CUE[c.id] = i; }); mode(running);
+      }, function () { oops(INLINE ? $('rm') : $('wall-slide'), load); });
+    };
+    load();
+  };
+  /* the home page's second tab, and the parts only the full-screen panel has */
+  function swiping() {
+      var btn = $('wall-music'), show = function () { btn.setAttribute('aria-pressed', !bed.paused); setIcon(btn, bed.paused ? 'ic-playbtn' : 'ic-pausebtn'); };
+      bed.addEventListener('play', show); bed.addEventListener('pause', show);
+      btn.onclick = function () { if (bed.paused) play(bed); else bed.pause(); };
+      document.querySelectorAll('[data-wall]').forEach(function (b) { b.onclick = function () { mode(b.dataset.wall === 'run'); }; });
+      $('p-wall').addEventListener('close', stopWall); /* a wall nobody is watching should not keep drawing */
+      $('wall-prev').onclick = function () { go(at - 1); };
+      $('wall-next').onclick = function () { go(at + 1); };
       var x = null, y = 0, sl = $('wall-slide');
       sl.addEventListener('touchstart', function (e) { x = e.touches.length === 1 && e.target.tagName !== 'VIDEO' ? e.touches[0].clientX : null; y = e.touches[0].clientY; }, { passive: true });
       sl.addEventListener('touchend', function (e) {
@@ -274,17 +295,7 @@
         var dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y; x = null;
         if (Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(at + (dx < 0 ? 1 : -1));
       }, { passive: true });
-      /* note whether a film interrupted the instrumental (capture: before own() pauses it) */
-      $('p-wall').addEventListener('play', function (e) { if (e.target.bedWas === undefined) e.target.bedWas = !bed.paused; }, true);
-    }
-    if (musicOn()) play(bed);
-    var load = function () {
-      Promise.all([need(BASE + 'data.js?v=2'), need('live/logo.js'), need('show-r8m3/cues.js?v=20261227norom')]).then(function () {
-        slides = TJ_KEEP.slides; TJ_CUES.forEach(function (c, i) { CUE[c.id] = i; }); mode(running);
-      }, function () { oops($('wall-slide'), load); });
-    };
-    load();
-  };
+  }
 
   /* ---- EL YOU: the song, with the words following it ---- */
   /* name, title, what it is, length, and whether it is the full song the words are timed to */
@@ -360,6 +371,11 @@
     };
     load();
   };
+
+  if (INLINE) { /* the wall wakes up when someone scrolls near it */
+    new IntersectionObserver(function (e, o) { if (e.some(function (x) { return x.isIntersecting; })) { o.disconnect(); open['p-wall'](); } }, { rootMargin: '600px' }).observe($('p-wall'));
+    return;
+  }
 
   /* ---- The Program: tap to zoom where you tapped ---- */
   $('program-page').onclick = function (e) {

@@ -23,9 +23,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../keepsake/keepsake.css?v=3" />
 <style>
 /* Tokens from the home page */
-:root{--night:#090706;--dusk:#1b1110;--plum:#3f2520;--ivory:#fbf9f4;--moon:#f4eddd;--gold-light:#d8bc82;--rose:#a67c75;--rose-deep:#8a5a52;--rose-light:#cf9a93;--serif:'Cormorant Garamond',Georgia,serif;--sans:'Montserrat','Helvetica Neue',Arial,sans-serif}
+:root{--night:#090706;--dusk:#1b1110;--plum:#3f2520;--ivory:#fbf9f4;--moon:#f4eddd;--gold-light:#d8bc82;--rose:#a67c75;--rose-deep:#8a5a52;--rose-light:#cf9a93;--moon-soft:rgba(244,237,221,.82);--sage:#788869;--serif:'Cormorant Garamond',Georgia,serif;--sans:'Montserrat','Helvetica Neue',Arial,sans-serif}
 *{box-sizing:border-box}
 html{background:var(--night);color-scheme:dark}
 body{margin:0;color:var(--moon);font:400 16px/1.6 var(--sans);overflow-x:clip}
@@ -68,6 +69,7 @@ video{display:block;width:100%;aspect-ratio:16/9;border-radius:14px;background:#
 #music svg{width:20px;height:20px;fill:currentColor}
 #music .on,#music[aria-pressed=true] .off{display:none}
 #music[aria-pressed=true] .on{display:block}
+@media (max-width:719px){#music.away{visibility:hidden}}
 @media (min-width:820px){
   section{grid-template-columns:1.25fr 1fr;gap:56px;align-items:center;padding:54px 0}
   section.flip .media{order:2}
@@ -88,8 +90,27 @@ video{display:block;width:100%;aspect-ratio:16/9;border-radius:14px;background:#
   </section>
   <section class="flip">
     <div class="media"><img class="pic wide" src="wall.webp" alt="Tommy and Jeyan on the dance floor with the lyrics of their song on the LED wall" loading="lazy" decoding="async"></div>
-    <div class="words"><h2>The big screen</h2><p>We made the whole LED show ourselves: more than 60 screens, from the first welcome to the goodbye. It ran from one laptop, with a phone as the remote.</p><p class="go"><a href="../#big-screen">Run the show yourself</a></p></div>
+    <div class="words"><h2>The big screen</h2><p>We made the whole LED show ourselves: more than 60 screens, from the first welcome to the goodbye. It ran from one laptop, with a phone as the remote.</p><p>It still works. Here are the real screen, our remote, and what a guest saw on their phone. Your turn: tap Next.</p></div>
   </section>
+  <div class="wall inline running" id="p-wall" role="group" aria-label="Run the big screen">
+  <div class="run" id="wall-run">
+    <div class="led"><div class="led-box" id="led"></div></div>
+    <div class="run-pick">
+      <button type="button" data-side="remote" aria-pressed="true">Our remote</button>
+      <button type="button" data-side="guest" aria-pressed="false">A guest’s phone</button>
+    </div>
+    <div class="run-two">
+      <div role="group" class="side" id="side-remote" aria-label="Our remote">
+        <p class="side-h">We ran the big screen from a phone with this remote. It’s your turn.</p>
+        <div class="rm" id="rm"></div>
+      </div>
+      <div role="group" class="side" id="side-guest" aria-label="A guest’s phone">
+        <p class="side-h">Guests could follow along on their phones. This is what they saw.</p>
+        <div class="gp"><div class="gp-top"><span>Tommy &amp; Jeyan</span><span class="gp-live">Live</span></div><div class="sl gp-sl" id="gp"></div><div class="gp-foot">Changes by itself with the big screen</div></div>
+      </div>
+    </div>
+  </div>
+  </div>
   <section>
     <div class="media"><img class="pic wide" src="song.webp" alt="Jeyan singing, with the lyrics on the LED wall behind her" loading="lazy" decoding="async"></div>
     <div class="words"><h2>Our own song</h2><p>EL YOU is ours. We wrote the words, and Franco Emil de Dios and Janelle Bantuan made the music. On the night, each line lit up on the wall as we sang it.</p><p class="go"><a href="../#el-you">Listen to EL YOU</a></p></div>
@@ -143,6 +164,7 @@ video{display:block;width:100%;aspect-ratio:16/9;border-radius:14px;background:#
   <a class="pill" href="../album/#suppliers">Meet our suppliers</a>
   <small>Tommy &amp; Jeyan · December 27, 2026</small>
 </footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ic-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.2 8.7v6.6l5.3-3.3-5.3-3.3z" fill="currentColor"/></symbol></svg>
 <audio id="elyou" loop preload="none" src="../keepsake/media/el-you-instrumental.m4a"></audio>
 <button class="pill" id="music" type="button" aria-pressed="false" aria-label="Play EL YOU, the instrumental"><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zm6.4 0H17v14h-3.6z"/></svg>EL YOU</button>
 <script>
@@ -157,12 +179,19 @@ const show=()=>{const on=!song.paused;mbtn.setAttribute('aria-pressed',on);mbtn.
 song.onplay=song.onpause=show;
 const filming=()=>[...document.querySelectorAll('video')].some(v=>!v.paused&&!v.ended);
 mbtn.onclick=()=>{held=false;if(song.paused){keep(true);document.querySelectorAll('video').forEach(v=>v.pause());go()}else{keep(false);song.pause()}};
-document.addEventListener('click',e=>{if(want&&!held&&song.paused&&!filming()&&!e.target.closest('#music,.vid,video,a'))go()});
-document.addEventListener('play',e=>{if(e.target.tagName==='VIDEO'){held=true;song.pause()}},true);
+// The big screen's remote plays this same song, so its music button counts as the page's own.
+const onWall=e=>e.composedPath().some(n=>n.id==='p-wall');
+document.addEventListener('click',e=>{
+  if(onWall(e)){if(e.composedPath().some(n=>n.dataset&&n.dataset.k==='music')){held=false;keep(!song.paused)}return}
+  if(want&&!held&&song.paused&&!filming()&&!e.target.closest('#music,.vid,video,a'))go();
+});
+document.addEventListener('play',e=>{if(e.target.tagName==='VIDEO'&&!onWall(e)){held=true;song.pause()}},true);
 for(const t of ['pause','ended'])document.addEventListener(t,e=>{if(e.target.tagName==='VIDEO')setTimeout(()=>{if(held&&!filming()){held=false;if(want&&!document.hidden)go()}},400)},true);
 let away=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){away=!song.paused;song.pause()}else if(away&&want)go()});
 if(want)go();
+// On phones the floating button would cover the remote, which has its own music button.
+new IntersectionObserver(e=>mbtn.classList.toggle('away',e[0].isIntersecting),{rootMargin:'-25% 0px -25% 0px'}).observe(document.getElementById('p-wall'));
 // A video loads only when it's tapped, and only one plays at a time.
 document.querySelectorAll('.vid').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('video').forEach(v=>v.pause());
@@ -172,5 +201,6 @@ document.querySelectorAll('.vid').forEach(b=>b.onclick=()=>{
   b.replaceWith(v);v.focus();
 });
 </script>
+<script src="../keepsake/keepsake.js?v=3"></script>
 </body>
 </html>

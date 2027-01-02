@@ -151,3 +151,14 @@ dialog.wall{
   .gp{ height:440px; }
 }
 .gp .gp-sl{ scrollbar-width:none; } .gp .gp-sl::-webkit-scrollbar{ display:none; }
+
+/* Run the show right on the page (How We Made It) */
+.wall.inline{ padding:0 0 34px; }
+.wall.inline .run{ flex:none; overflow:visible; margin:0; padding:0; }
+.wall.inline .led{ background:var(--night); }
+@media (min-width:720px){ .wall.inline .run-two{ margin-top:10px; } }
+@media (min-width:1040px) and (max-width:1239px){
+  .wall.inline .run{ display:flex; align-items:stretch; }
+  .wall.inline .run-two{ display:grid; }
+}
+@media (min-width:1240px){ .wall.inline{ width:min(100vw - 80px,1360px); margin-left:50%; transform:translateX(-50%); padding-bottom:54px; } }
